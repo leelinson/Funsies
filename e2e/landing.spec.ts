@@ -1,0 +1,120 @@
+import { expect, test } from '@playwright/test'
+import { healthy, start, universities } from './helpers'
+
+const PLAN = {
+  uoft: { req: 'Statistics and data', course: 'STX255H1', first: 'Haruki Takebourne', second: 'Per Lindqvale', school: 'Arts & Science', program: 'Economics specialist', mix: /two majors/, taken: 12 },
+  nyu: { req: 'People and markets', course: 'MKTG-UX 1', first: 'Inmaculada Soriabeck', second: 'Yael Ferrowick', school: 'Stern School of Business', program: 'Finance concentration', mix: /two concentrations/, taken: 13 },
+}
+
+for (const uni of universities)
+  for (const [width, scheme] of [[1440, 'light'], [390, 'dark']] as const) {
+    const at = PLAN[uni.id]
+    const term = uni.terms[0].name
+    test.describe(`${uni.id} at ${width}`, () => {
+      const errors: string[] = []
+      test.beforeEach(async ({ page }) => {
+        errors.length = 0
+        page.on('pageerror', (e) => errors.push(e.message))
+        await page.setViewportSize({ width, height: 850 })
+        await page.emulateMedia({ colorScheme: scheme })
+      })
+      test.afterEach(() => expect(errors).toEqual([]))
+
+      test('the preview connects requirement, professor, week and degree', async ({ page }) => {
+        await page.goto('/')
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your degree. Without the guesswork.')
+        await page.getByRole('button', { name: uni.name, exact: true }).first().click()
+        await healthy(page)
+        const frame = page.locator('.landing-frame')
+        const need = frame.getByRole('button', { name: new RegExp(at.req) })
+        await expect(need).toHaveAttribute('aria-pressed', 'true')
+        await frame.getByRole('radio', { name: new RegExp(at.second) }).check()
+        await frame.getByRole('button', { name: `Add ${at.course} to ${term}` }).click()
+        await expect(need).toContainText('Planned')
+        await expect(frame.getByRole('status')).toContainText(`${at.req} is now fully planned`)
+        // The comparison further down changes the same plan.
+        await page.getByRole('button', { name: new RegExp(`^Choose .* with ${at.first}`) }).first().click()
+        await expect(frame.getByRole('radio', { name: new RegExp(at.first) })).toBeChecked()
+        await page.getByRole('checkbox', { name: 'No Friday classes' }).check()
+        await page.getByRole('button', { name: /^Use this week/ }).first().click()
+        await expect(frame.getByRole('status')).toContainText('New week chosen')
+        await page.getByRole('searchbox').fill('no friday classes')
+        await expect(page.locator('.landing-read')).toContainText('No Friday classes')
+        await healthy(page)
+        await frame.getByRole('button', { name: 'Open this plan' }).click()
+        await expect(page.locator('.shell')).toBeVisible()
+        const plan = await page.evaluate((id) => JSON.parse(localStorage.getItem('pathway:v2')!).profiles[id].plan, uni.id)
+        expect(plan.map((p: { code: string }) => p.code)).toContain(at.course)
+      })
+
+      test('a new student is guided from nothing to a first course', async ({ page }) => {
+        await page.goto('/')
+        await page.getByRole('button', { name: uni.name, exact: true }).first().click()
+        await page.getByRole('button', { name: 'Start with your degree' }).first().click()
+        const title = page.getByRole('heading', { level: 1 })
+        await expect(title).toHaveText('Which school are you in?')
+        await healthy(page)
+        await page.getByRole('radio', { name: at.school }).check()
+        await page.getByRole('button', { name: 'Continue' }).click()
+        await expect(title).toBeFocused()
+        await expect(page.getByText(at.mix)).toBeVisible()
+        await page.getByRole('checkbox', { name: at.program }).check()
+        await expect(page.getByText('Your mix makes up a full degree')).toBeVisible()
+        await healthy(page)
+        await page.getByRole('button', { name: 'Continue' }).click()
+        await page.getByLabel('Your courses, one on each line').fill(`${uni.sample.paste}\nABC999 B`)
+        await page.getByRole('button', { name: 'Read my courses' }).click()
+        await expect(page.getByText('1 line needs a look')).toBeVisible()
+        await healthy(page)
+        await page.getByRole('button', { name: 'Remove ABC999' }).click()
+        await page.getByRole('button', { name: `Add ${at.taken} courses` }).click()
+        await expect(page.locator('.toast')).toContainText(`${at.taken} courses added to your record`)
+        await page.getByRole('button', { name: 'Pick from the catalogue' }).click()
+        await healthy(page)
+        await page.getByRole('button', { name: 'Continue' }).click()
+        await expect(title).toHaveText('Here is where you stand')
+        const speed = page.getByRole('slider')
+        const estimate = page.locator('section', { has: speed }).locator('p[role=status]')
+        const before = await estimate.textContent()
+        await speed.press('Home')
+        await expect(estimate).not.toHaveText(before!)
+        await page.getByRole('button', { name: /^Add .* to / }).first().click()
+        await expect(page.locator('.toast')).toContainText('added to')
+        await healthy(page)
+        await page.goBack()
+        await expect(title).toHaveText('What have you taken so far?')
+        await page.goForward()
+        await page.getByRole('button', { name: 'Go to my overview' }).click()
+        await expect(page).toHaveURL(/view=overview/)
+      })
+
+      test('settings change, reset and undo', async ({ page }) => {
+        await start(page, uni.id, 'view=setup')
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your details')
+        await healthy(page)
+        await page.getByRole('button', { name: /^Edit / }).first().click()
+        await page.getByLabel('Status').selectOption('now')
+        await page.getByRole('button', { name: 'Done' }).click()
+        await page.getByRole('button', { name: 'Start over' }).click()
+        await healthy(page)
+        await page.getByRole('button', { name: 'Clear my details' }).click()
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Which school are you in?')
+        await page.locator('.toast').getByRole('button', { name: 'Undo' }).click()
+        await page.goBack()
+        await expect(page.getByRole('heading', { name: 'On your record' })).toBeVisible()
+      })
+
+      test('a returning student keeps their own plan', async ({ page }) => {
+        await start(page, uni.id, 'view=setup', { saved: [], pace: uni.load.max })
+        await page.goto('/?view=home')
+        await expect(page.getByRole('button', { name: `Continue your ${uni.short} plan` }).first()).toBeVisible()
+        await page.getByRole('button', { name: 'Explore as a sample student' }).click()
+        const ask = page.getByRole('dialog')
+        await expect(ask).toContainText('You already have')
+        await healthy(page)
+        await ask.getByRole('button', { name: 'Open my plan' }).click()
+        await expect(page.locator('.shell')).toBeVisible()
+        expect(await page.evaluate((id) => JSON.parse(localStorage.getItem('pathway:v2')!).profiles[id].pace, uni.id)).toBe(uni.load.max)
+      })
+    })
+  }

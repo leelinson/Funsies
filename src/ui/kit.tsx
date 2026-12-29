@@ -1,6 +1,7 @@
 'use client'
 import { Check as CheckIcon, ChevronRight, Circle, CircleCheck, CircleDashed, CircleHelp, CircleX, Info, Star, TriangleAlert, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import type { Line, Status } from '../domain/audit'
 import type { Check, Eligibility } from '../domain/rules'
 import type { Summary } from '../domain/reviews'
@@ -175,6 +176,8 @@ export function Menu({ trigger, label, children, keep, className = 'btn', disabl
   return <>
     <button ref={button} type="button" className={className} aria-label={label} aria-haspopup="true" aria-expanded={open} disabled={disabled} onClick={() => {
       if (open) return box.current?.hidePopover()
+      // Contents must exist before the box is measured and focused.
+      flushSync(() => setOpen(true))
       box.current!.showPopover()
       place(box.current!, button.current!.getBoundingClientRect())
       items()[0]?.focus()
