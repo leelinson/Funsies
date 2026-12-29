@@ -72,3 +72,4 @@
 }
 /* The open class stays recognisable when it also has a conflict. */
 .timetable-cal .wk-class.bad.active { box-shadow: inset 3px 0 0 var(--bad), 0 0 0 3.5px var(--bad); }
+.timetable-wrap { white-space: normal; text-align: start; }

@@ -4,8 +4,11 @@ import { universities } from '../src/data'
 import { audit, helps, matches } from '../src/domain/audit'
 import { parseHistory } from '../src/domain/history'
 import { eligibility, evaluate } from '../src/domain/rules'
-import { components, siblings, sets } from '../src/domain/timetable'
+import { suggest } from '../src/domain/discover'
+import { components, running, siblings, sets, when } from '../src/domain/timetable'
 import { type Course, type Match, type ProgramKind, type Rule } from '../src/domain/types'
+
+import { auditOf, sampleProfile } from '../src/ui/store'
 
 const flat = (r: Rule): Rule[] => [r, ...('all' in r ? r.all : 'any' in r ? r.any : 'of' in r ? r.of : []).flatMap(flat)]
 const unique = (list: string[]) => expect(list.filter((x, i) => list.indexOf(x) !== i)).toEqual([])
@@ -44,8 +47,8 @@ describe.each(universities)('$short data', (uni) => {
     within(degreeIds, uni.courses.flatMap((c) => [c.school, ...(c.reserved?.schools ?? [])]))
     for (const c of uni.courses) {
       for (const text of [c.title, c.about, c.dept]) expect(text, c.code).toBeTruthy()
-      expect(c.credits, c.code).toBeGreaterThan(0)
-      expect(c.url, c.code).toMatch(/^https:\/\/(artsci\.calendar\.utoronto\.ca|ttb\.utoronto\.ca|bulletins\.nyu\.edu)\//)
+      if (!c.graduate) expect(c.credits, c.code).toBeGreaterThan(0)
+      expect(c.url, c.code).toMatch(/^https:\/\/(artsci\.calendar\.utoronto\.ca|ttb\.utoronto\.ca|bulletins\.nyu\.edu|ais\.stern\.nyu\.edu)\//)
       expect(c.date, c.code).toMatch(ISO)
       // The rest of the text stays on the official page.
       expect(c.about.length, c.code).toBeLessThanOrEqual(300)
@@ -95,10 +98,10 @@ describe.each(universities)('$short data', (uni) => {
         expect(m.start, s.id).toBeGreaterThanOrEqual(480)
         expect(m.end, s.id).toBeLessThanOrEqual(1320)
         expect(m.end - m.start, s.id).toBeGreaterThanOrEqual(45)
-        expect(m.end - m.start, s.id).toBeLessThanOrEqual(300)
+        expect(m.end - m.start, s.id).toBeLessThanOrEqual(s.course.includes('-GB ') ? 720 : 300)
       }
       if (s.status === 'open') expect(s.seats![0], s.id).toBeLessThan(s.seats![1])
-      if (s.status === 'full') expect(s.seats![0], s.id).toBeGreaterThanOrEqual(s.seats![1])
+      if (s.status === 'full' && s.seats) expect(s.seats![0], s.id).toBeGreaterThanOrEqual(s.seats![1])
     }
   })
 
@@ -162,4 +165,15 @@ describe.each(universities)('$short data', (uni) => {
     expect(useful.length).toBeGreaterThanOrEqual(12)
     within(useful.map((c) => c.code), sample.saved)
   })
+})
+
+it('lists graduate courses for their times, and never suggests or counts them', () => {
+  const nyu = universities[1]
+  const plan = [{ code: 'FINC-GB 2302', term: 's27', sections: ['FINC-GB-2302-s27-S1'] }]
+  const profile = { ...sampleProfile(nyu), plan }
+  const before = auditOf(nyu, { ...profile, plan: [] })!
+  expect(auditOf(nyu, profile)!.lines.map((l) => l.planned)).toEqual(before.lines.map((l) => l.planned))
+  const ctx = { uni: nyu, profile, term: nyu.terms[0], audit: before }
+  expect(suggest(ctx, 40).some((x) => x.course.graduate)).toBe(false)
+  expect(running(nyu, profile, 's27').map(when)).toEqual(['Sat 9 AM to 12 PM, Feb 6 to May 1'])
 })

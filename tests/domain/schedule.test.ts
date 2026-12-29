@@ -40,14 +40,15 @@ Class#: 8243 Section: 001 Class Status: Open
 Component: Lecture`)[0]).toBe('CSCI-UA 101 LEC 001: 1 570-645, 3 570-645')
   expect(lines('ECON-UA 2-004 TR 11:00-12:15')).toEqual(['ECON-UA 2 LEC 004: 2 660-735, 4 660-735'])
   expect(lines('ECON-UA 2 Tuesday and Thursday from 2 to 3:15')).toEqual(['ECON-UA 2 LEC: 2 840-915, 4 840-915'])
+  expect(lines('ECON-UA 2 SaSu 9:00AM - 10:00AM')).toEqual(['ECON-UA 2 LEC: 6 540-600, 7 540-600'])
   expect(lines('ECON-UA 2 MW 11:00 - 12:15PM')).toEqual(['ECON-UA 2 LEC: 1 660-735, 3 660-735'])
 })
 
 test('says what it could not use, and never hands a time to the wrong course', () => {
-  const { sections, unread } = read('Fall 2026\nMA-UY 9999 Lecture Mo 9:00AM - 10:00AM\nECON-UA 2 TBA\nECON-UA 1 Sa 9:00AM - 10:00AM')
+  const { sections, unread } = read('Fall 2026\nMA-UY 9999 Lecture Mo 9:00AM - 10:00AM\nECON-UA 2 TBA')
   expect(sections).toEqual([])
-  expect(unread).toHaveLength(4)
-  expect(unread.join()).toMatch(/This looks like Fall 2026.*MA-UY 9999.*ECON-UA 1 meets on a weekend.*ECON-UA 2 has no class time/)
+  expect(unread).toHaveLength(3)
+  expect(unread.join()).toMatch(/This looks like Fall 2026.*MA-UY 9999.*ECON-UA 2 has no class time/)
 })
 
 test('reads a calendar file, in local time or UTC, and skips other terms', () => {

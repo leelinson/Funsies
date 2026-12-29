@@ -220,7 +220,7 @@ export function parseIntent(ctx: Context, query: string): { filters: Filters; re
     })
   })
   const unique = (list: (string | undefined)[]) => [...new Set(list.flatMap((x) => x || []))]
-  const [depts, groups] = [unique(uni.courses.map((c) => c.dept)), unique(uni.courses.map((c) => c.group))]
+  const [depts, groups] = [unique(uni.courses.filter((c) => !c.graduate).map((c) => c.dept)), unique(uni.courses.map((c) => c.group))]
   const found: { words: string[]; dept: string[]; group: string[] }[] = []
   const rest: string[] = []
   for (let i = 0; i < words.length;) {

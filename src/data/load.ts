@@ -2,7 +2,7 @@ import type { Course, Day, Program, ProgramKind, Requirement, Season, Section, I
 
 /** What scripts/import-data.mjs writes. */
 type RawCourse = Omit<Course, 'school' | 'topics' | 'reserved' | 'url'> & { url?: string; reserved?: true }
-type RawSection = Pick<Section, 'course' | 'code' | 'instructor' | 'also' | 'status' | 'seats' | 'links' | 'place' | 'topic'> & { meetings: number[][] | 'tba' | 'async' }
+type RawSection = Pick<Section, 'course' | 'code' | 'instructor' | 'also' | 'status' | 'seats' | 'links' | 'place' | 'topic' | 'teacher' | 'from' | 'to'> & { comp?: string } & { meetings: number[][] | 'tba' | 'async' }
 export type Raw = { date: string; courses: RawCourse[]; sections?: RawSection[]; yearLong?: RawSection[]; instructors?: Instructor[]; places?: { id: string; name?: string }[]; sectionsDate?: string }
 
 /** `list` is the number of a course list. Without one, the official wording is all there is to go by. */
@@ -12,7 +12,7 @@ export const courses = (raw: Raw, school: (code: string) => string, page: (code:
   raw.courses.map(({ reserved: held, ...c }) => ({ ...c, url: c.url ?? page(c.code), about: c.about || 'No description published.', school: school(c.code), topics: [], seasons: c.seasons as Season[], ...(held && { reserved }), ...(firstYear?.test(c.code) && { firstYear: true }) }))
 
 export const sections = (raw: Raw, term: string, list = raw.sections): Section[] => (list ?? []).map((s) => ({
-  ...s, id: `${s.course}-${term}-${s.code}`.replaceAll(' ', '-'), term, comp: s.code.slice(0, 3), officialId: s.code,
+  ...s, id: `${s.course}-${term}-${s.code}`.replaceAll(' ', '-'), term, comp: s.comp ?? s.code.slice(0, 3), officialId: s.code,
   meetings: typeof s.meetings === 'string' ? s.meetings : s.meetings.map(([day, start, end]) => ({ day: day as Day, start, end })),
 }))
 

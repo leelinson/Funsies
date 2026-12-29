@@ -94,6 +94,7 @@ function Body({ course }: { course: Course }) {
     </section>
 
     <section className="section"><header><h2>{term.name} sections</h2>{uni.noSections ? sourced && <a className="link small" href={sourced.url} target="_blank" rel="noreferrer">{sourced.name}, read on {nice(sourced.date)}<span className="sr"> (opens in a new tab)</span></a> : <span className="soft small">Read on {nice(uni.dataAsOf)}</span>}</header>
+      {sourced && sourced.note && <p className="small soft">{sourced.note}</p>}
       {set.length > 0 && <div className="course-week"><MiniWeek profile={profile} sections={planned.length ? [...rest, ...set] : rest} ghost={planned.length ? [] : set} blocks={profile.blocks} bad={bad.map((s) => s.id)} tall={84} />
         <p className="small"><span className="soft">{planned.length ? 'Your week with' : 'Dashed: how it could fit with'}</span> {set.map((s) => `${s.code}, ${when(s)}`).join('; ')}</p></div>}
       {other.length > 0 && <div className="note bad"><div className="grow stack tight"><p className="strong">Switch to a set that fits</p>{other.slice(0, 3).map((o) => (

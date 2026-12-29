@@ -171,7 +171,7 @@ export function* sets(uni: University, code: string, term: string, ok: (s: Secti
 }
 
 function shape(sections: Section[]) {
-  const byDay: Meeting[][] = [[], [], [], [], [], []]
+  const byDay: Meeting[][] = [[], [], [], [], [], [], [], []]
   for (const s of sections) if (Array.isArray(s.meetings)) for (const m of s.meetings) byDay[m.day].push(m)
   let [days, earliest, latest, gaps, longest] = [0, Infinity, -Infinity, 0, 0]
   for (const list of byDay) {
@@ -457,8 +457,8 @@ export function swaps(ctx: Context, code: string): { sections: Section[]; why: s
   return [...distinct, ...options.filter((o) => !distinct.includes(o))].slice(0, 4)
 }
 
-export const DAYS = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri']
-export const DAY_NAMES = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
+export const DAYS = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+export const DAY_NAMES = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const duration = (min: number) => {
   const [h, m] = [Math.floor(min / 60), min % 60]
   return [h && `${h} ${h === 1 ? 'hour' : 'hours'}`, m && `${m} minutes`].filter(Boolean).join(' ') || '0 minutes'
@@ -476,7 +476,8 @@ export function when(s: Section): string {
     const key = `${clock(m.start)} to ${clock(m.end)}${m.weeks ? ` (${m.weeks} weeks)` : ''}`
     by.set(key, [...(by.get(key) ?? []), DAYS[m.day]])
   }
-  return [...by].map(([t, d]) => `${d.join(', ')} ${t}`).join('; ')
+  const date = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+  return [...by].map(([t, d]) => `${d.join(', ')} ${t}`).join('; ') + (s.from && s.to ? `, ${date(s.from)} to ${date(s.to)}` : '')
 }
 
 /** What a section has to fit around if it is chosen, including the parts of its own course that would stay. */

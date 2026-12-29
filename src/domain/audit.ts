@@ -35,9 +35,9 @@ export type Audit = {
 }
 
 export const matches = (m: Match, c: Course) =>
-  (!m.codes || m.codes.includes(c.code)) && (!m.dept || m.dept === c.dept) && (!m.minLevel || c.level >= m.minLevel) && (!m.school || m.school === c.school)
+  !c.graduate && (!m.codes || m.codes.includes(c.code)) && (!m.dept || m.dept === c.dept) && (!m.minLevel || c.level >= m.minLevel) && (!m.school || m.school === c.school)
 
-export const amount = (uni: University, n: number) => `${n.toFixed(uni.creditStep === '0.5' ? 1 : 0)} ${n === 1 ? 'credit' : 'credits'}`
+export const amount = (uni: University, n: number) => `${n.toFixed(uni.creditStep === '0.5' || n % 1 ? 1 : 0)} ${n === 1 ? 'credit' : 'credits'}`
 export const listed = (words: string[], join = 'and') =>
   words.length < 3 ? words.join(` ${join} `) : `${words.slice(0, -1).join(', ')} ${join} ${words[words.length - 1]}`
 
@@ -56,6 +56,7 @@ export function countable(uni: University, attempts: Attempt[], plan: Planned[])
   const add = (code: string, stage: Stage, at: number) => {
     const course = courseOf(uni, code)
     if (!course) return skip(code, 'Not among the courses Pathway has, so its credits are not counted.')
+    if (course.graduate) return skip(code, 'A graduate course, so it is not counted toward an undergraduate degree.')
     if (items.some((i) => i.course.code === code)) return skip(code, twice)
     // Two finished courses in unknown order only overlap for certain when each names the other.
     const clash = items.find((i) => (at || when.get(i.course.code) ? overlap(course, i.course, at - when.get(i.course.code)!) : overlap(course, i.course, 1) && overlap(i.course, course, 1)))

@@ -262,6 +262,38 @@ async function nyuSections(known) {
   return { sections: sections.sort((a, b) => (order(a) < order(b) ? -1 : 1)), instructors: [...people.values()].sort((a, b) => a.id.localeCompare(b.id)), places: [...places].sort().map(([id, name]) => ({ id, name })), sectionsDate: cs.date }
 }
 
+const GRADUATE = 'https://ais.stern.nyu.edu/aismw/get_course_schedule/1274'
+/** Stern's graduate courses, for their times only. Sections on an alternate schedule meet on listed dates, which the model can't hold. */
+async function sternGraduate() {
+  const { body, date } = await get('nyu/stern-graduate-spring-2027.html', GRADUATE)
+  const courses = []
+  const sections = []
+  let left = 0
+  for (const [dept, ...blocks] of body.split(/<h2[^>]*>/).slice(1).map((part) => [text(part.split('</h2>')[0]), ...part.split('<ul class="courses">').slice(1)])) for (const block of blocks) {
+    const [, id, name] = /_crsdesc'\);">([A-Z0-9]+-GB\.\d+)<\/a>([^<]*)/.exec(block) ?? []
+    if (!id) continue
+    const code = id.replace('.', ' ')
+    const [, title, credits = 0] = /^(.*?)(?: \(([\d.]*)\))?$/.exec(text(name))
+    const rows = [...block.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => ({ closed: m[1].includes('closed/waitlisted'), cancelled: /alt="[^"]*cancel/i.test(m[1]), cells: [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((c) => text(c[1])) })).filter((r) => r.cells.length === 7)
+    const own = rows.flatMap(({ closed, cancelled, cells: [number, , time, dates, who] }) => {
+      const [, days, h1, m1, a, h2, m2, b] = /^((?:[MTWRF]|Sa|Su)+) (\d+):(\d\d) ([ap])m - (\d+):(\d\d) ([ap])m$/.exec(time) ?? []
+      const [, from, to] = /^(\d\d\/\d\d)-(\d\d\/\d\d)$/.exec(dates) ?? []
+      if (cancelled || !days || !from) { left++; return [] }
+      const at = (h, m, half) => (h % 12 + (half === 'p' ? 12 : 0)) * 60 + +m
+      const iso = (d) => `2027-${d.replace('/', '-')}`
+      const teacher = who.split('/').map((n) => n.trim().replace(/^(.+),(\w+)$/, '$2. $1')).filter((n) => n && !/Instructor/.test(n)).join(', ')
+      return [{ course: code, comp: 'CLASS', code: number, ...(teacher && { teacher }), from: iso(from), to: iso(to), status: closed ? 'full' : 'unknown',
+        meetings: days.match(/Sa|Su|[MTWRF]/g).map((d) => [['', 'M', 'T', 'W', 'R', 'F', 'Sa', 'Su'].indexOf(d), at(h1, m1, a), at(h2, m2, b)]) }]
+    })
+    if (!own.length) continue
+    const [about, more] = excerpt(text(/Course Description:<\/b>([\s\S]*?)<\/div>/.exec(block)?.[1] ?? ''))
+    courses.push({ code, title, credits: +credits, level: Math.floor(+code.split(' ')[1] / 1000) * 1000, dept: `${dept} (graduate)`, about, more, graduate: true, seasons: ['spring'], url: GRADUATE, date })
+    sections.push(...own)
+  }
+  console.log(`  Stern graduate: ${courses.length} courses, ${sections.length} sections, ${left} without one weekly time left out`)
+  return { courses, sections }
+}
+
 async function nyu() {
   const courses = []
   const names = []
@@ -291,7 +323,8 @@ async function nyu() {
   const timed = await nyuSections(by(courses, 'code'))
   // A course on the schedule runs that term, whatever the bulletin says is usual.
   for (const c of courses) if (!c.seasons.includes('spring') && timed.sections.some((s) => s.course === c.code && s.status !== 'cancelled')) c.seasons.push('spring')
-  save('nyu-courses', { date: courses.map((c) => c.date).sort().at(-1), courses: [...by(courses, 'code').values()], ...timed })
+  const graduate = await sternGraduate()
+  save('nyu-courses', { date: courses.map((c) => c.date).sort().at(-1), courses: [...by([...courses, ...graduate.courses], 'code').values()], ...timed, sections: [...timed.sections, ...graduate.sections] })
   return { courses: courses.length, sections: timed.sections.length, people: timed.instructors.length, programs: await nyuPrograms([...by(courses, 'code').values()], names) }
 }
 

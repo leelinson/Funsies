@@ -80,6 +80,7 @@ export function eligibility(uni: University, course: Course, rec: Record_, termI
   const notes: string[] = []
   if (own.some((a) => passed(uni, a))) return { status: 'taken', label: 'Completed', notes }
   if (own.some((a) => a.status === 'now')) return { status: 'taken', label: 'In progress', notes }
+  if (course.graduate) return { status: 'blocked', label: 'Graduate course', notes: ['This is a graduate course. Pathway plans undergraduate degrees, so it is listed for its times only. Ask the school if you may take it.'] }
   const check = course.prereq && evaluate(uni, course.prereq, rec, termId)
   const order = (id: string) => uni.terms.findIndex((t) => t.id === id)
   const have = new Map([...rec.plan.map((p): [string, number] => [p.code, order(termId) - order(p.term)]), ...rec.attempts.filter((a) => a.status === 'now' || passed(uni, a)).map((a): [string, number] => [a.code, 1])])

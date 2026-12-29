@@ -1,5 +1,6 @@
 export type UniversityId = 'uoft' | 'nyu'
-export type Day = 1 | 2 | 3 | 4 | 5
+/** Monday is 1. The week on screen stops at Friday, so weekend classes are named beside it. */
+export type Day = 1 | 2 | 3 | 4 | 5 | 6 | 7
 export type Season = 'fall' | 'january' | 'winter' | 'spring' | 'summer'
 
 /** Prerequisites use one small rule tree. `manual` is original wording we cannot evaluate. */
@@ -26,6 +27,8 @@ export type Course = {
   url?: string
   date?: string
   topics: string[]
+  /** Taught to graduate students. Shown with its times, but never suggested or counted toward an undergraduate degree. */
+  graduate?: true
   /** Breadth category or core area. */
   group?: string
   prereq?: Rule
@@ -52,6 +55,8 @@ export type Section = {
   code: string
   officialId: string
   instructor?: string
+  /** The name as printed, when it is too short to say who somebody is. */
+  teacher?: string
   /** Ids of others teaching it with them. */
   also?: string[]
   /** What this section is about, when sections of one course differ. */
@@ -136,7 +141,7 @@ export type University = {
   /** Why class times are missing for most courses. The student can bring their own. */
   noSections?: string
   /** The pages the few sections came from, when `noSections` is set. `code` is part of the course codes on each. */
-  sectionsFrom?: { code: string; name: string; url: string; date: string }[]
+  sectionsFrom?: { code: string; name: string; url: string; date: string; /** What the source leaves out. */ note?: string }[]
   /** Second halves of full-year courses that began before the first term. Only for students already in one. */
   yearLong?: Section[]
   /** In date order, from the next bookable term to a few years out. */

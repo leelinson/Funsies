@@ -20,7 +20,7 @@ export const blank = (uni: University): Profile => ({
 const INVENTED = /^[A-Z]{2}X\d|-UX /
 
 /** The university with the class times this student brought. */
-const withOwn = (uni: University, own?: Section[]): University => (own?.length ? { ...uni, sections: [...uni.sections.filter((s) => !own.some((o) => o.course === s.course && o.term === s.term && o.code === s.code)), ...own] } : uni)
+const withOwn = (uni: University, own?: Section[]): University => (own?.length ? { ...uni, sections: [...uni.sections.filter((s) => !own.some((o) => o.course === s.course && o.term === s.term && (o.code === s.code || /^(TWICE|WEEKLY)$/.test(s.comp)))), ...own] } : uni)
 
 /** Stored data can be old or hand-edited: keep known keys only and drop references that no longer exist. */
 export function clean(from: University, p: Record<string, unknown>): Profile {
@@ -30,7 +30,7 @@ export function clean(from: University, p: Record<string, unknown>): Profile {
   const term = (t: unknown) => uni.terms.some((x) => x.id === t)
   const text = (v: unknown, or: string) => (typeof v === 'string' && v ? v.slice(0, 80) : or)
   const own = list<Section>(p.own).filter((s) => [s.id, s.comp, s.code, s.officialId].every((x) => typeof x === 'string') && from.courses.some((c) => c.code === s.course) && from.terms.some((t) => t.id === s.term)
-    && Array.isArray(s.meetings) && s.meetings.every((m) => m && [1, 2, 3, 4, 5].includes(m.day) && typeof m.start === 'number' && typeof m.end === 'number' && m.start < m.end))
+    && Array.isArray(s.meetings) && s.meetings.every((m) => m && [1, 2, 3, 4, 5, 6, 7].includes(m.day) && typeof m.start === 'number' && typeof m.end === 'number' && m.start < m.end))
     .map((s): Section => ({ id: s.id, course: s.course, term: s.term, comp: s.comp, code: s.code, officialId: s.officialId, meetings: s.meetings, status: 'unknown' }))
   const uni = withOwn(from, own)
   const plan = (v: unknown) => {
@@ -250,7 +250,7 @@ export function useUni() {
 export { courseOf } from '../domain/rules'
 export const profOf = (uni: University, id?: string) => uni.instructors.find((i) => i.id === id)
 export const sectionsOf = (uni: University, ids: string[]): Section[] => ids.flatMap((id) => uni.sections.find((s) => s.id === id) ?? [])
-export const num = (uni: University, n: number) => n.toFixed(uni.creditStep === '0.5' ? 1 : 0)
+export const num = (uni: University, n: number) => n.toFixed(uni.creditStep === '0.5' || n % 1 ? 1 : 0)
 export const credits = (uni: University, n: number) => `${num(uni, n)} ${n === 1 ? 'credit' : 'credits'}`
 export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`
 /** A course keeps one colour everywhere: sidebar, roadmap, calendar and panels. */

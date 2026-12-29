@@ -1,4 +1,4 @@
-import type { Attempt, Degree, Program, ProgramKind, Requirement, Term, University } from '../domain/types'
+import type { Attempt, Day, Degree, Program, ProgramKind, Requirement, Section, Term, University } from '../domain/types'
 import { courses as read, programs as more, rules, sections, type Raw, type RawPrograms } from './load'
 import data from './nyu-courses.json' with { type: 'json' }
 import imported from './nyu-programs.json' with { type: 'json' }
@@ -177,6 +177,14 @@ const later: Term[] = [2028, 2029, 2030, 2031].flatMap((year): Term[] => [
   ] satisfies Term[] : []),
 ])
 
+// Copied from a list supplied to the project on 29 December 2026: section, days, start and end. It names no lecture or recitation.
+const calculusSections: Section[] = `001 13 570 645,002 5 480 555,003 5 570 645,005 5 840 915,006 13 930 1005,007 5 750 825,008 5 840 915,010 5 1015 1090,016 24 750 825,017 5 480 555,018 5 570 645,
+019 5 750 825,020 5 840 915,021 24 570 645,022 5 750 825,023 5 840 915,024 5 930 1005,025 5 1015 1090,026 13 480 555,027 5 480 555,028 5 660 735`.split(/,\s*/).map((row) => {
+  const [number, days, start, end] = row.split(' ')
+  return { id: `MATH-UA-121-s27-${number}`, course: 'MATH-UA 121', term: 's27', comp: days.length > 1 ? 'TWICE' : 'WEEKLY', code: `Section ${number}`, officialId: number, status: 'unknown',
+    meetings: [...days].map((d) => ({ day: Number(d) as Day, start: Number(start), end: Number(end) })) }
+})
+
 export const nyu: University = {
   id: 'nyu', name: 'New York University', short: 'NYU', city: 'New York',
   registrar: { name: 'Albert', url: 'https://albert.nyu.edu/' },
@@ -190,8 +198,10 @@ export const nyu: University = {
   letters: ['F', 'D', 'D+', 'C-', 'C', 'C+', 'B-', 'B', 'B+', 'A-', 'A'], pass: 'D',
   gradeHint: 'Use a letter grade, such as B+.', groupLabel: 'Core area',
   source: 'the 2026-27 NYU Bulletins', dataAsOf: raw.date,
-  noSections: 'NYU asks automated readers to stay out of its class search. Pathway has Spring 2027 class times for computer science, journalism and a few Stern sustainability courses only, and you can add the rest yourself.',
+  noSections: 'NYU asks automated readers to stay out of its class search. Pathway has Spring 2027 class times for computer science, journalism, Calculus I and some Stern courses only, and you can add the rest yourself.',
   sectionsFrom: [
+    { code: '-GB ', name: 'NYU Stern graduate schedule', url: 'https://ais.stern.nyu.edu/aismw/get_course_schedule/1274', date: raw.sectionsDate!, note: 'A graduate course. Many meet for part of the term only, so check the dates.' },
+    { code: 'MATH-UA 121', name: 'NYU Class Search', url: 'https://bulletins.nyu.edu/class-search/', date: '2026-12-29', note: 'These sections come from a list supplied to Pathway, not from the math department. It does not say which are lectures or recitations, or which go together, so check in Albert.' },
     { code: 'CSCI-UA ', name: 'NYU Computer Science', url: 'https://cs.nyu.edu/dynamic/courses/schedule/?semester=spring_2027&level=UA', date: raw.sectionsDate! },
     { code: 'JOUR-UA ', name: 'NYU Journalism', url: 'https://journalism.nyu.edu/about-us/courses/2027-spring/', date: raw.sectionsDate! },
     { code: '-UB ', name: 'NYU Stern Center for Sustainable Business', url: 'https://www.stern.nyu.edu/experience-stern/about/departments-centers-initiatives/centers-of-research/center-sustainable-business/news-events/csb-insights/spring-2027-undergraduate-courses-sustainable-business-0', date: raw.sectionsDate! },
@@ -204,7 +214,7 @@ export const nyu: University = {
     ...later,
   ],
   // Walking times between buildings are not published, so they stay unknown.
-  degrees, courses, sections: sections(raw, 's27'), instructors: raw.instructors!, places: raw.places!.map(({ id, name }) => ({ id, name: name!, area: id })), walk: {}, walkWithin: 0,
+  degrees, courses, sections: [...sections(raw, 's27'), ...calculusSections], instructors: raw.instructors!, places: raw.places!.map(({ id, name }) => ({ id, name: name!, area: id })), walk: {}, walkWithin: 0,
   // Two pages hold more programs than the ones written by hand above.
   programs: [...programs, ...more(imported as RawPrograms, 'nyu', { both: EITHER, arts: [CAS], business: [STERN] }, programs, (id) => id === 'business-studies-minor-track-b' || (id.endsWith('-concentration') && !/^(finance|marketing|management)/.test(id)))],
   unsupported: ['Tisch School of the Arts', 'Tandon School of Engineering', 'Steinhardt', 'Gallatin', 'Liberal Studies', 'NYU Abu Dhabi', 'NYU Shanghai'],

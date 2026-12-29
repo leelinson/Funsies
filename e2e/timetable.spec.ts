@@ -183,6 +183,25 @@ for (const [width, scheme] of [[1440, 'light'], [390, 'dark'], [320, 'light']] a
     expect((await stored(page, 'nyu')).plan).toHaveLength(2)
   })
 
+for (const [width, scheme] of [[1440, 'light'], [390, 'dark'], [320, 'light']] as const)
+  test(`nyu shows graduate, weekend and supplied sections honestly at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 })
+    await page.emulateMedia({ colorScheme: scheme })
+    await start(page, 'nyu', 'view=timetable', { plan: [{ code: 'FINC-GB 2302', term: 's27', sections: ['FINC-GB-2302-s27-S1'] }] })
+    await expect(page.getByRole('main')).toContainText('On the weekend')
+    await healthy(page)
+    await page.goto('/?view=timetable&course=FINC-GB%202302')
+    const panel = page.locator('.panel')
+    await expect(panel).toContainText('Graduate course')
+    await expect(panel).toContainText('NYU Stern graduate schedule, read on')
+    await expect(panel).toContainText('A. Schmeits')
+    await healthy(page)
+    await page.goto('/?view=explore&course=MATH-UA%20121')
+    await expect(panel).toContainText('It does not say which are lectures or recitations')
+    await expect(panel).toContainText('Class that meets once a week')
+    await healthy(page)
+  })
+
 test('nyu student uploads a calendar file', async ({ page }) => {
   await start(page, 'nyu', 'view=timetable&tab=add', { plan: [] })
   await page.getByLabel('Or a calendar file').setInputFiles({ name: 'classes.ics', mimeType: 'text/calendar', buffer: Buffer.from('BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;TZID=America/New_York:20270120T093000\r\nDTEND;TZID=America/New_York:20270120T104500\r\nRRULE:FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20270504T035959Z\r\nSUMMARY:ECON-UA 1 Lecture\r\nEND:VEVENT\r\nEND:VCALENDAR') })

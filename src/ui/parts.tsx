@@ -10,7 +10,7 @@ import type { Course, Section, University } from '../domain/types'
 import { Icon, IconButton, Menu, Tag } from './kit'
 import { hue, profOf, useUni } from './store'
 
-export const COMPONENTS: Record<string, string> = { LEC: 'Lecture', TUT: 'Tutorial', PRA: 'Practical', RCT: 'Recitation', LAB: 'Lab', SEM: 'Seminar', STU: 'Studio' }
+export const COMPONENTS: Record<string, string> = { LEC: 'Lecture', TUT: 'Tutorial', PRA: 'Practical', RCT: 'Recitation', LAB: 'Lab', SEM: 'Seminar', STU: 'Studio', CLASS: 'Class', TWICE: 'Class that meets twice a week', WEEKLY: 'Class that meets once a week' }
 
 /** Course code with its colour. The colour appears only once the course is in the plan. */
 export function Code({ code }: { code: string }) {
@@ -126,7 +126,7 @@ export function SectionPicker({ course, only }: { course: Course; /** One compon
             </span>
           </label>
           {who ? <div className="option-prof"><button type="button" className="link" onClick={() => go({ prof: who.id })}>{who.name}</button><RatingsLink uni={uni} name={who.name} />{s.also && <span className="soft small">with {s.also.map((id) => profOf(uni, id)?.name).join(', ')}</span>}</div>
-            : comp === 'LEC' && <div className="option-prof soft small">Instructor not announced</div>}
+            : s.teacher ? <div className="option-prof soft small">{s.teacher}</div> : comp === 'LEC' && <div className="option-prof soft small">Instructor not announced</div>}
         </div>
       })}
     </fieldset>

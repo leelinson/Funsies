@@ -2,7 +2,7 @@ import type { Section, Term, University } from './types'
 import { firstDate } from './timetable'
 
 const DAY_MS = 86_400_000
-const BY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR']
+const BY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']
 const esc = (s: string) => s.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\n/g, '\\n')
 /** Lines are limited to 75 octets, not characters. */
 const fold = (line: string) => {

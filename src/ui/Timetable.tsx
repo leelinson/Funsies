@@ -34,6 +34,7 @@ export function Timetable() {
   const troubles = conflicts(uni, shown, profile.blocks)
   const bad = troubles.flatMap((c) => [c.a.id, ...(c.b ? [c.b.id] : [])])
   const loose = shown.filter((s) => !Array.isArray(s.meetings))
+  const weekend = shown.filter((s) => Array.isArray(s.meetings) && s.meetings.some((m) => m.day > 5))
   const active = picked && shown.find((s) => s.course === picked.code && s.comp === (picked.comp ?? s.comp))
   const variations = profile.variations.filter((v) => v.term === term.id)
   const saved = (sections: string[]) => sections.slice().sort().join()
@@ -92,6 +93,8 @@ export function Timetable() {
         </div>
         {loose.length > 0 && <div className="pills"><span className="small soft">No set time</span>{loose.map((s) => (
           <button key={s.id} type="button" className="pill" onClick={() => pick({ code: s.course, comp: s.comp })}><i className={`dot ${hue(profile, s.course)}`} aria-hidden="true" />{s.course} {s.code}, {s.meetings === 'tba' ? 'not announced' : 'online'}</button>))}</div>}
+        {weekend.length > 0 && <div className="pills"><span className="small soft">On the weekend</span>{weekend.map((s) => (
+          <button key={s.id} type="button" className="pill" onClick={() => pick({ code: s.course, comp: s.comp })}><i className={`dot ${hue(profile, s.course)}`} aria-hidden="true" /><span className="timetable-wrap">{s.course} {s.code}, {when(s)}</span></button>))}</div>}
         {look === 'list' ? <List sections={shown} troubles={troubles} onPick={pick} onEdit={setDraft} /> : <Week {...calendar} days={look === 'day' ? [today] : WEEK} />}
         <p className="tiny soft">{uni.noSections ? `Check class times in ${uni.registrar.name}. A plan, not a booking.` : `Times from ${uni.links.sections.name}, read on ${nice(uni.dataAsOf)}. A plan, not a booking.`}</p>
       </div>
