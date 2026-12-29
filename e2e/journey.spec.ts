@@ -31,6 +31,8 @@ for (const uni of universities) for (const [width, scheme] of [[1440, 'light'], 
     await expect(page.getByRole('button', { name: `Remove filter: Counts toward ${need}` })).toBeVisible()
 
     // Compare two of them, then open the better one.
+    const more = page.getByRole('button', { name: /^Show \d+ more$/ }).first()
+    if (await more.isVisible()) await more.click()
     const row = (c: string) => page.locator('.explore-row', { hasText: c }).first()
     await row(code).getByRole('button', { name: /compar/i }).click()
     await row(other).getByRole('button', { name: /compar/i }).click()

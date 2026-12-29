@@ -3,7 +3,7 @@ import type { Context } from '../domain/context'
 import { NO_FILTERS, encode, parseIntent, type Filters, type Found } from '../domain/discover'
 import { offering } from '../domain/roadmap'
 import { DAY_NAMES, clock } from '../domain/timetable'
-import type { Day, Section } from '../domain/types'
+import type { Day, Section, University } from '../domain/types'
 import { num, sectionsOf } from './store'
 
 /** Many NYU courses have numbers such as 10, which belong to no hundred. */
@@ -69,6 +69,8 @@ export function hours({ course }: Found): { text: string; high: number; from: st
   return { text: low === high ? `${low}` : `${low} to ${high}`, high, from: `one ${course.syllabus.from} syllabus` }
 }
 
+/** Without one past syllabus, workload can't be filtered or sorted by. */
+export const hasWorkload = (uni: University) => uni.courses.some((c) => c.syllabus)
 export const SORTS = { useful: 'Most useful to you', light: 'Lightest workload', code: 'Course code' } as const
 export type Sort = keyof typeof SORTS
 export function sorted(list: Found[], by: Sort): Found[] {

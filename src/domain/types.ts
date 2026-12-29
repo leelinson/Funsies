@@ -32,6 +32,8 @@ export type Course = {
   /** Courses that rule this one out once you have them. One side alone may say so: CSC148H1 can follow CSC108H1, not the reverse. */
   exclusions?: string[]
   permission?: string
+  /** Only first-year students can take it. */
+  firstYear?: true
   /** Students outside these schools (Degree ids) face a restriction, explained in `text`. */
   reserved?: { schools: string[]; text: string }
   /** When it runs, see `seasonsFrom`. Empty when the source names no term. Terms without published sections rely on this. */
@@ -117,6 +119,8 @@ export type University = {
   creditStep: string
   /** Credits in a usual term, and the most allowed without special permission. */
   load: { usual: number; max: number; summerMax: number }
+  /** A student with this many credits is past first year. */
+  secondYearAt?: number
   /** Letter scale from lowest to highest, or null when grades are numbers. */
   letters: string[] | null
   pass: string

@@ -5,8 +5,8 @@ type RawCourse = Omit<Course, 'school' | 'topics' | 'reserved'> & { reserved?: t
 type RawSection = Pick<Section, 'course' | 'code' | 'instructor' | 'also' | 'status' | 'seats' | 'links' | 'place'> & { meetings: number[][] | 'tba' | 'async' }
 export type Raw = { date: string; courses: RawCourse[]; sections?: RawSection[]; instructors?: Instructor[]; places?: { id: string }[] }
 
-export const courses = (raw: Raw, school: (code: string) => string, reserved?: Course['reserved']): Course[] =>
-  raw.courses.map(({ reserved: held, ...c }) => ({ ...c, about: c.about || 'No description published.', school: school(c.code), topics: [], seasons: c.seasons as Season[], ...(held && { reserved }) }))
+export const courses = (raw: Raw, school: (code: string) => string, reserved?: Course['reserved'], firstYear?: RegExp): Course[] =>
+  raw.courses.map(({ reserved: held, ...c }) => ({ ...c, about: c.about || 'No description published.', school: school(c.code), topics: [], seasons: c.seasons as Season[], ...(held && { reserved }), ...(firstYear?.test(c.code) && { firstYear: true }) }))
 
 export const sections = (raw: Raw, term: string): Section[] => (raw.sections ?? []).map((s) => ({
   ...s, id: `${s.course}-${term}-${s.code}`, term, comp: s.code.slice(0, 3), officialId: s.code,

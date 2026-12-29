@@ -338,18 +338,21 @@ export const facts = (ctx: Context, course: Course): Found => once(memo(ctx).fou
     course, planned,
     fit: eligibility(uni, course, profile, planned?.term ?? term.id),
     // Shared requirements such as credits in the College fit almost anything, so they come last.
-    helping: (audit?.lines ?? []).filter((l) => specific(l) && helps(l, course)).sort((a, b) => breadth(a) - breadth(b)),
+    helping: (audit?.lines ?? []).filter((l) => specific(l) && helps(l, course)).sort((a, b) => weight(b) - weight(a)),
     fitTimes: timesFor(ctx, course),
   }
   return { ...base, reasons: reasonsFor(ctx, base) }
 })
 
+/** A program's own needs count for more than areas, and areas for more than credit totals that most courses add to. */
+const weight = (l: Line) => (breadth(l) ? 1 : l.req.kind === 'credits' ? 3 : 2)
+
 /** What helps this student most comes first. Courses they can't add sink to the bottom. */
 function usefulness(x: Found) {
-  const usable = x.fit.status !== 'taken' && x.fit.status !== 'blocked' && !x.planned
-  const able = { eligible: 2, conditional: 1, unknown: 0, blocked: 0, taken: -5 }[x.fit.status]
+  const able = x.planned ? 0 : { eligible: 2, conditional: 2, unknown: 1, blocked: 0, taken: -1 }[x.fit.status]
+  const need = Math.max(0, ...x.helping.map(weight))
   const times = { fits: 3, unknown: 2, none: 1, clash: 0 }[x.fitTimes.state]
-  return (usable ? 1e4 : 0) + (x.helping.length ? 1e3 : 0) + able * 100 + times * 10
+  return able * 1e4 + need * 1e3 + Number(x.fit.status === 'eligible') * 100 + times * 10 + Math.min(x.helping.length, 9)
 }
 
 type Off = Partial<Filters>
@@ -449,9 +452,15 @@ export function discover(ctx: Context, filters: Filters): { results: Found[]; hi
       hide(x.fitTimes.state === 'none' ? x.fitTimes.text : maybe ? one.unknown! : one.why, one.off)
     }
   }
-  const score = new Map(results.map((x) => [x, usefulness(x)]))
+  // Someone looking for one requirement sees first what would count there and nowhere better, with that one named.
+  const line = audit?.lines.find((l) => l.key === f.req)
+  const score = new Map(results.map((x) => [x, usefulness(x) + (line && x.helping[0] === line ? 5e3 : 0)]))
   results.sort((a, b) => (f.text.trim() ? place.get(a.course.code)! - place.get(b.course.code)! : score.get(b)! - score.get(a)!) || a.course.code.localeCompare(b.course.code))
-  return { results, hidden: [...hidden.values()].sort((a, b) => b.count - a.count) }
+  const named = line ? results.map((x) => {
+    const next = { ...x, helping: x.helping.toSorted((a, b) => Number(b === line) - Number(a === line)) }
+    return { ...next, reasons: reasonsFor(ctx, next) }
+  }) : results
+  return { results: named, hidden: [...hidden.values()].sort((a, b) => b.count - a.count) }
 }
 
 /** Best next courses for this term. At most two for the same need, and never two that exclude each other. */

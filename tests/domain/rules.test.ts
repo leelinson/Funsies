@@ -96,3 +96,10 @@ test('reserved for other schools: conditional, unless something worse applies', 
   expect(label({ degree: 'arts' }, { ...c, permission: 'Ask first.' }).notes).toEqual(['Business students first.', 'Ask first.'])
   expect(label({ degree: 'arts', attempts: [done('R', '80')] }).status).toBe('taken')
 })
+
+test('a first-year seminar closes once a student is past first year', () => {
+  const u = uni({ courses: [course('SEM', { firstYear: true }), course('A', { credits: 4 })], secondYearAt: 4 })
+  expect(eligibility(u, u.courses[0], rec(), 'fall').status).toBe('eligible')
+  expect(eligibility(u, u.courses[0], rec({ attempts: [now('A')] }), 'fall').status).toBe('eligible')
+  expect(eligibility(u, u.courses[0], rec({ attempts: [done('A', '70')] }), 'fall')).toMatchObject({ status: 'blocked', label: 'First-year students only' })
+})

@@ -53,7 +53,7 @@ function Ideas() {
 }
 
 function Row({ course, on, full, flip }: { course: Course; on: boolean; full: boolean; flip?: () => void }) {
-  const { uni, profile, audit, ctx, go } = useUni()
+  const { uni, profile, audit, ctx, go, term } = useUni()
   const { fit, helping, fitTimes, planned } = facts(ctx, course)
   const had = profile.attempts.some((a) => a.code === course.code)
   const counted = audit?.lines.filter((l) => l.items.some((i) => i.course.code === course.code)).map((l) => l.req.label) ?? []
@@ -69,7 +69,7 @@ function Row({ course, on, full, flip }: { course: Course; on: boolean; full: bo
     <dl className="saved-facts">
       <div><dt>Counts toward</dt><dd>{!audit ? <span className="soft">Add your degree to see</span> : helping.length ? helping.map((l) => <span key={l.key}>{l.req.label}</span>)
         : counted.length ? [...new Set(counted)].slice(0, 2).map((l) => <span key={l}>{l}</span>) : <span className="soft">Total credits only</span>}</dd></div>
-      <div><dt>Fit</dt><dd><FitTag fit={fit} />{!had && !planned && <><Tag tone={tone}>{word}</Tag>{fitTimes.state !== 'fits' && fitTimes.state !== 'unknown' && <span className="soft small">{fitTimes.text}</span>}</>}</dd></div>
+      <div><dt>Fit</dt><dd><FitTag fit={fit} />{!had && !planned && <>{(fitTimes.state !== 'none' || term.published) && <Tag tone={tone}>{word}</Tag>}{fitTimes.state !== 'fits' && fitTimes.state !== 'unknown' && <span className="soft small">{fitTimes.text}</span>}</>}</dd></div>
       <div><dt>Workload</dt><dd><span className="soft small">{hours ? `${hours[0] === hours[1] ? hours[0] : `${hours[0]} to ${hours[1]}`} hours a week in a past syllabus` : 'Workload unknown'}</span></dd></div>
     </dl>
     <div className="row saved-do"><SaveCourse code={course.code} /><AddCourse course={course} /></div>

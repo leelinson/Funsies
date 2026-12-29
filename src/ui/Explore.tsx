@@ -6,7 +6,7 @@ import { DAYS, DAY_NAMES, clock, components, running, when } from '../domain/tim
 import type { Day } from '../domain/types'
 import { Empty, FitTag, Fold, Icon, IconButton, Menu, Meter, MiniWeek, Modal, Note, Tag, usePhone } from './kit'
 import { AddCourse, Code, NoSections, SaveCourse } from './parts'
-import { SORTS, chips, grouped, levelText, lineName, needs, progress, sorted, timesOf, understand, type Group, type Sort } from './exploreFacts'
+import { SORTS, chips, grouped, hasWorkload, levelText, lineName, needs, progress, sorted, timesOf, understand, type Group, type Sort } from './exploreFacts'
 import { credits, plural, useUni } from './store'
 import './Explore.css'
 
@@ -43,9 +43,9 @@ export function Explore() {
   const outstanding = needs(ctx)
   const line = audit?.lines.find((l) => l.key === filters.req)
   const examples = [
-    'Electives without prerequisites', ...(audit ? [`My remaining ${uni.id === 'uoft' ? 'breadth' : 'core'} requirements`] : []), ...(uni.noSections ? ['Finance courses I can take'] : ['Economics with no Friday classes', 'Fits my timetable']), 'Manageable workload',
+    'Electives without prerequisites', ...(audit ? [`My remaining ${uni.id === 'uoft' ? 'breadth' : 'core'} requirements`] : []), ...(uni.noSections ? ['Finance courses I can take'] : ['Economics with no Friday classes', 'Fits my timetable']), ...(hasWorkload(uni) ? ['Manageable workload'] : []),
   ]
-  const parts = PARTS.filter((p) => !uni.noSections || p.name !== 'Professor')
+  const parts = PARTS.filter((p) => (p.name === 'Professor' ? !uni.noSections : p.name !== 'Workload' || hasWorkload(uni)))
   const lift = hidden.map((h) => <button key={h.why + Object.keys(h.off)} type="button" onClick={() => set(h.off)}>
     <span className="grow">{h.why}</span><span className="soft tiny">Show {h.count}</span>
   </button>)
@@ -104,7 +104,7 @@ export function Explore() {
           {left > 0 && results.length > 0 && <Menu className="btn plain" trigger={<>{left} left out<Icon as={ChevronDown} size={14} /></>}><h3>Show the ones left out because</h3>{lift}</Menu>}
           <Menu className="btn plain" label={`Sorted by: ${SORTS[sort]}. Change`} trigger={<><Icon as={ArrowUpDown} size={14} />{SORTS[sort]}</>}>
             <h3>Sort by</h3>
-            {(Object.keys(SORTS) as Sort[]).map((s) => <button key={s} type="button" role="menuitemradio" aria-checked={s === sort} onClick={() => go({ tab: s === 'useful' ? undefined : s })}>{SORTS[s]}</button>)}
+            {(Object.keys(SORTS) as Sort[]).filter((s) => s !== 'light' || hasWorkload(uni)).map((s) => <button key={s} type="button" role="menuitemradio" aria-checked={s === sort} onClick={() => go({ tab: s === 'useful' ? undefined : s })}>{SORTS[s]}</button>)}
           </Menu>
         </div>
       </div>

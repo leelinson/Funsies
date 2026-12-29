@@ -83,6 +83,11 @@ export function eligibility(uni: University, course: Course, rec: Record_, termI
     notes.push(`You can't get credit for this and ${clash.join(', ')}.`)
     return { status: 'blocked', label: 'Overlaps a course you have', check, notes }
   }
+  if (course.firstYear) {
+    notes.push('Only first-year students can take this course.')
+    const earned = rec.attempts.reduce((t, a) => t + (passed(uni, a) ? uni.courses.find((c) => c.code === a.code)?.credits ?? 0 : 0), 0)
+    if (uni.secondYearAt && earned >= uni.secondYearAt) return { status: 'blocked', label: 'First-year students only', check, notes }
+  }
   const truth = check?.truth ?? 'met'
   const outside = course.reserved && !(rec.degree && course.reserved.schools.includes(rec.degree))
   if (outside) notes.push(course.reserved!.text)
