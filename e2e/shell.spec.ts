@@ -66,3 +66,33 @@ test('the sidebar folds, stays folded, and gives each screen back as it was left
   await side.getByRole('button', { name: 'Explore courses' }).click()
   await expect(page.getByRole('button', { name: 'Can take now' })).toHaveAttribute('aria-pressed', 'false')
 })
+
+for (const [system, host] of [['dark', 'light'], ['light', 'dark'], ['dark', null], ['light', null]] as const)
+  test(`light and dark switch on the first press, on a ${system} device${host ? ` inside a ${host} page` : ''}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 850 })
+    await page.emulateMedia({ colorScheme: system })
+    await page.goto('/')
+    const press = page.getByRole('button', { name: 'Switch light or dark' })
+    await expect(press).toBeVisible()
+    // The page around a preview sets its own theme after loading, and puts it back whenever it changes.
+    if (host) await page.evaluate((h) => {
+      const root = document.documentElement
+      const stamp = () => { if (root.dataset.theme !== h) root.dataset.theme = h }
+      stamp()
+      new MutationObserver(stamp).observe(root, { attributes: true })
+    }, host)
+    const shows = (theme: string) => expect(page.locator('body')).toHaveCSS('background-color', theme === 'dark' ? 'rgb(18, 18, 20)' : 'rgb(250, 250, 252)')
+    const first = host ?? system
+    const other = first === 'dark' ? 'light' : 'dark'
+    await shows(first)
+    await press.click()
+    await shows(other)
+    await press.click()
+    await shows(first)
+    await page.getByRole('button', { name: 'Explore a demo plan' }).click()
+    await expect(page.locator('.shell')).toBeVisible()
+    await press.click()
+    await shows(other)
+    await page.reload()
+    await shows(other)
+  })

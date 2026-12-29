@@ -10,7 +10,7 @@ import { CompareProfs } from './CompareProfs'
 import { CoursePanel } from './CoursePanel'
 import { Degree } from './Degree'
 import { Explore } from './Explore'
-import { Empty, Icon, Kbd, Logo, Menu, Modal, useSetting } from './kit'
+import { Empty, Icon, IconButton, Kbd, Logo, Menu, Modal, useSetting } from './kit'
 import { Landing } from './Landing'
 import { Overview } from './Overview'
 import { Palette, SCREENS } from './Palette'
@@ -38,8 +38,12 @@ export default function App() {
 function Root() {
   const { uni, route, toast, dismiss, scroll } = useStore()
   const [theme, setTheme] = useSetting('theme', 'auto')
-  useEffect(() => { if (theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme }, [theme])
-  const flip = () => setTheme(theme === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'light' : 'dark') : theme === 'dark' ? 'light' : 'dark')
+  // A page showing this one may set data-theme at any time, so the student's own choice has its own attribute, which wins over it in app.css.
+  useEffect(() => { if (theme === 'auto') delete document.documentElement.dataset.look; else document.documentElement.dataset.look = theme }, [theme])
+  const flip = () => {
+    const shown = getComputedStyle(document.documentElement).colorScheme
+    setTheme(shown === 'dark' || (shown !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'light' : 'dark')
+  }
   useEffect(() => { if (uni) document.documentElement.dataset.uni = uni.id }, [uni])
   const view = useRef(route.view)
   useLayoutEffect(() => {
@@ -93,14 +97,13 @@ function Shell({ flip }: { flip: () => void }) {
     <hr /><button type="button" onClick={() => open('setup')}><Icon as={Settings} />Your details</button>
     <button type="button" onClick={() => open('home')}><Icon as={House} />About Pathway</button>
   </>
-  const theme = <button type="button" onClick={flip}><Icon as={Moon} />Switch light or dark</button>
   const planned = profile.plan.filter((p) => p.term === term.id)
   return (
     <div className={`shell${guided ? ' guided' : ''}${narrow ? ' narrow' : ''}`}>
       <a className="skip btn" href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus() }}>Skip to content</a>
       <aside className="side">
         <button type="button" className="brand" aria-label="Pathway, overview" onClick={() => open('overview')}><Logo size={22} /><span>Pathway</span></button>
-        <Menu className="side-school" trigger={<><b className="crest">{uni.short}</b> <span className="side-word">{degree?.school ?? uni.name}</span><span className="sr">. Switch university and settings</span><Icon as={ChevronsUpDown} size={14} /></>}>{more}{theme}
+        <Menu className="side-school" trigger={<><b className="crest">{uni.short}</b> <span className="side-word">{degree?.school ?? uni.name}</span><span className="sr">. Switch university and settings</span><Icon as={ChevronsUpDown} size={14} /></>}>{more}
           <button type="button" onClick={() => setHelp(true)}><Icon as={Keyboard} />Keyboard shortcuts</button></Menu>
         <nav aria-label="Main">{[...SCREENS, { view: 'setup' as const, label: 'Settings', icon: Settings }].map((x) => <button key={x.view} type="button" title={x.label} aria-current={route.view === x.view ? 'page' : undefined} onClick={() => visit(x.view)}>
           <Icon as={x.icon} size={18} /><span className="side-word">{x.label}</span>{x.view === 'saved' && profile.saved.length > 0 && <span className="count side-word" aria-hidden="true">{profile.saved.length}</span>}</button>)}</nav>
@@ -110,6 +113,7 @@ function Shell({ flip }: { flip: () => void }) {
       <header className="top">
         <button type="button" className="brand" aria-label="Pathway, overview" onClick={() => open('overview')}><Logo size={22} /><span>Pathway</span></button>
         <button type="button" className="finder" aria-keyshortcuts="Control+K Meta+K" onClick={() => setPalette(true)}><Icon as={Search} size={18} /><span className="sr">Search anything</span><span className="word" aria-hidden="true">Search courses, professors, requirements</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <IconButton icon={Moon} size={18} label="Switch light or dark" onClick={flip} />
         <Menu className="btn term-pick" label={`Planning ${term.name}. Change term`} trigger={<>{term.name}{planned.length > 0 && <span className="dots" aria-hidden="true">{planned.map((p) => <i key={p.code} className={`dot ${hue(profile, p.code)}`} />)}</span>}<Icon as={ChevronDown} size={14} /></>}>
           <TermPlan />
           <hr /><h3>Plan another term</h3>
@@ -125,7 +129,7 @@ function Shell({ flip }: { flip: () => void }) {
           <button key={v} type="button" aria-current={route.view === v ? 'page' : undefined} onClick={() => visit(v)}><Icon as={icon} size={20} />{label}</button>
         ))}
         <Menu className="" trigger={<><Icon as={Ellipsis} size={20} />More</>}>
-          <button type="button" onClick={() => visit('professors')}><Icon as={User} />Professors</button><button type="button" onClick={() => visit('saved')}><Icon as={Bookmark} />Saved</button><hr />{more}{theme}
+          <button type="button" onClick={() => visit('professors')}><Icon as={User} />Professors</button><button type="button" onClick={() => visit('saved')}><Icon as={Bookmark} />Saved</button><hr />{more}
         </Menu>
       </nav>
       </div>
