@@ -17,7 +17,7 @@ const text = (ext) => outputFiles.find((f) => f.path.endsWith(ext)).text
 mkdirSync('dist', { recursive: true })
 writeFileSync('dist/index.html', `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Pathway</title>
-<meta name="claude:search" content="Working preview of a course planning app for UofT and NYU students. Pick a school, check degree requirements, find courses, choose sections and generate a timetable. All courses, instructors and rules are made-up sample data.">
+<meta name="claude:search" content="Working preview of a course planning app for UofT and NYU students. See what a degree still needs, compare courses and professors, choose sections, build a timetable and plan every term. All courses, instructors and rules are made-up sample data.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>${text('.css')}</style></head><body><div id="root"></div>
 <script>${text('.js').replace(/<\/script/gi, '<\\/script')}</script></body></html>`)
