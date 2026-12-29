@@ -53,7 +53,11 @@ for (const uni of universities) for (const [width, scheme] of [[1440, 'light'], 
       await page.mouse.up()
     }
     else {
-      await page.getByRole('button', { name: `Move or remove ${c.drag}` }).click()
+      const more = page.getByRole('button', { name: `Move or remove ${c.drag}` })
+      await more.evaluate((b) => scrollBy(0, b.getBoundingClientRect().bottom - innerHeight + 70))
+      await more.click()
+      const box = (await page.locator('.menu:popover-open').boundingBox())!
+      expect(box.y + box.height).toBeLessThanOrEqual(850)
       await healthy(page)
       await page.locator('.menu:popover-open').getByRole('button', { name: new RegExp(`^${c.to}`) }).click()
     }
