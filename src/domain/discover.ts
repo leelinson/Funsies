@@ -1,4 +1,4 @@
-import { helps, specific, type Line } from './audit'
+import { breadth, helps, specific, type Line } from './audit'
 import type { Context } from './context'
 import { chain, offering } from './roadmap'
 import { eligibility, type Eligibility } from './rules'
@@ -337,7 +337,8 @@ export const facts = (ctx: Context, course: Course): Found => once(memo(ctx).fou
   const base = {
     course, planned,
     fit: eligibility(uni, course, profile, planned?.term ?? term.id),
-    helping: (audit?.lines ?? []).filter((l) => specific(l) && helps(l, course)),
+    // Shared requirements such as credits in the College fit almost anything, so they come last.
+    helping: (audit?.lines ?? []).filter((l) => specific(l) && helps(l, course)).sort((a, b) => breadth(a) - breadth(b)),
     fitTimes: timesFor(ctx, course),
   }
   return { ...base, reasons: reasonsFor(ctx, base) }

@@ -2,16 +2,12 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { healthy, start, universities } from './helpers'
 
 /** A course two people teach. */
-const PEOPLE = {
-  uoft: { course: 'MTX223H1', a: 'Abenaa Oseiwick', b: 'Callum Wrenfield', ids: 'osei,wrenn', sections: ['LEC0101', 'LEC0201'] },
-  nyu: { course: 'FINC-UX 2', a: 'Rosalind Delmarsh', b: 'Kaveh Mirzalune', ids: 'delma,mirza', sections: ['LEC 001', 'LEC 002'] },
-}
+const p = { course: 'ECO375H1', a: 'Max Tabord-Meehan', b: 'Yuanyuan Wan', ids: 'max-tabord-meehan,yuanyuan-wan', sections: ['LEC0101', 'LEC0201'] }
 
 const RATED = /\breviews\b|\brated\b|difficulty/i
 
-for (const uni of universities)
+for (const uni of universities.filter((u) => !u.noSections))
   for (const [width, scheme] of [[1440, 'light'], [390, 'dark'], [1440, 'dark'], [390, 'light']] as const) {
-    const p = PEOPLE[uni.id]
     const name = `${uni.id} at ${width} ${scheme}`
     test.describe(name, () => {
       test.use({ viewport: { width, height: 850 }, colorScheme: scheme })
@@ -78,16 +74,24 @@ for (const uni of universities)
     })
   }
 
+for (const width of [1440, 390, 320])
+  test(`nyu says why there are no professors at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 })
+    await start(page, 'nyu', 'view=professors')
+    await expect(page.getByRole('main')).toContainText('class times, rooms and professors are not in Pathway')
+    await healthy(page)
+  })
+
 test('a new student at 320px, by keyboard', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 })
   await start(page, 'uoft', 'view=professors', { degree: null, programs: [], attempts: [], saved: [], complete: false })
   await healthy(page)
-  await page.getByRole('searchbox').fill('vargason')
-  await page.getByRole('button', { name: 'Odalys Vargason' }).focus()
+  await page.getByRole('searchbox').fill('heblich')
+  await page.getByRole('button', { name: 'Stephan Heblich' }).focus()
   await page.keyboard.press('Enter')
-  await expect(page.locator('.panel')).toContainText('Vargason')
+  await expect(page.locator('.panel')).toContainText('Heblich')
   await healthy(page)
-  await page.goto('/?view=professors&compare=profs:birch,varga,okafo')
+  await page.goto('/?view=professors&compare=profs:stephan-heblich,derek-thiele,peter-morrow')
   await expect(page.getByRole('columnheader')).toHaveCount(3)
   await healthy(page)
 })

@@ -15,6 +15,9 @@ export function excerpt(body, max = 260) {
   return [end > 60 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(' '))}...`, true]
 }
 
+/** Some NYU descriptions open with old teachers' names, "Offered every year. 4 points." The words after it are the description. */
+export const nyuBody = (body) => body.replace(/^(?:(?!rerequisite).){0,120}?Offered (?:every|in)[^.]*\. \d points\. (?=\S)/, '')
+
 /** Reads `items` joined by the given operators, loosest first. Returns null when anything is left over. */
 function parse(tokens, levels) {
   let at = 0

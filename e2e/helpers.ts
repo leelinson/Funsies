@@ -1,10 +1,14 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page } from '@playwright/test'
 import { universities } from '../src/data'
-import type { Profile, UniversityId } from '../src/domain/types'
+import type { Planned, Profile, UniversityId } from '../src/domain/types'
 import { sampleProfile } from '../src/ui/store'
 
 export { universities }
+
+const planned = (code: string, ...codes: string[]): Planned => ({ code, term: 'w27', sections: codes.map((c) => `${code}-w27-${c}`) })
+/** Two UofT courses whose lectures overlap. The first has another lecture that fits. */
+export const CLASH = [planned('LAT101H1', 'LEC0101'), planned('CSC258H1', 'LEC0101', 'PRA5101')]
 
 /** Opens a screen as the sample student, skipping onboarding. `more` overrides parts of the profile. */
 export async function start(page: Page, id: UniversityId, query: string, more: Partial<Profile> = {}) {

@@ -239,6 +239,9 @@ const SAY: Record<Status, string> = {
   outstanding: '', planned: 'fully planned', 'in progress': 'covered by courses in progress', completed: 'complete', 'needs verification': '',
 }
 
+/** Puts the requirements that say most about a course first: its own, then shared ones, then totals. */
+export const breadth = (l: Line) => (!specific(l) ? 2 : Number(l.req.kind === 'credits' && !!l.req.shared))
+
 /** What a change did to the degree, in at most two short sentences. Empty when nothing changed. */
 export function effect(before: Audit | null, after: Audit | null): string {
   const [was, is] = [before?.groups ?? [], after?.groups ?? []]
@@ -252,7 +255,7 @@ export function effect(before: Audit | null, after: Audit | null): string {
   const pairs = after.lines.flatMap((l) => {
     const old = before.lines.find((x) => x.key === l.key)
     return old ? [{ old, l, step: REACHED.indexOf(l.status) - REACHED.indexOf(old.status) }] : []
-  }).sort((a, b) => Number(specific(b.l)) - Number(specific(a.l)))
+  }).sort((a, b) => breadth(a.l) - breadth(b.l))
   /** One sentence for every requirement that made the same move as the first. */
   const moved = (list: typeof pairs, status: (p: (typeof pairs)[number]) => Status, word: string) => {
     if (!list.length) return ''

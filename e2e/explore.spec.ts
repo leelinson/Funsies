@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { healthy, start, universities } from './helpers'
+import { CLASH, healthy, start, universities } from './helpers'
 
 const SIZES = [[1440, 'light'], [390, 'dark'], [1440, 'dark'], [390, 'light']] as const
 const setup = async (page: Page, width: number, scheme: 'light' | 'dark') => {
@@ -19,7 +19,7 @@ for (const uni of universities) for (const [width, scheme] of SIZES) {
     const errors = await setup(page, width, scheme)
     await start(page, uni.id, 'view=explore')
     await healthy(page)
-    const label = uni.id === 'uoft' ? 'Upper-level economics' : 'Economics electives'
+    const label = uni.id === 'uoft' ? 'Upper-level economics' : 'Policy electives'
     const need = page.locator('.explore-need', { hasText: label })
     const before = await need.locator('small').textContent()
     await need.click()
@@ -36,7 +36,8 @@ for (const uni of universities) for (const [width, scheme] of SIZES) {
     await panel.getByRole('button', { name: `Add ${course.code} to ${term}`, exact: true }).click()
     await expect(page.locator('.toast')).toContainText(label)
     await expect(panel).toContainText('Counted in your degree')
-    await expect(panel.getByRole('radio', { checked: true }).first()).toBeVisible()
+    if (uni.noSections) await expect(panel).toContainText('class times, rooms and professors are not in Pathway')
+    else await expect(panel.getByRole('radio', { checked: true }).first()).toBeVisible()
     await healthy(page)
     await page.keyboard.press('Escape')
     await expect(panel).toHaveCount(0)
@@ -50,7 +51,8 @@ for (const uni of universities) for (const [width, scheme] of SIZES) {
     await field(page).fill('economics with no friday classes')
     await expect(chip(page, 'Economics')).toBeVisible()
     await healthy(page)
-    await chip(page, 'No Friday classes').click()
+    if (uni.noSections) await expect(page.locator('.explore')).toContainText('class times, rooms and professors are not in Pathway')
+    else await chip(page, 'No Friday classes').click()
     await expect(chip(page, 'No Friday classes')).toHaveCount(0)
     await expect(chip(page, 'Economics')).toBeVisible()
     await page.reload()
@@ -101,6 +103,8 @@ for (const uni of universities) {
     await expect(rows(page).first()).toBeVisible()
   })
 
+  if (uni.noSections) continue
+
   test(`${uni.id}: a professor opens over the course and gives the place back`, async ({ page }) => {
     await setup(page, 1440, 'light')
     const code = uni.sections.find((s) => s.term === uni.terms[0].id && s.instructor && s.status === 'open')!.course
@@ -119,13 +123,8 @@ for (const uni of universities) {
 
   test(`${uni.id}: a conflict offers sections that fit`, async ({ page }) => {
     await setup(page, 1440, 'light')
-    const term = uni.terms[0].id
-    // A course with two lecture times, the first of which is covered by a commitment.
-    const lecs = Map.groupBy(uni.sections.filter((s) => s.term === term && s.comp === 'LEC' && Array.isArray(s.meetings) && s.status === 'open'), (s) => s.course)
-    const [code, [first]] = [...lecs].find(([c, l]) => l.length > 1 && new Set(uni.sections.filter((s) => s.course === c && s.term === term).map((s) => s.comp)).size === 1)!
-    const m = (first.meetings as { day: 1; start: number; end: number }[])[0]
-    await start(page, uni.id, `view=explore&course=${encodeURIComponent(code)}`, {
-      plan: [{ code, term, sections: [first.id] }], blocks: [{ id: 'b', label: 'Work', days: [m.day], start: m.start, end: m.end }],
+    await start(page, uni.id, `view=explore&course=${CLASH[0].code}`, {
+      plan: [CLASH[0]], blocks: [{ id: 'b', label: 'Work', days: [1], start: 660, end: 780 }],
     })
     await expect(page.locator('.course')).toContainText('overlaps your timetable')
     await healthy(page)

@@ -4,8 +4,8 @@ import { healthy, start, universities } from './helpers'
 const P = (code: string, term: string) => ({ code, term, sections: [] })
 /** A planned course that needs `first`, a course to move between two terms, a program to try and an open requirement. */
 const CASES = {
-  uoft: { blocked: P('BIX220H1', 'f28'), first: 'BIX150H1', drag: 'PLX101H1', from: 'Winter 2027', to: 'Fall 2027', program: 'Computer science minor', req: 'Environmental science' },
-  nyu: { blocked: P('CRWR-UX 215', 'f28'), first: 'CRWR-UX 100', drag: 'ARTH-UX 2', from: 'Spring 2027', to: 'Fall 2027', program: 'Computer science minor', req: 'Language' },
+  uoft: { blocked: P('PSY372H1', 'f28'), first: 'PSY260H1', drag: 'HPS110H1', from: 'Winter 2027', to: 'Fall 2027', program: 'Computer science minor', req: 'Upper-level economics' },
+  nyu: { blocked: P('ANTH-UA 109', 'f28'), first: 'ANTH-UA 2', drag: 'ANTH-UA 116', from: 'Spring 2027', to: 'Fall 2027', program: 'Computer science minor', req: 'Core B, social science' },
 } as const
 const term = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
 

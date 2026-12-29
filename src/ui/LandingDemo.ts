@@ -8,7 +8,7 @@ import { auditOf, sampleProfile } from './store'
 
 /** Where the preview starts: a sample student with three lectures picked and one decision left. */
 const OPENING: Record<UniversityId, { /** Lecture ids, or course codes where there are no sections. */ plan: string[]; req: string; course: string }> = {
-  uoft: { plan: ['ECO358H1-w27-LEC5101', 'LIN200H1-w27-LEC5101', 'PSY230H1-w27-LEC0101'], req: 'uoft-economics:electives', course: 'ECO364H1' },
+  uoft: { plan: ['ECO358H1-w27-LEC5101', 'LIN200H1-w27-LEC5101', 'PSY230H1-w27-LEC0101'], req: 'uoft-economics:electives', course: 'ECO375H1' },
   nyu: { plan: ['ECON-UA 10', 'CORE-UA 500'], req: 'nyu-psychology-minor:core-b', course: 'PSYCH-UA 32' },
 }
 

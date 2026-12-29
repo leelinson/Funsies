@@ -1,23 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { components, sets, swaps } from '../src/domain/timetable'
-import type { Planned, University } from '../src/domain/types'
-import { auditOf, sampleProfile } from '../src/ui/store'
-import { healthy, start, universities } from './helpers'
-
-/** Two overlapping courses in the first term, one of which has a clean alternative. */
-function clashing(uni: University): Planned[] {
-  const term = uni.terms[0]
-  const all = uni.courses.filter((c) => components(uni, c.code, term.id).length)
-    .flatMap((c) => [...sets(uni, c.code, term.id, (s) => s.status === 'open' && Array.isArray(s.meetings))].map((list): Planned => ({ code: c.code, term: term.id, sections: list.map((s) => s.id) })))
-  for (const a of all) for (const b of all) {
-    if (a.code >= b.code) continue
-    const profile = { ...sampleProfile(uni), plan: [a, b] }
-    const ctx = { uni, profile, term, audit: auditOf(uni, profile) }
-    const times = [a, b].map((p) => p.sections.flatMap((id) => uni.sections.find((s) => s.id === id)!.meetings as { day: number; start: number; end: number }[]))
-    if (times[0].some((m) => times[1].some((n) => m.day === n.day && m.start < n.end && n.start < m.end)) && swaps(ctx, a.code).length) return [a, b]
-  }
-  throw new Error('No overlap in the sample data')
-}
+import { CLASH, healthy, start, universities } from './helpers'
 
 for (const uni of universities)
   for (const [width, scheme] of [[1440, 'light'], [390, 'dark'], [1440, 'dark'], [390, 'light']] as const)
@@ -56,8 +38,8 @@ for (const uni of universities)
         await expect(page).toHaveURL(/view=explore.*f=req-/)
       })
 
-      test('an overlap is explained and fixed in one step', async ({ page }) => {
-        await start(page, uni.id, 'view=overview', { plan: clashing(uni) })
+      if (!uni.noSections) test('an overlap is explained and fixed in one step', async ({ page }) => {
+        await start(page, uni.id, 'view=overview', { plan: CLASH })
         const issues = page.getByRole('region', { name: 'Worth sorting out' })
         const row = issues.getByRole('listitem').filter({ hasText: 'overlaps' })
         await expect(row).toHaveCount(1)
@@ -94,7 +76,7 @@ for (const uni of universities)
 
 test('nothing scrolls sideways at 320', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 })
-  await start(page, 'nyu', 'view=overview', { plan: clashing(universities.find((u) => u.id === 'nyu')!) })
+  await start(page, 'uoft', 'view=overview', { plan: CLASH })
   await healthy(page)
   await page.goto('/?view=saved')
   await healthy(page)

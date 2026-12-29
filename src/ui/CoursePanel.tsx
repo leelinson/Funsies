@@ -69,7 +69,7 @@ function Body({ course }: { course: Course }) {
       <h2 className="course-title">{course.title}</h2>
       <p className="soft small">{credits(uni, course.credits)}, {course.dept}, {levelText(course.level)}{course.group && `, ${course.group}`}</p>
       <p className="course-about">{course.about}</p>
-      {course.url && <p className="small"><a className="link" href={course.url} target="_blank" rel="noreferrer">{course.more ? 'Read the full description' : 'Official course page'}<Icon as={ArrowUpRight} size={13} /><span className="sr"> (opens in a new tab)</span></a> <span className="soft">{uni.links.catalogue.name}, read on {nice(course.date!)}</span></p>}
+      {course.url && <p className="small"><a className="link ratings-out" href={course.url} target="_blank" rel="noreferrer">{course.more ? 'Read the full description' : 'Official course page'}<Icon as={ArrowUpRight} size={13} /><span className="sr"> (opens in a new tab)</span></a> <span className="soft">{uni.links.catalogue.name}, read on {nice(course.date!)}</span></p>}
     </header>
 
     <section className="section"><h2>Does it work for you?</h2>
@@ -130,7 +130,7 @@ function Teachers({ course }: { course: Course }) {
       <div className="grow"><button type="button" className="link" onClick={() => go({ prof: i.id })}>{i.name}</button>
         <p className="soft small">{now.has(i.id) ? `Teaches it in ${term.name}` : `Taught it in ${i.taught[course.code].at(-1)}`}</p></div>
       <RatingsLink uni={uni} name={i.name} />
-    </li>)}</ul> : <p className="soft">Not announced yet.</p>}
+    </li>)}</ul> : <p className="soft">{uni.noSections ? 'Not in Pathway' : 'Not announced yet'}.</p>}
   </section>
 }
 

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { excerpt, nyuRule, slug, text, uoftRule } from '../scripts/import-parse.mjs'
+import { excerpt, nyuBody, nyuRule, slug, text, uoftRule } from '../scripts/import-parse.mjs'
 
 test('UofT prerequisites: slashes are choices, commas and semicolons are all needed, grades stay with their course', () => {
   expect(uoftRule('ECO101H1(63%), ECO102H1(63%); MAT133Y1/ (MAT135H1, MAT136H1)')).toEqual({ all: [
@@ -42,4 +42,10 @@ test('text, ids and openings', () => {
   expect(slug('José Núñez-Ruiz')).toBe('jose-nunez-ruiz')
   expect(excerpt(`${'A sentence that is long enough to keep on its own here. '.repeat(3)}${'word '.repeat(60)}`)).toEqual([expect.stringMatching(/here\.$/), true])
   expect(excerpt('Short.')).toEqual(['Short.', false])
+})
+
+test('NYU descriptions lose the old teachers and terms in front, never a prerequisite', () => {
+  expect(nyuBody('Gollwitzer, West. Offered every semester. 4 points. Introduction to theories.')).toBe('Introduction to theories.')
+  expect(nyuBody('Prerequisite: by application. Offered every year. 4 points. Trains students.')).toMatch(/^Prerequisite/)
+  expect(nyuBody('Reed. Offered every year. 4 points.')).toBe('Reed. Offered every year. 4 points.')
 })

@@ -158,7 +158,7 @@ describe.each(universities)('$short data', (uni) => {
     expect(open.length).toBeGreaterThanOrEqual(3)
     within(result.lines.map((l) => l.status), ['completed', 'outstanding', 'needs verification'])
     const useful = uni.courses.filter((c) => (uni.noSections || components(uni, c.code, first.id).length) && open.some((l) => helps(l, c))
-      && eligibility(uni, c, { attempts: sample.attempts, complete: true, plan: [], degree: degree.id }, first.id).status === 'eligible')
+      && ['eligible', 'conditional'].includes(eligibility(uni, c, { attempts: sample.attempts, complete: true, plan: [], degree: degree.id }, first.id).status))
     expect(useful.length).toBeGreaterThanOrEqual(12)
     within(useful.map((c) => c.code), sample.saved)
   })

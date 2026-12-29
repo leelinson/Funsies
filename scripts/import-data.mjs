@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
-import { excerpt, nyuRule, slug, text, uoftRule } from './import-parse.mjs'
+import { excerpt, nyuBody, nyuRule, slug, text, uoftRule } from './import-parse.mjs'
 
 const RAW = process.argv[2]
 if (!RAW) throw new Error('Usage: node scripts/import-data.mjs <folder for downloaded pages>')
@@ -173,7 +173,7 @@ async function nyu() {
       // Courses at study away sites use numbers from 9000. Variable credit, such as independent study, can't be counted for you.
       if (!(number < 9000) || !(credits > 0)) continue
       const when = text(/detail-typically_offered[^>]*>([\s\S]*?)<\/span>\s*<\/div>/.exec(block)?.[1] ?? '')
-      const [about, more] = excerpt(text(/courseblockextra[^>]*>([\s\S]*?)<\/div>/.exec(block)?.[1] ?? ''))
+      const [about, more] = excerpt(nyuBody(text(/courseblockextra[^>]*>([\s\S]*?)<\/div>/.exec(block)?.[1] ?? '')))
       const prereq = nyuRule(field('prerequisites'))
       const group = code.startsWith('CORE-UA') ? AREA[Math.floor(number / 100)] : Object.keys(REPLACES).find((g) => REPLACES[g].includes(code))
       courses.push({ code, title: text(/detail-title[^>]*>([\s\S]*?)<\/span>/.exec(block)[1]), credits, level: Math.floor(number / 100) * 100, dept, about, more,

@@ -1,6 +1,6 @@
 import type { Attempt, Degree, Program, ProgramKind, Requirement, University } from '../domain/types'
 import { courses as read, rules, sections, type Raw } from './load'
-import data from './uoft-courses.json'
+import data from './uoft-courses.json' with { type: 'json' }
 
 // Courses, sections, seats and instructors come from scripts/import-data.mjs. Requirements below are read from the calendar by hand:
 // https://artsci.calendar.utoronto.ca/hbahbsc-requirements, /bcom-requirements and /search-programs (2026-27), checked 2026-12-29.
@@ -246,6 +246,6 @@ export const uoft: University = {
     programs: ['uoft-economics', 'uoft-psychology-minor'],
     attempts,
     paste: attempts.map((a) => `${a.code}, ${a.grade ?? 'in progress'}, ${a.term}`).join('\n'),
-    saved: ['PSY240H1', 'PSY270H1', 'PSY260H1'],
+    saved: ['ECO364H1', 'PSY240H1', 'PSY260H1'],
   },
 }

@@ -2,8 +2,9 @@ import { expect, test } from '@playwright/test'
 import { healthy, universities } from './helpers'
 
 const PLAN = {
-  uoft: { need: 'Statistics and data', code: 'STX255H1', other: 'ECX374H1', first: 'Haruki Takebourne', second: 'Per Lindqvale' },
-  nyu: { need: 'People and markets', code: 'MKTG-UX 1', other: 'MGMT-UX 1', first: 'Inmaculada Soriabeck', second: 'Yael Ferrowick' },
+  uoft: { need: 'Upper-level economics', code: 'ECO375H1', other: 'ECO364H1', first: 'Max Tabord-Meehan', second: 'Yuanyuan Wan' },
+  /** No class times or professors for NYU, so a course is added without a section. */
+  nyu: { need: 'Intermediate microeconomics', code: 'ECON-UA 10', other: 'ECON-UA 11', first: null, second: null },
 }
 
 /** The product promise, start to finish, without leaving the app or reloading it. */
@@ -35,22 +36,27 @@ for (const uni of universities) for (const [width, scheme] of [[1440, 'light'], 
     await row(other).getByRole('button', { name: /compar/i }).click()
     await page.locator('.explore-tray').getByRole('button', { name: 'Compare', exact: true }).click()
     const dialog = page.locator('dialog[open]').last()
-    await expect(dialog).toContainText(first)
+    await expect(dialog).toContainText(first ?? 'Not in Pathway')
     await healthy(page)
     await dialog.getByRole('button', { name: 'Close' }).click()
     await row(code).getByRole('button', { name: course.title }).click()
 
-    // Compare who teaches it and choose a section from the comparison.
     const panel = page.locator('.panel')
-    await panel.getByRole('button', { name: 'Compare professors' }).first().click()
-    await expect(dialog).toContainText(second)
-    await healthy(page)
-    const lecture = uni.sections.find((s) => s.course === code && s.term === uni.terms[0].id && uni.instructors.find((i) => i.name === first)!.id === s.instructor)!
-    await dialog.getByRole('button', { name: `Choose ${code} ${lecture.code}` }).click()
-    await expect(page.locator('.toast')).toContainText(`${code} ${lecture.code}`)
-    await expect(page.locator('.toast')).toContainText(need)
-    await dialog.getByRole('button', { name: 'Close' }).click()
-    await expect(panel.getByRole('radio', { name: new RegExp(lecture.code) })).toBeChecked()
+    if (first) {
+      // Compare who teaches it and choose a section from the comparison.
+      await panel.getByRole('button', { name: 'Compare professors' }).first().click()
+      await expect(dialog).toContainText(second)
+      await healthy(page)
+      const lecture = uni.sections.find((s) => s.course === code && s.term === uni.terms[0].id && uni.instructors.find((i) => i.name === first)!.id === s.instructor)!
+      await dialog.getByRole('button', { name: `Choose ${code} ${lecture.code}` }).click()
+      await expect(page.locator('.toast')).toContainText(`${code} ${lecture.code}`)
+      await expect(page.locator('.toast')).toContainText(need)
+      await dialog.getByRole('button', { name: 'Close' }).click()
+      await expect(panel.getByRole('radio', { name: new RegExp(lecture.code) })).toBeChecked()
+    } else {
+      await panel.getByRole('button', { name: `Add ${code} to ${term}`, exact: true }).click()
+      await expect(page.locator('.toast')).toContainText(need)
+    }
     await page.keyboard.press('Escape')
 
     // It is in the timetable, and the degree counts it.

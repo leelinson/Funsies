@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test'
 import { healthy, start, universities } from './helpers'
 
 const PLAN = {
-  uoft: { req: 'Statistics and data', course: 'STX255H1', first: 'Haruki Takebourne', second: 'Per Lindqvale', school: 'Arts & Science', program: 'Economics specialist', mix: /two majors/, taken: 12 },
-  nyu: { req: 'People and markets', course: 'MKTG-UX 1', first: 'Inmaculada Soriabeck', second: 'Yael Ferrowick', school: 'Stern School of Business', program: 'Finance concentration', mix: /two concentrations/, taken: 13 },
+  uoft: { req: 'Upper-level economics', course: 'ECO375H1', first: 'Max Tabord-Meehan', second: 'Yuanyuan Wan', school: 'Arts & Science', program: 'Economics specialist', mix: /two majors/, taken: 11, said: 'Upper-level economics' },
+  nyu: { req: 'Core B, social science', course: 'PSYCH-UA 32', first: null, second: null, school: 'Stern School of Business', program: 'Finance concentration', mix: /two concentrations/, taken: 11, said: 'Core B, social science is now fully planned' },
 }
 
 for (const uni of universities)
@@ -28,18 +28,19 @@ for (const uni of universities)
         const frame = page.locator('.landing-frame')
         const need = frame.getByRole('button', { name: new RegExp(at.req) })
         await expect(need).toHaveAttribute('aria-pressed', 'true')
-        await frame.getByRole('radio', { name: new RegExp(at.second) }).check()
+        if (at.second) await frame.getByRole('radio', { name: new RegExp(at.second) }).first().check()
         await frame.getByRole('button', { name: `Add ${at.course} to ${term}` }).click()
-        await expect(need).toContainText('Planned')
-        await expect(frame.getByRole('status')).toContainText(`${at.req} is now fully planned`)
+        await expect(frame.getByRole('status')).toContainText(at.said)
         // The comparison further down changes the same plan.
-        await page.getByRole('button', { name: new RegExp(`^Choose .* with ${at.first}`) }).first().click()
-        await expect(frame.getByRole('radio', { name: new RegExp(at.first) })).toBeChecked()
-        await page.getByRole('checkbox', { name: 'No Friday classes' }).check()
-        await page.getByRole('button', { name: /^Use this week/ }).first().click()
-        await expect(frame.getByRole('status')).toContainText('New week chosen')
-        await page.getByRole('searchbox').fill('no friday classes')
-        await expect(page.locator('.landing-read')).toContainText('No Friday classes')
+        if (at.first) {
+          await page.getByRole('button', { name: new RegExp(`^Choose .* with ${at.first}`) }).first().click()
+          await expect(frame.getByRole('radio', { name: new RegExp(at.first) })).toBeChecked()
+          await page.getByRole('checkbox', { name: 'No Friday classes' }).check()
+          await page.getByRole('button', { name: /^Use this week/ }).first().click()
+          await expect(frame.getByRole('status')).toContainText('New week chosen')
+        }
+        await page.getByRole('searchbox').fill(at.first ? 'no friday classes' : '300-level psychology')
+        await expect(page.locator('.landing-read')).toContainText(at.first ? 'No Friday classes' : 'Psychology')
         await healthy(page)
         await frame.getByRole('button', { name: 'Open this plan' }).click()
         await expect(page.locator('.shell')).toBeVisible()

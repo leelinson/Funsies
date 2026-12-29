@@ -122,7 +122,7 @@ function Shell({ flip }: { flip: () => void }) {
             {openTerms(uni).map((t) => <button key={t.id} type="button" role="menuitemradio" aria-checked={t.id === term.id} onClick={() => change((p) => ({ ...p, term: t.id }))}>{t.name}</button>)}
             <hr /><button type="button" onClick={() => open('degree', { tab: 'roadmap' })}>Plan later terms in the roadmap</button>
           </Menu>
-          <span className="only-wide"><Menu className="demo" label="About this data" trigger={<><Icon as={Info} size={12} />Unofficial</>}>
+          <span className="only-wide"><Menu className="demo" label="Unofficial. About this data" trigger={<><Icon as={Info} size={12} />Unofficial</>}>
             <p className="small" style={{ padding: 9, width: 280 }}>{about}</p>
             <a href={uni.links.catalogue.url} target="_blank" rel="noreferrer">Official {uni.links.catalogue.name}</a>
           </Menu></span>

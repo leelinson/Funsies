@@ -1,6 +1,6 @@
 import type { Attempt, Degree, Program, ProgramKind, Requirement, Term, University } from '../domain/types'
 import { courses as read, rules, type Raw } from './load'
-import data from './nyu-courses.json'
+import data from './nyu-courses.json' with { type: 'json' }
 
 // Courses come from scripts/import-data.mjs. Requirements below are read from the 2026-27 bulletin by hand, checked 2026-12-29:
 // https://bulletins.nyu.edu/undergraduate/arts-science/ (programs, college-core-curriculum, academic-policies) and /undergraduate/business/.

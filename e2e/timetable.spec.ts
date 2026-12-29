@@ -1,22 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
-import type { Planned, UniversityId } from '../src/domain/types'
-import { healthy, start, universities } from './helpers'
+import type { UniversityId } from '../src/domain/types'
+import { CLASH, healthy, start, universities } from './helpers'
 
-const uniOf = (id: UniversityId) => universities.find((u) => u.id === id)!
-/** Section ids of one course in the first term. */
-const plan = (id: UniversityId, code: string, ...codes: string[]): Planned => {
-  const uni = uniOf(id)
-  return { code, term: uni.terms[0].id, sections: codes.map((c) => uni.sections.find((s) => s.course === code && s.term === uni.terms[0].id && s.code === c)!.id) }
-}
 const stored = (page: Page, id: UniversityId) => page.evaluate((u) => JSON.parse(localStorage.getItem('pathway:v2')!).profiles[u], id)
+const TEXT = 'LAT101H1 LEC0101 overlaps CSC258H1 LEC0101'
 
-/** Two courses whose lectures overlap. */
-const CASES = {
-  uoft: { clash: [plan('uoft', 'ECX101H1', 'LEC0101', 'TUT0101'), plan('uoft', 'MTX223H1', 'LEC0101', 'TUT0101')], text: 'ECX101H1 LEC0101 overlaps MTX223H1 LEC0101' },
-  nyu: { clash: [plan('nyu', 'ECON-UX 10', 'LEC 001', 'RCT 003'), plan('nyu', 'FINC-UX 2', 'LEC 001')], text: 'ECON-UX 10 LEC 001 overlaps FINC-UX 2 LEC 001' },
-} as const
-
-for (const uni of universities)
+for (const uni of universities.filter((u) => !u.noSections))
   for (const [width, scheme] of [[1440, 'light'], [1440, 'dark'], [390, 'light'], [390, 'dark']] as const) {
     const open = async (page: Page, query: string, more = {}) => {
       await page.setViewportSize({ width, height: 850 })
@@ -74,15 +63,14 @@ for (const uni of universities)
     })
 
     test(`${uni.id} settles a conflict, compares, saves and exports at ${width} ${scheme}`, async ({ page }) => {
-      const { clash, text } = CASES[uni.id]
-      await open(page, 'view=timetable', { plan: clash })
+      await open(page, 'view=timetable', { plan: CLASH })
       const trouble = page.locator('.timetable-trouble').first()
-      await expect(trouble).toContainText(text)
+      await expect(trouble).toContainText(TEXT)
       await healthy(page)
       await trouble.getByRole('button').first().click()
       await expect(page.locator('.timetable-trouble')).toHaveCount(0)
       await page.locator('.toast').getByRole('button', { name: 'Undo' }).click()
-      await expect(trouble).toContainText(text)
+      await expect(trouble).toContainText(TEXT)
 
       await page.getByRole('button', { name: 'Compare timetables', exact: true }).click()
       await expect(page.getByRole('row', { name: /Your timetable now/ })).toContainText('overlap')
@@ -126,11 +114,10 @@ for (const uni of universities)
     })
   }
 
-for (const uni of universities)
+for (const uni of universities.filter((u) => !u.noSections))
   test(`${uni.id} drags a class to another section and draws a commitment`, async ({ page }) => {
-    const { clash } = CASES[uni.id]
     await page.setViewportSize({ width: 1440, height: 1100 })
-    await start(page, uni.id, 'view=timetable', { plan: [clash[0]] })
+    await start(page, uni.id, 'view=timetable', { plan: [CLASH[0]] })
     const from = (await page.locator('.wk-class').first().boundingBox())!
     await page.mouse.move(from.x + 40, from.y + 20)
     await page.mouse.down()
@@ -151,9 +138,29 @@ for (const uni of universities)
     await expect(page.getByRole('dialog', { name: 'Block off time' }).getByRole('button', { name: 'Fri', exact: true })).toHaveAttribute('aria-pressed', 'true')
   })
 
+for (const [width, scheme] of [[1440, 'light'], [390, 'dark'], [320, 'light']] as const)
+  test(`nyu plans courses and commitments without class times at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 })
+    await page.emulateMedia({ colorScheme: scheme })
+    await start(page, 'nyu', 'view=timetable', { plan: [{ code: 'PSYCH-UA 32', term: 's27', sections: [] }] })
+    const main = page.getByRole('main')
+    await expect(main).toContainText('class times, rooms and professors are not in Pathway')
+    await expect(main).toContainText('PSYCH-UA 32')
+    await healthy(page)
+    await page.getByRole('button', { name: 'Block off time' }).click()
+    const form = page.getByRole('dialog', { name: 'Block off time' })
+    await form.getByRole('textbox').fill('Work')
+    await form.getByRole('button', { name: 'Fri', exact: true }).click()
+    await form.getByRole('button', { name: 'Block this time' }).click()
+    expect((await stored(page, 'nyu')).blocks).toMatchObject([{ label: 'Work', days: [5] }])
+    await page.getByRole('button', { name: 'Review and export' }).click()
+    await expect(page.getByRole('dialog', { name: /^Take / })).toContainText('PSYCH-UA 32')
+    await healthy(page)
+  })
+
 test('says what blocks a week that cannot work, and each fix makes it work', async ({ page }) => {
   await start(page, 'uoft', 'view=timetable&tab=options', {
-    plan: [plan('uoft', 'ECX306H1', 'LEC0101')], blocks: [{ id: 'w', label: 'Work', days: [1], start: 720, end: 1020 }],
+    plan: [{ code: 'ECO326H1', term: 'w27', sections: ['ECO326H1-w27-LEC0101'] }], blocks: [{ id: 'w', label: 'Work', days: [1], start: 600, end: 720 }],
   })
   await expect(page.getByRole('heading', { name: 'No timetable fits yet' })).toBeVisible()
   await healthy(page)
@@ -164,7 +171,7 @@ test('says what blocks a week that cannot work, and each fix makes it work', asy
 for (const width of [320, 768, 1024, 1200])
   test(`no sideways scrolling at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })
-    await start(page, 'nyu', 'view=timetable', { plan: [...CASES.nyu.clash] })
+    await start(page, 'uoft', 'view=timetable', { plan: CLASH })
     await healthy(page)
     await page.getByRole('button', { name: 'Compare timetables', exact: true }).click()
     await healthy(page)
