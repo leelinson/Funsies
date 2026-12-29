@@ -83,6 +83,8 @@ function Shell({ flip }: { flip: () => void }) {
   }, [keys, open, setPalette, setSlim, slim])
 
   const Page = PAGES[route.view as Exclude<View, 'home'>]
+  // The first setup hides everything that isn't about finishing it.
+  const guided = route.view === 'setup' && !!route.tab
   const [kind, list] = route.compare?.split(':') ?? []
   const link = (view: View, label: string, icon: typeof House, count?: number) => (
     <button key={view} type="button" className="side-link" aria-current={route.view === view ? 'page' : undefined} aria-label={slim === 'slim' ? label : undefined} title={slim === 'slim' ? label : undefined} onClick={() => open(view)}>
@@ -97,7 +99,7 @@ function Shell({ flip }: { flip: () => void }) {
   </>
   const theme = <button type="button" onClick={flip}><Icon as={Moon} />Switch light or dark</button>
   return (
-    <div className={`shell${slim === 'slim' ? ' slim' : ''}`}>
+    <div className={`shell${slim === 'slim' ? ' slim' : ''}${guided ? ' guided' : ''}`}>
       <a className="skip btn" href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus() }}>Skip to content</a>
       <aside className="side">
         <div className="side-top"><button type="button" className="brand" onClick={() => open('overview')}><Logo /><span>Pathway</span></button>

@@ -119,7 +119,7 @@ export function LandingPreview({ demo, onOpen }: { demo: Demo; onOpen: (p: Profi
         <div className="landing-col landing-week">
           <div className="between"><h3>{term.name}</h3>
             {bad.length ? <Tag tone="bad">Conflict</Tag> : <Tag tone="good">No conflicts</Tag>}</div>
-          <Week profile={profile} sections={week} ghost={ghost} bad={bad}
+          <Week profile={profile} sections={week} ghost={ghost} bad={bad} instructor={(s) => profOf(uni, s.instructor)?.name}
             onPick={(s) => {
               const own = from(req).status === 'outstanding' && found.some((c) => c.code === s.course) ? req : lines.find((l) => specific(l) && l.items.some((i) => i.course.code === s.course) && wanted.some((w) => w.key === l.key))?.key
               if (own) { setReq(own); setOpen(s.course) }

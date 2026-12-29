@@ -1,4 +1,4 @@
-import type { Course, Degree, Instructor, Requirement, Rule, University } from '../domain/types'
+import type { Attempt, Course, Degree, Instructor, Requirement, Rule, University } from '../domain/types'
 import { sections } from './sections'
 import { reviews } from './uoft-reviews'
 
@@ -676,6 +676,21 @@ const shareLimit = {
 const introEconomics = credits('intro', 'First-year economics', 1, { codes: ['ECX101H1', 'ECX102H1'] }, 'both introductory economics courses.')
 const fullYearCalculus = credits('calculus', 'Calculus', 1, { codes: ['MTX133Y1', 'MTX137Y1'] }, 'one full-year calculus course. Either version counts.')
 
+const attempts: Attempt[] = [
+  { code: 'ECX101H1', grade: '82', status: 'done', term: 'Fall 2025' },
+  { code: 'MTX133Y1', grade: '74', status: 'done', term: 'Fall 2025' },
+  { code: 'PSX100H1', grade: '80', status: 'done', term: 'Fall 2025' },
+  { code: 'HIX241H1', grade: '72', status: 'done', term: 'Fall 2025' },
+  { code: 'RSX100H1', grade: '81', status: 'done', term: 'Fall 2025' },
+  { code: 'ECX102H1', grade: '77', status: 'done', term: 'Winter 2026' },
+  { code: 'EGX140H1', grade: '76', status: 'done', term: 'Winter 2026' },
+  { code: 'CSX108H1', grade: '85', status: 'done', term: 'Winter 2026' },
+  { code: 'STX220H1', grade: '71', status: 'done', term: 'Fall 2026' },
+  { code: 'ECX202H1', grade: '73', status: 'done', term: 'Fall 2026' },
+  { code: 'ECX200Y1', status: 'now', term: 'Fall 2026' },
+  { code: 'LNX100Y1', status: 'now', term: 'Fall 2026' },
+]
+
 export const uoft: University = {
   id: 'uoft', name: 'University of Toronto', short: 'UofT', city: 'Toronto',
   registrar: { name: 'ACORN', url: 'https://acorn.utoronto.ca/' },
@@ -845,32 +860,8 @@ export const uoft: University = {
     degree: ARTSCI,
     // A major needs a second minor, so there is a program choice left to make.
     programs: ['uoft-economics', 'uoft-environment-minor'],
-    attempts: [
-      { code: 'ECX101H1', grade: '82', status: 'done', term: 'Fall 2025' },
-      { code: 'MTX133Y1', grade: '74', status: 'done', term: 'Fall 2025' },
-      { code: 'PSX100H1', grade: '80', status: 'done', term: 'Fall 2025' },
-      { code: 'HIX241H1', grade: '72', status: 'done', term: 'Fall 2025' },
-      { code: 'RSX100H1', grade: '81', status: 'done', term: 'Fall 2025' },
-      { code: 'ECX102H1', grade: '77', status: 'done', term: 'Winter 2026' },
-      { code: 'EGX140H1', grade: '76', status: 'done', term: 'Winter 2026' },
-      { code: 'CSX108H1', grade: '85', status: 'done', term: 'Winter 2026' },
-      { code: 'STX220H1', grade: '71', status: 'done', term: 'Fall 2026' },
-      { code: 'ECX202H1', grade: '73', status: 'done', term: 'Fall 2026' },
-      { code: 'ECX200Y1', status: 'now', term: 'Fall 2026' },
-      { code: 'LNX100Y1', status: 'now', term: 'Fall 2026' },
-    ],
-    paste: `ECX101H1, 82
-MTX133Y1, 74
-PSX100H1, 80
-HIX241H1, 72
-RSX100H1, 81
-ECX102H1, 77
-EGX140H1, 76
-CSX108H1, 85
-STX220H1, 71
-ECX202H1, 73
-ECX200Y1, in progress
-LNX100Y1, in progress`,
+    attempts,
+    paste: attempts.map((a) => `${a.code}, ${a.grade ?? 'in progress'}, ${a.term}`).join('\n'),
     saved: ['ECX320H1', 'STX255H1', 'PLX101H1'],
   },
 }
