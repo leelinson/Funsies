@@ -65,8 +65,6 @@ for (const uni of universities) for (const [width, scheme] of [[1440, 'light'], 
     await page.getByRole('button', { name: 'Roadmap' }).click()
     const cell = page.getByRole('region', { name: term, exact: true })
     await expect(cell).toContainText(code)
-    // The message covers part of a row until it goes, which the target size rule would report.
-    await expect(page.locator('.toast')).toHaveCount(0, { timeout: 12_000 })
     await healthy(page)
 
     // Taking it out updates everything, and Undo brings it back.
@@ -80,6 +78,8 @@ for (const uni of universities) for (const [width, scheme] of [[1440, 'light'], 
     const later = page.getByRole('region', { name: uni.terms.find((t) => t.season === 'fall')!.name, exact: true })
     await later.getByRole('button', { name: /^Time away/ }).click()
     await expect(later).toContainText('Time away')
+    // A row scrolled partly under the top bar would count as a small target.
+    await page.evaluate(() => scrollTo(0, 0))
     await healthy(page)
     expect(errors).toEqual([])
   })
