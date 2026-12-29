@@ -1,15 +1,18 @@
-import type { Course, Day, Requirement, Season, Section, Instructor } from '../domain/types'
+import type { Course, Day, Program, ProgramKind, Requirement, Season, Section, Instructor } from '../domain/types'
 
 /** What scripts/import-data.mjs writes. */
-type RawCourse = Omit<Course, 'school' | 'topics' | 'reserved'> & { reserved?: true }
-type RawSection = Pick<Section, 'course' | 'code' | 'instructor' | 'also' | 'status' | 'seats' | 'links' | 'place'> & { meetings: number[][] | 'tba' | 'async' }
-export type Raw = { date: string; courses: RawCourse[]; sections?: RawSection[]; instructors?: Instructor[]; places?: { id: string }[] }
+type RawCourse = Omit<Course, 'school' | 'topics' | 'reserved' | 'url'> & { url?: string; reserved?: true }
+type RawSection = Pick<Section, 'course' | 'code' | 'instructor' | 'also' | 'status' | 'seats' | 'links' | 'place' | 'topic'> & { meetings: number[][] | 'tba' | 'async' }
+export type Raw = { date: string; courses: RawCourse[]; sections?: RawSection[]; yearLong?: RawSection[]; instructors?: Instructor[]; places?: { id: string; name?: string }[]; sectionsDate?: string }
 
-export const courses = (raw: Raw, school: (code: string) => string, reserved?: Course['reserved']): Course[] =>
-  raw.courses.map(({ reserved: held, ...c }) => ({ ...c, about: c.about || 'No description published.', school: school(c.code), topics: [], seasons: c.seasons as Season[], ...(held && { reserved }) }))
+/** `list` is the number of a course list. Without one, the official wording is all there is to go by. */
+export type RawPrograms = { lists: string[]; programs: (Omit<Program, 'schools' | 'requirements' | 'source'> & { schools: string; url: string; date: string; requirements: { id: string; label: string; text: string; need?: number; list?: number; shared?: true }[] })[] }
 
-export const sections = (raw: Raw, term: string): Section[] => (raw.sections ?? []).map((s) => ({
-  ...s, id: `${s.course}-${term}-${s.code}`, term, comp: s.code.slice(0, 3), officialId: s.code,
+export const courses = (raw: Raw, school: (code: string) => string, page: (code: string) => string, reserved?: Course['reserved']): Course[] =>
+  raw.courses.map(({ reserved: held, ...c }) => ({ ...c, url: c.url ?? page(c.code), about: c.about || 'No description published.', school: school(c.code), topics: [], seasons: c.seasons as Season[], ...(held && { reserved }) }))
+
+export const sections = (raw: Raw, term: string, list = raw.sections): Section[] => (list ?? []).map((s) => ({
+  ...s, id: `${s.course}-${term}-${s.code}`.replaceAll(' ', '-'), term, comp: s.code.slice(0, 3), officialId: s.code,
   meetings: typeof s.meetings === 'string' ? s.meetings : s.meetings.map(([day, start, end]) => ({ day: day as Day, start, end })),
 }))
 
@@ -20,4 +23,14 @@ export const rules = (all: Course[]) => {
     ({ id, label, kind: 'credits', need: amount, match: { codes: codes(from) }, text, ...(shared && { shared }) })
   const manual = (id: string, label: string, text: string): Requirement => ({ id, label, kind: 'manual', text })
   return { codes, need, manual }
+}
+
+/** Every program the importer read, except the ones written by hand, which carry more of the small print. */
+export const programs = (raw: RawPrograms, prefix: string, schools: Record<string, string[]>, hand: Program[], also: (id: string) => boolean = () => false): Program[] => {
+  const lists = raw.lists.map((l) => l.split(','))
+  const known = new Set(hand.map((p) => p.source?.url))
+  return raw.programs.filter((p) => !known.has(p.url) || also(p.id)).map(({ url, date, ...p }) => ({
+    ...p, id: `${prefix}-${p.id}`, kind: p.kind as ProgramKind, schools: schools[p.schools], source: { url, date },
+    requirements: p.requirements.map(({ list, need, ...r }): Requirement => (list === undefined ? { ...r, kind: 'manual' } : { ...r, kind: 'credits', need: need!, match: { codes: lists[list] } })),
+  }))
 }

@@ -22,7 +22,7 @@ test('search reads names, typos, course codes and departments', () => {
   expect(find('economics')).toContain('peter-morrow')
   expect(find('international trade theory')).toContain('peter-morrow')
   expect(find('zzzz')).toEqual([])
-  expect(findProfs(ctxOf(nyu), NO_FILTERS, 'you').total).toBe(0)
+  expect(findProfs(ctxOf(nyu), { ...NO_FILTERS, text: 'evan korth' }, 'you').total).toBe(1)
 })
 
 test('someone who teaches with others is found by the course too', () => {

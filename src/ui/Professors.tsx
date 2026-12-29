@@ -9,13 +9,15 @@ import { courseOf, plural, profOf, useUni } from './store'
 import './Professors.css'
 
 const MOST = 3
+const STEP = 60
 
 export function Professors() {
   const { uni, term, ctx, route, go } = useUni()
   const f = decode(route.f ?? '')
   const sort: Sort = route.tab && Object.hasOwn(SORTS, route.tab) ? (route.tab as Sort) : 'you'
   const [picked, setPicked] = useState<string[]>([])
-  const set = (more: Partial<Filters>) => go({ f: encode({ ...f, ...more }) || undefined }, true)
+  const [size, setSize] = useState(STEP)
+  const set = (more: Partial<Filters>) => { setSize(STEP); go({ f: encode({ ...f, ...more }) || undefined }, true) }
   const { rows, total, hidden } = findProfs(ctx, f, sort)
   const filtered = !!route.f
   const narrowed = encode({ ...f, text: '' }) !== ''
@@ -26,11 +28,9 @@ export function Professors() {
   const toggle = (key: 'offered' | 'counts' | 'fits', label: string) =>
     <button type="button" className="pill" aria-pressed={f[key]} onClick={() => set({ [key]: !f[key] })}>{label}</button>
 
-  if (uni.noSections) return <div className="page prof-page"><header className="page-head"><h1>Professors</h1></header><NoSections uni={uni} /></div>
-
   return <div className="page prof-page">
     <header className="page-head">
-      <div><h1>Professors</h1><p>See who teaches what you need, and which of their sections fit your week.</p></div>
+      <div><h1>Professors</h1><p>See who teaches what you need, and which of their sections fit your week.</p>{uni.noSections && <NoSections uni={uni} />}</div>
     </header>
 
     {!filtered && <Choices compare={compare} />}
@@ -60,7 +60,8 @@ export function Professors() {
       </div>
 
       {!!total && <div className="prof-row prof-heads" aria-hidden="true"><span /><span>Professor</span><span>In {term.name}</span><span>Ratings</span></div>}
-      {!!total && <ul className="list" aria-label="Professors">{rows.map((r) => <ProfRow key={r.who.id} row={r} picked={picked.includes(r.who.id)} full={picked.length >= MOST} flip={() => flip(r.who.id)} />)}</ul>}
+      {!!total && <ul className="list" aria-label="Professors">{rows.slice(0, size).map((r) => <ProfRow key={r.who.id} row={r} picked={picked.includes(r.who.id)} full={picked.length >= MOST} flip={() => flip(r.who.id)} />)}</ul>}
+      {total > size && <p><button type="button" className="btn" onClick={() => setSize(size + STEP)}>Show more professors</button></p>}
       {!total && <Empty title={f.text.trim() ? `No professor matches "${f.text.trim()}"${narrowed ? ' with these filters' : ''}` : 'No professor passes every filter'}>
         <p>{hidden.length ? 'Lifting one filter brings some back.' : narrowed ? 'Clear the filters to see everyone again.' : 'Try a surname, a course code or a department.'}</p>
         {!hidden.length && <button type="button" className="btn" onClick={() => go({ f: undefined }, true)}>Show all professors</button>}

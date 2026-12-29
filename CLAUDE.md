@@ -10,9 +10,9 @@ Client only: no accounts, no backend. State lives in localStorage. Course data i
 
 ## Map
 
-- `src/domain/`: pure logic. `types.ts` is the model, `context.ts` the `Context` that connected functions take, `edit.ts` every change to a plan, `audit.ts` requirements, `roadmap.ts` multi-term issues and projection, `discover.ts` search and reasons, `ratings.ts` the link to Rate My Professors, `timetable.ts` conflicts and generation.
-- `src/data/`: one file per university with its requirements, terms and sample student. The `*-courses.json` files are written by `scripts/import-data.mjs`: never edit them by hand. NYU has no sections (`noSections` says why), so every screen has to work without class times.
-- `src/ui/store.tsx`: saved state, URL route and toasts. `kit.tsx`: building blocks. `parts.tsx`: course pieces shared between screens (`AddCourse`, `SaveCourse`, `SectionPicker`, `RatingsLink`). `Week.tsx`: the calendar. `App.tsx`: shell, palette, panels. `app.css`: tokens and shared classes.
+- `src/domain/`: pure logic. `types.ts` is the model, `context.ts` the `Context` that connected functions take, `edit.ts` every change to a plan, `audit.ts` requirements, `roadmap.ts` multi-term issues and projection, `discover.ts` search and reasons, `ratings.ts` the link to Rate My Professors, `timetable.ts` conflicts and generation, `schedule.ts` reads class times a student pastes or uploads.
+- `src/data/`: one file per university with its requirements, terms and sample student. The `*-courses.json` and `*-programs.json` files are written by `scripts/import-data.mjs` (`import-programs.mjs` reads requirements): never edit them by hand. NYU has sections for a few subjects only (`noSections` says why), plus those a student brings (`Profile.own`), so every screen has to work without class times. A program with `partial` has credits that are not checked, so never claim progress on it.
+- `src/ui/store.tsx`: saved state, URL route and toasts. `kit.tsx`: building blocks. `parts.tsx`: course pieces shared between screens (`AddCourse`, `SaveCourse`, `SectionPicker`, `RatingsLink`), `ProgramPicker.tsx`: program search. `Week.tsx`: the calendar. `App.tsx`: shell, palette, panels. `app.css`: tokens and shared classes.
 - One screen per file, with its own `<Screen>.css` imported by it.
 
 ## How screens connect

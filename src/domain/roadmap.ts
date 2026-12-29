@@ -1,6 +1,6 @@
 import { amount, audit, countable, listed, specific, type Audit, type Line } from './audit'
 import type { Context } from './context'
-import { evaluate, TRUTHS, type Check, type Record_ } from './rules'
+import { courseOf, evaluate, TRUTHS, type Check, type Record_ } from './rules'
 import { siblings } from './timetable'
 import type { Attempt, Course, Planned, Rule, Scenario, Term, University } from './types'
 
@@ -17,7 +17,6 @@ export type PlanIssue = {
 
 const main = (t: Term) => t.season === 'fall' || t.season === 'winter' || t.season === 'spring'
 const at = (uni: University, id: string) => uni.terms.findIndex((t) => t.id === id)
-const courseOf = (uni: University, code: string) => uni.courses.find((c) => c.code === code)
 
 /** Published sections confirm a course, and a published term without any is as good as a no. */
 export function offering(uni: University, course: Course, term: Term): 'confirmed' | 'usual' | 'unusual' | 'unknown' {

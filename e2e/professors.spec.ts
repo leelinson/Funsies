@@ -75,10 +75,10 @@ for (const uni of universities.filter((u) => !u.noSections))
   }
 
 for (const width of [1440, 390, 320])
-  test(`nyu says why there are no professors at ${width}`, async ({ page }) => {
+  test(`nyu says which professors are missing at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 850 })
     await start(page, 'nyu', 'view=professors')
-    await expect(page.getByRole('main')).toContainText('class times, rooms and professors are not in Pathway')
+    await expect(page.getByRole('main')).toContainText('class times for computer science, journalism')
     await healthy(page)
   })
 

@@ -57,7 +57,6 @@
 /* Adding to a term */
 .degree-search { position: relative; } .degree-search .icon { position: absolute; inset-inline-start: 11px; top: 50%; translate: 0 -50%; color: var(--soft); } .degree-search .input { padding-inline-start: 34px; min-height: 40px; }
 .degree-pick { display: flex; align-items: center; gap: 16px; padding: 11px 0; } .degree-pick > .stack { flex: 1; }
-.degree-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px 24px; margin-top: 4px; }
 
 /* Comparing plans */
 .degree-scenarios { gap: 36px; } .degree-wrap { flex-wrap: wrap; } .degree-wrap > div { flex: 1 1 340px; max-width: 70ch; }

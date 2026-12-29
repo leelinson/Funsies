@@ -1,5 +1,13 @@
 import type { Attempt, Course, Planned, Rule, University } from './types'
 
+const index = new WeakMap<Course[], Map<string, Course>>()
+/** A university has thousands of courses and every rule looks some up, so they are indexed once. */
+export const courseOf = (uni: University, code: string): Course | undefined => {
+  let map = index.get(uni.courses)
+  if (!map) index.set(uni.courses, (map = new Map(uni.courses.map((c) => [c.code, c]))))
+  return map.get(code)
+}
+
 /** Ordered worst to best, so all-of is the minimum and any-of the maximum. */
 export const TRUTHS = ['unmet', 'unknown', 'conditional', 'met'] as const
 export type Truth = (typeof TRUTHS)[number]
@@ -76,7 +84,7 @@ export function eligibility(uni: University, course: Course, rec: Record_, termI
   const order = (id: string) => uni.terms.findIndex((t) => t.id === id)
   const have = new Map([...rec.plan.map((p): [string, number] => [p.code, order(termId) - order(p.term)]), ...rec.attempts.filter((a) => a.status === 'now' || passed(uni, a)).map((a): [string, number] => [a.code, 1])])
   const clash = [...have].flatMap(([x, ahead]) => {
-    const other = uni.courses.find((c) => c.code === x)
+    const other = courseOf(uni, x)
     return course.exclusions?.includes(x) && ahead > 0 || (other && overlap(course, other, ahead)) ? [x] : []
   })
   if (clash.length) {

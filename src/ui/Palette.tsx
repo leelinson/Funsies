@@ -41,7 +41,7 @@ export function Palette({ flipTheme }: { flipTheme: () => void }) {
     }))
     const screens = SCREENS.filter((s) => hit(s.label)).map((s): Entry => ({ id: s.view, group: 'Go to', label: s.label, icon: s.icon, hint: `G ${s.key}`, run: () => open(s.view) }))
     const actions = [
-      ...(uni.noSections ? [] : [act('Generate timetable options', Sparkles, () => open('timetable', { tab: 'options' }))]),
+      act('Generate timetable options', Sparkles, () => open('timetable', { tab: 'options' })),
       act('Compare plan scenarios', GraduationCap, () => open('degree', { tab: 'scenarios' })),
       act('Switch between light and dark', Moon, flipTheme),
       ...universities.filter((u) => u.id !== uni.id).map((u) => act(`Switch to ${u.name}`, School, () => { enter(u.id); open('overview') })),

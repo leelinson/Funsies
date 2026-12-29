@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { universities } from '../data'
 import { audit, effect, type Audit } from '../domain/audit'
+import { courseOf } from '../domain/rules'
 import type { Context } from '../domain/context'
 import type { Attempt, Block, Course, Degree, Planned, Prefs, Profile, Program, Scenario, Section, Term, University, UniversityId, Variation } from '../domain/types'
 
@@ -18,13 +19,20 @@ export const blank = (uni: University): Profile => ({
 /** Course codes from the sample data Pathway shipped before it had real courses. */
 const INVENTED = /^[A-Z]{2}X\d|-UX /
 
+/** The university with the class times this student brought. */
+const withOwn = (uni: University, own?: Section[]): University => (own?.length ? { ...uni, sections: [...uni.sections.filter((s) => !own.some((o) => o.course === s.course && o.term === s.term && o.code === s.code)), ...own] } : uni)
+
 /** Stored data can be old or hand-edited: keep known keys only and drop references that no longer exist. */
-export function clean(uni: University, p: Record<string, unknown>): Profile {
-  const base = blank(uni)
+export function clean(from: University, p: Record<string, unknown>): Profile {
+  const base = blank(from)
   const list = <T,>(v: unknown): T[] => (Array.isArray(v) ? v.filter((x) => x && typeof x !== 'number') : [])
-  const course = (c: unknown) => uni.courses.some((x) => x.code === c)
+  const course = (c: unknown) => !!courseOf(uni, c as string)
   const term = (t: unknown) => uni.terms.some((x) => x.id === t)
   const text = (v: unknown, or: string) => (typeof v === 'string' && v ? v.slice(0, 80) : or)
+  const own = list<Section>(p.own).filter((s) => [s.id, s.comp, s.code, s.officialId].every((x) => typeof x === 'string') && from.courses.some((c) => c.code === s.course) && from.terms.some((t) => t.id === s.term)
+    && Array.isArray(s.meetings) && s.meetings.every((m) => m && [1, 2, 3, 4, 5].includes(m.day) && typeof m.start === 'number' && typeof m.end === 'number' && m.start < m.end))
+    .map((s): Section => ({ id: s.id, course: s.course, term: s.term, comp: s.comp, code: s.code, officialId: s.officialId, meetings: s.meetings, status: 'unknown' }))
+  const uni = withOwn(from, own)
   const plan = (v: unknown) => {
     const seen = new Set<string>()
     return list<Planned>(v).filter((x) => course(x.code) && term(x.term) && !seen.has(x.code) && seen.add(x.code)).map((x): Planned => ({
@@ -49,6 +57,7 @@ export function clean(uni: University, p: Record<string, unknown>): Profile {
     }),
     variations: list<Variation>(p.variations).filter((v) => typeof v.id === 'string' && term(v.term))
       .map((v) => ({ id: v.id, name: text(v.name, 'Timetable'), term: v.term, plan: plan(v.plan).filter((x) => x.term === v.term) })),
+    ...(own.length && { own }),
     blocks: list<Block>(p.blocks).filter((b) => typeof b.id === 'string' && Array.isArray(b.days) && num(b.start) !== null && num(b.end) !== null && b.start < b.end)
       .map((b) => ({ ...b, label: text(b.label, 'Busy') })),
     prefs: {
@@ -207,8 +216,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setToast(null)
   }, [commit])
 
+  const own = doc.uni && doc.profiles[doc.uni]?.own
+  const uni = useMemo(() => { const base = universities.find((u) => u.id === doc.uni); return base ? withOwn(base, own || undefined) : null }, [doc.uni, own])
   const value = useMemo<Store>(() => {
-    const uni = universities.find((u) => u.id === doc.uni) ?? null
     const from = uni ?? universities[0]
     const profile = (uni && doc.profiles[uni.id]) ?? blank(from)
     return {
@@ -219,7 +229,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       audit: uni ? auditOf(uni, profile) : null,
       dismiss,
     }
-  }, [doc, route, toast, saveFailed, palette, enter, change, go, open, dismiss])
+  }, [doc, uni, route, toast, saveFailed, palette, enter, change, go, open, dismiss])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 
@@ -237,7 +247,7 @@ export function useUni() {
   return { ...s, uni, ctx }
 }
 
-export const courseOf = (uni: University, code: string): Course | undefined => uni.courses.find((c) => c.code === code)
+export { courseOf } from '../domain/rules'
 export const profOf = (uni: University, id?: string) => uni.instructors.find((i) => i.id === id)
 export const sectionsOf = (uni: University, ids: string[]): Section[] => ids.flatMap((id) => uni.sections.find((s) => s.id === id) ?? [])
 export const num = (uni: University, n: number) => n.toFixed(uni.creditStep === '0.5' ? 1 : 0)

@@ -1,12 +1,11 @@
 'use client'
 import { useId, useState } from 'react'
 import { cloneScenario, editPlan } from '../domain/edit'
-import type { ProgramKind } from '../domain/types'
 import { Modal, Note } from './kit'
+import { ProgramPicker } from './ProgramPicker'
 import { auditOf, useUni } from './store'
 
 export type Draft = { mode: 'new'; name?: string; programs?: string[] } | { mode: 'edit'; id: string }
-const KINDS: [ProgramKind, string][] = [['specialist', 'Specialists'], ['major', 'Majors'], ['concentration', 'Concentrations'], ['minor', 'Minors']]
 
 /** Names a plan and sets what it is checked against. A new one starts as a copy, so the plan it came from is never touched. */
 export function PlanForm({ draft, onClose }: { draft: Draft; onClose: () => void }) {
@@ -19,7 +18,6 @@ export function PlanForm({ draft, onClose }: { draft: Draft; onClose: () => void
   const [degree, setDegree] = useState(from.degree)
   const [programs, setPrograms] = useState(draft.mode === 'new' ? draft.programs ?? from.programs : from.programs)
   const [tried, setTried] = useState(false)
-  const offered = uni.programs.filter((p) => degree && p.schools.includes(degree))
   const trimmed = name.trim()
   const error = !trimmed ? 'Give this plan a name.' : trimmed !== (draft.mode === 'edit' ? from.name : '') && taken.includes(trimmed) ? 'You already have a plan with this name.' : ''
   const mix = auditOf(uni, { degree, programs, attempts: profile.attempts, plan: from.plan })?.warnings.find((w) => w.id.startsWith('mix:'))
@@ -55,14 +53,8 @@ export function PlanForm({ draft, onClose }: { draft: Draft; onClose: () => void
         {uni.degrees.map((d) => <option key={d.id} value={d.id}>{d.name}, {d.school}</option>)}
       </select>
     </div>
-    {degree && <fieldset className="field"><legend>Programs</legend>
-      <div className="degree-choices">{KINDS.flatMap(([kind, label]) => {
-        const own = offered.filter((p) => p.kind === kind)
-        return own.length ? [<div key={kind}><p className="soft small">{label}</p>{own.map((p) => (
-          <label key={p.id} className="check"><input type="checkbox" checked={programs.includes(p.id)} onChange={(e) => setPrograms(e.target.checked ? [...programs, p.id] : programs.filter((x) => x !== p.id))} />{p.name}</label>
-        ))}</div>] : []
-      })}</div>
-    </fieldset>}
+    {degree && <div className="field"><span className="strong">Programs</span>
+      <ProgramPicker key={degree} degree={degree} value={programs} onFlip={(p) => setPrograms(programs.includes(p.id) ? programs.filter((x) => x !== p.id) : [...programs, p.id])} /></div>}
     {mix && <Note tone={mix.id === 'mix:short' ? 'info' : 'warn'}>{mix.text}</Note>}
   </Modal>
 }

@@ -1,5 +1,5 @@
 'use client'
-import { BookmarkPlus, CalendarClock, Check, ChevronDown, ClipboardCheck, Footprints, Layers, Sparkles } from 'lucide-react'
+import { BookmarkPlus, CalendarClock, CalendarPlus, Check, ChevronDown, ClipboardCheck, Footprints, Layers, Sparkles } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { applyVariation, choose, saveVariation, setSections } from '../domain/edit'
 import { around, DAYS, DAY_NAMES, check, clashes, clock, explain, measure, running, siblings, swaps, when } from '../domain/timetable'
@@ -9,6 +9,7 @@ import { courseOf, credits, hue, plural, profOf, sectionsOf, useUni } from './st
 import { NoSections } from './parts'
 import { TimetableChecklist } from './TimetableChecklist'
 import { agenda, both, codes, conflicts, minutes, nice, type Conflict } from './TimetableFacts'
+import { TimetableImport } from './TimetableImport'
 import { TimetableInspector, type Picked } from './TimetableInspector'
 import { TimetableOptions } from './TimetableOptions'
 import { BlockForm, NEW_BLOCK, type Draft } from './TimetablePrefs'
@@ -39,7 +40,7 @@ export function Timetable() {
   const current = saved(mine.flatMap((p) => p.sections))
   const today = day ?? WEEK.find((d) => agenda(uni, d, shown, []).length) ?? 1
   const look = view ?? (phone ? 'day' : 'week')
-  const options = route.tab === 'options' && !uni.noSections
+  const options = route.tab === 'options'
   const total = mine.reduce((n, p) => n + (courseOf(uni, p.code)?.credits ?? 0), 0)
   const m = measure(shown)
 
@@ -71,11 +72,13 @@ export function Timetable() {
           })}<hr /><button type="button" onClick={() => go({ tab: 'options' })}>Compare them</button></>}
         </Menu>
         <button type="button" className="btn" onClick={() => go({ checklist: '1' })}><Icon as={ClipboardCheck} />Review and export</button>
-        {!options && !uni.noSections && <button type="button" className="btn primary timetable-find" disabled={!mine.length} onClick={() => go({ tab: 'options' })}><Icon as={Sparkles} />Find timetables</button>}
+        {uni.noSections && <button type="button" className="btn" onClick={() => go({ tab: 'add' })}><Icon as={CalendarPlus} />Add class times</button>}
+        {!options && <button type="button" className="btn primary timetable-find" disabled={!mine.length} onClick={() => go({ tab: 'options' })}><Icon as={Sparkles} />Find timetables</button>}
       </div>
     </header>
-    {uni.noSections ? <Note><NoSections uni={uni} /><p>You can still draw your own classes and commitments on the week.</p></Note> : <Tabs label="Timetable views" value={options ? 'options' : 'week'} onChange={(t) => { setPicked(null); go({ tab: t === 'options' ? t : undefined }) }}
-      options={[{ value: 'week', label: 'My week' }, { value: 'options', label: 'Compare timetables' }]} />}
+    {uni.noSections && !shown.length && <Note><NoSections uni={uni} /><p>Copy your schedule from {uni.registrar.name} and Pathway puts the classes on your week.</p><p><button type="button" className="btn primary" onClick={() => go({ tab: 'add' })}>Add my class times</button></p></Note>}
+    <Tabs label="Timetable views" value={options ? 'options' : 'week'} onChange={(t) => { setPicked(null); go({ tab: t === 'options' ? t : undefined }) }}
+      options={[{ value: 'week', label: 'My week' }, { value: 'options', label: 'Compare timetables' }]} />
 
     {options ? <TimetableOptions key={term.id} onEdit={setDraft} /> : <div className={`timetable-work${mine.length ? '' : ' empty-week'}`}>
       <div className="stack timetable-cal">
@@ -90,7 +93,7 @@ export function Timetable() {
         {loose.length > 0 && <div className="pills"><span className="small soft">No set time</span>{loose.map((s) => (
           <button key={s.id} type="button" className="pill" onClick={() => pick({ code: s.course, comp: s.comp })}><i className={`dot ${hue(profile, s.course)}`} aria-hidden="true" />{s.course} {s.code}, {s.meetings === 'tba' ? 'not announced' : 'online'}</button>))}</div>}
         {look === 'list' ? <List sections={shown} troubles={troubles} onPick={pick} onEdit={setDraft} /> : <Week {...calendar} days={look === 'day' ? [today] : WEEK} />}
-        <p className="tiny soft">{uni.noSections ? 'A plan, not a booking.' : `Times from ${uni.links.sections.name}, read on ${nice(uni.dataAsOf)}. A plan, not a booking.`}</p>
+        <p className="tiny soft">{uni.noSections ? `Check class times in ${uni.registrar.name}. A plan, not a booking.` : `Times from ${uni.links.sections.name}, read on ${nice(uni.dataAsOf)}. A plan, not a booking.`}</p>
       </div>
       <TimetableRail shown={shown} onPick={pick} onEdit={setDraft} preview={setGhost} />
     </div>}
@@ -98,6 +101,7 @@ export function Timetable() {
     {/* A course or professor opened from here sits on top, so Escape has to reach that one first. */}
     {picked && !options && <TimetableInspector key={picked.code} picked={picked} onPick={setPicked} preview={setGhost} onClose={() => { if (!route.course && !route.prof) setPicked(null) }} />}
     {draft && <BlockForm draft={draft} onClose={() => setDraft(null)} />}
+    {route.tab === 'add' && <TimetableImport onClose={() => go({ tab: undefined }, true)} />}
     {naming && <SaveForm taken={variations.length} onClose={() => setNaming(false)} />}
     {route.checklist && <TimetableChecklist shown={shown} onFix={(p) => { go({ checklist: undefined, tab: undefined }, true); pick(p) }} />}
   </div>

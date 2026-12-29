@@ -6,7 +6,7 @@
 .setup-columns { gap: 64px; grid-template-columns: minmax(0, 1fr) 320px; } .setup-head { display: grid; gap: 4px; } .setup-head p { max-width: 62ch; font-size: 15px; }
 .setup-aside { display: grid; gap: 20px; padding: 20px; border-radius: 10px; background: var(--canvas); position: sticky; top: 76px; } .setup-open li { padding: 7px 0; border-bottom: 1px solid var(--line); } .setup-open li > :last-child { white-space: nowrap; } .setup-open { margin-block: 4px 6px; }
 .setup-foot { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 20px; border-top: 1px solid var(--line); }
-.setup-sub { display: block; } .setup-programs { display: grid; gap: 8px; } .setup-programs .item { cursor: pointer; align-items: flex-start; } .setup-programs .item input { margin-top: 3px; } .setup .option .soft { font-size: 13.5px; }
+.setup-sub { display: block; } .setup .option .soft { font-size: 13.5px; }
 .setup-paste { padding: 10px 12px; line-height: 1.6; resize: vertical; font-variant-numeric: tabular-nums; }
 .setup-find { position: relative; display: block; } .setup-find .icon { position: absolute; left: 11px; top: 50%; translate: 0 -50%; color: var(--soft); } .setup-find .input { padding-inline-start: 34px; }
 .setup-term { font-size: 13px; font-weight: 520; color: var(--soft); padding-bottom: 6px; } .setup-row > .item { padding-block: 5px; } .setup-row > .item > .nums { min-width: 68px; text-align: end; white-space: nowrap; }

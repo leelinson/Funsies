@@ -1,6 +1,7 @@
-import { audit, left, specific, type Audit, type Line } from '../domain/audit'
+import { mix, audit, left, specific, type Audit, type Line } from '../domain/audit'
 import type { Context } from '../domain/context'
 import { chain, offering, planIssues, project, runs, type PlanIssue } from '../domain/roadmap'
+import { courseOf } from '../domain/rules'
 import type { Attempt, Planned, Profile, Program, Season, Term, University } from '../domain/types'
 
 export type Cell = { key: string; name: string; season: Season; /** Missing for terms that are over. */ term?: Term; attempts: Attempt[] }
@@ -42,7 +43,7 @@ export const yearOf = (t: Term) => startOf(t.season, Number(t.name.slice(-4)))
 export function inTerm(uni: University, plan: Planned[], term: string) {
   const own = plan.flatMap((p) => {
     const span = runs(uni, p)
-    const course = uni.courses.find((c) => c.code === p.code)
+    const course = courseOf(uni, p.code)
     return course && span.includes(term) ? [{ planned: p, course, span, continues: p.term !== term, credits: course.credits / span.length }] : []
   })
   return { courses: own, credits: own.reduce((t, x) => t + x.credits, 0) }
@@ -79,7 +80,7 @@ export function missingFirst(ctx: Context, issue: PlanIssue): { code: string; te
   if (issue.kind !== 'prereq' || issue.tone === 'info' || issue.fix?.moveTo) return
   const had = new Set(planIssues(ctx).map((i) => i.id + i.text))
   for (const code of chain(uni, issue.code).needs) {
-    const course = uni.courses.find((c) => c.code === code)
+    const course = courseOf(uni, code)
     if (!course || plan.some((p) => p.code === code) || attempts.some((a) => a.code === code)) continue
     for (const term of uni.terms.slice(0, uni.terms.findIndex((t) => t.id === issue.term))) {
       if (offering(uni, course, term) === 'unusual') continue
@@ -106,7 +107,7 @@ export function shared(a: Audit): { code: string; programs: string[] }[] {
 }
 
 export type WhatIf = { program: Program; programs: string[]; /** Names of programs it would take the place of. */ instead: string[]; have: number; need: number; finish: string | null; fits: boolean }
-const subject = (p: Program) => p.name.replace(/ (specialist|major|minor|concentration)(, .*)?$/, '')
+const subject = (p: Program) => p.name.toLowerCase().replace(/ (specialist|major|minor|concentration|focus|certificate)( \(BS\)|, .*|: .*)?$/i, '')
 /** Programs this student could add, or switch to when the degree does not accept the mix, closest to finished first. */
 export function whatIf(ctx: Context): WhatIf[] {
   const { uni, profile } = ctx
@@ -114,22 +115,22 @@ export function whatIf(ctx: Context): WhatIf[] {
   if (!degree) return []
   const mine = uni.programs.filter((p) => profile.programs.includes(p.id))
   const run = (programs: Program[]) => audit(uni, degree, programs, profile.attempts, profile.plan)
-  const mix = (programs: Program[]) => run(programs).warnings.find((w) => w.id.startsWith('mix:'))?.id
+  const mixed = (programs: Program[]) => mix(degree, programs)[0]?.id
   // A minor in the subject of your major adds nothing, and a specialist in it takes the major's place.
   const pointless = (p: Program) => p.kind === 'minor' && mine.some((m) => subject(m) === subject(p))
-  return uni.programs.filter((p) => p.schools.includes(degree.id) && !mine.includes(p) && !pointless(p)).map((program) => {
+  return uni.programs.filter((p) => p.schools.includes(degree.id) && !mine.includes(p) && !p.partial && p.kind !== 'dual' && !pointless(p)).map((program) => {
     const keep = mine.filter((m) => subject(m) !== subject(program))
     const added = [...keep, program]
     // Keep as many of the student's own programs as the degree accepts, and give up a minor before a major.
     const minorFirst = [...keep].sort((a, b) => Number(b.kind === 'minor') - Number(a.kind === 'minor'))
     const tries = [added, ...minorFirst.map((m) => added.filter((x) => x !== m)), [program]]
-    const programs = tries.find((t) => !mix(t)) ?? tries.find((t) => mix(t) !== 'mix:unsupported') ?? [program]
+    const programs = tries.find((t) => !mixed(t)) ?? tries.find((t) => mixed(t) !== 'mix:unsupported') ?? [program]
     const after = run(programs)
     const lines = after.groups.find((g) => g.id === program.id)!.lines.filter((l) => l.req.kind === 'credits')
     const need = lines.reduce((t, l) => t + l.need, 0)
     return {
       program, programs: programs.map((p) => p.id), instead: mine.filter((m) => !programs.includes(m)).map((m) => m.name),
-      need, have: need - lines.reduce((t, l) => t + left(l), 0), fits: !mix(programs),
+      need, have: need - lines.reduce((t, l) => t + left(l), 0), fits: !mixed(programs),
       finish: project({ ...ctx, audit: after, profile: { ...profile, programs: programs.map((p) => p.id) } })?.term?.name ?? null,
     }
   }).sort((a, b) => Number(b.fits) - Number(a.fits) || a.instead.length - b.instead.length || (a.need - a.have) - (b.need - b.have) || a.program.name.localeCompare(b.program.name))

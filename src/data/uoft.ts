@@ -1,6 +1,7 @@
 import type { Attempt, Degree, Program, ProgramKind, Requirement, University } from '../domain/types'
-import { courses as read, rules, sections, type Raw } from './load'
+import { courses as read, programs as more, rules, sections, type Raw, type RawPrograms } from './load'
 import data from './uoft-courses.json' with { type: 'json' }
+import imported from './uoft-programs.json' with { type: 'json' }
 
 // Courses, sections, seats and instructors come from scripts/import-data.mjs. Requirements below are read from the calendar by hand:
 // https://artsci.calendar.utoronto.ca/hbahbsc-requirements, /bcom-requirements and /search-programs (2026-27), checked 2026-12-29.
@@ -9,7 +10,7 @@ const ARTSCI = 'uoft-artsci'
 const ROTMAN = 'uoft-rotman'
 const BREADTH = ['Creative and cultural representations', 'Thought, belief and behaviour', 'Society and its institutions', 'Living things and their environment', 'Physical and mathematical universes']
 
-const courses = read(raw, (code) => (/^(RSM|MGT)/.test(code) ? ROTMAN : ARTSCI), {
+const courses = read(raw, (code) => (/^(RSM|MGT)/.test(code) ? ROTMAN : ARTSCI), (code) => `https://artsci.calendar.utoronto.ca/course/${code.toLowerCase()}`, {
   schools: [ROTMAN], text: 'Enrolment is restricted to certain students, mostly in Rotman Commerce. See who can enrol in Timetable Builder.',
 })
 const { need, manual } = rules(courses)
@@ -220,7 +221,7 @@ export const uoft: University = {
     { id: 'f30', name: 'Fall 2030', season: 'fall', start: '2030-09-03', end: '2030-12-03', published: false },
     { id: 'w31', name: 'Winter 2031', season: 'winter', start: '2031-01-06', end: '2031-04-04', published: false },
   ],
-  courses, sections: sections(raw, 'w27'), instructors: raw.instructors!,
+  courses, sections: sections(raw, 'w27'), yearLong: sections(raw, 'w27', raw.yearLong), instructors: raw.instructors!,
   // The timetable gives building codes only, and no walking times, so walks between buildings stay unknown.
   places: raw.places!.map(({ id }) => ({ id, name: `Building ${id.toUpperCase()}`, area: id })),
   walkWithin: 0, walk: {}, endsEarly: 10,
@@ -238,8 +239,8 @@ export const uoft: University = {
       combinations: [{ label: 'One specialist', kinds: { specialist: 1 } }, ...extra],
     },
   ],
-  programs,
-  unsupported: ['other Arts & Science programs', 'Applied Science & Engineering', 'Architecture, Landscape and Design', 'Kinesiology & Physical Education', 'Music', 'UofT Mississauga', 'UofT Scarborough'],
+  programs: [...programs, ...more(imported as RawPrograms, 'uoft', { both: BOTH, arts: [ARTSCI], commerce: [ROTMAN] }, programs)],
+  unsupported: ['Applied Science & Engineering', 'Architecture, Landscape and Design', 'Kinesiology & Physical Education', 'Music', 'UofT Mississauga', 'UofT Scarborough'],
   sample: {
     degree: ARTSCI,
     // A major needs a second minor, so there is a program choice left to make.

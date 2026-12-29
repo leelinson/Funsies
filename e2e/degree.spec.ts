@@ -88,9 +88,10 @@ for (const uni of universities) for (const [width, scheme] of [[1440, 'light'], 
   test(`${uni.id} compare plans at ${width} ${scheme}`, async ({ page }) => {
     const errors = await open(page, '&tab=scenarios')
     await healthy(page)
-    await page.getByRole('button', { name: `Try it with ${c.program}` }).click()
+    await page.getByRole('button', { name: /^Try it with / }).first().click()
     const dialog = page.getByRole('dialog')
-    await expect(dialog.getByRole('checkbox', { name: c.program })).toBeChecked()
+    await dialog.getByLabel('Search programs').fill(c.program)
+    await dialog.getByRole('checkbox', { name: c.program }).first().check()
     await healthy(page)
     await dialog.getByLabel('Plan name').fill('Main plan')
     await dialog.getByRole('button', { name: 'Create plan' }).click()

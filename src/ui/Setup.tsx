@@ -5,9 +5,10 @@ import { universities } from '../data'
 import { left, listed, specific } from '../domain/audit'
 import { suggest } from '../domain/discover'
 import { project } from '../domain/roadmap'
-import type { Program, ProgramKind } from '../domain/types'
+import type { Program } from '../domain/types'
 import { Empty, Icon, Meter, MeterKey, Modal, Tag } from './kit'
 import { AddCourse } from './parts'
+import { ProgramPicker } from './ProgramPicker'
 import { SetupHistory } from './SetupHistory'
 import { blank, credits, num, plural, sampleProfile, useUni } from './store'
 import './Setup.css'
@@ -104,9 +105,6 @@ function DegreeChoice() {
   </div>
 }
 
-const KIND: Record<ProgramKind, string> = { specialist: 'Specialists', major: 'Majors', minor: 'Minors', concentration: 'Concentrations' }
-const KINDS = Object.keys(KIND) as ProgramKind[]
-
 function ProgramChoice() {
   const { uni, profile, degree, audit, change } = useUni()
   if (!degree) return <Empty title="Choose a school first"><p>Programs depend on the school you are in.</p></Empty>
@@ -115,19 +113,12 @@ function ProgramChoice() {
     change((x) => ({ ...x, programs: on ? x.programs.filter((id) => id !== p.id) : [...x.programs, p.id] }))
   }
   const mix = audit?.warnings.find((w) => w.id.startsWith('mix:'))
-  const mine = uni.programs.filter((p) => p.schools.includes(degree.id))
   return <div className="stack loose">
     <div className="stack tight" role="status">
       <p><span className="strong">{degree.school} accepts</span> {degree.combinations.map((c) => c.label.toLowerCase()).join(', or ')}.</p>
       {!profile.programs.length ? <p className="small soft">Not sure yet? Pick the closest one and compare others later under Degree.</p> : mix ? <Tag tone={mix.id === 'mix:short' ? 'info' : 'warn'}>{mix.text}</Tag> : <Tag tone="good">Your mix makes up a full degree</Tag>}
     </div>
-    {KINDS.map((kind) => {
-      const list = mine.filter((p) => p.kind === kind)
-      return !!list.length && <fieldset key={kind} className="setup-programs"><legend>{KIND[kind]}</legend><div className="list">{list.map((p) => (
-        <label key={p.id} className="item hoverable"><input type="checkbox" checked={profile.programs.includes(p.id)} onChange={() => flip(p)} />
-          <span className="grow">{p.name}<span className="small soft setup-sub">{listed(p.requirements.filter((r) => r.kind !== 'manual').map((r, i) => (i ? r.label[0].toLowerCase() + r.label.slice(1) : r.label)))}</span></span></label>
-      ))}</div></fieldset>
-    })}
+    <ProgramPicker degree={degree.id} value={profile.programs} onFlip={flip} />
   </div>
 }
 

@@ -1,4 +1,4 @@
-import { overlap, passed } from './rules'
+import { courseOf, overlap, passed } from './rules'
 import type { Attempt, Course, Degree, Match, Planned, Program, ProgramKind, Requirement, University } from './types'
 
 export type Stage = 'done' | 'now' | 'planned'
@@ -54,7 +54,7 @@ export function countable(uni: University, attempts: Attempt[], plan: Planned[])
   const when = new Map<string, number>()
   /** `at` puts courses in order of time, as far as it is known. */
   const add = (code: string, stage: Stage, at: number) => {
-    const course = uni.courses.find((c) => c.code === code)
+    const course = courseOf(uni, code)
     if (!course) return skip(code, 'Not among the courses Pathway has, so its credits are not counted.')
     if (items.some((i) => i.course.code === code)) return skip(code, twice)
     // Two finished courses in unknown order only overlap for certain when each names the other.
@@ -157,7 +157,8 @@ function linesOf(id: string, group: string, requirements: Requirement[], items: 
 const KINDS: ProgramKind[] = ['specialist', 'major', 'minor', 'concentration']
 const counted = (n: number, kind: string, more = '') => `${n} ${more}${kind}${n === 1 ? '' : 's'}`
 
-function mix({ combinations }: Degree, programs: Program[]): Audit['warnings'] {
+export function mix({ combinations }: Degree, programs: Program[]): Audit['warnings'] {
+  if (programs.some((p) => p.kind === 'dual')) return []
   const have = (k: ProgramKind) => programs.filter((p) => p.kind === k).length
   if (!combinations.length || combinations.some((c) => KINDS.every((k) => have(k) === (c.kinds[k] ?? 0)))) return []
   const within = combinations.filter((c) => KINDS.every((k) => have(k) <= (c.kinds[k] ?? 0)))

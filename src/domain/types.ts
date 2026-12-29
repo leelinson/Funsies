@@ -52,6 +52,8 @@ export type Section = {
   instructor?: string
   /** Ids of others teaching it with them. */
   also?: string[]
+  /** What this section is about, when sections of one course differ. */
+  topic?: string
   /** 'tba' is unknown, never conflict-free. 'async' has no set time. */
   meetings: Meeting[] | 'tba' | 'async'
   /** Set when the section runs outside its term, such as a full-year course. */
@@ -88,8 +90,9 @@ export type Requirement = { id: string; label: string; text: string } & (
   | { kind: 'manual' }
 )
 
-export type ProgramKind = 'specialist' | 'major' | 'minor' | 'concentration'
-export type Program = { id: string; name: string; kind: ProgramKind; /** Degree ids it can be added to. */ schools: string[]; requirements: Requirement[]; /** Official page the requirements were read from. */ source?: { url: string; date: string } }
+/** Focuses and certificates are extras, and a dual degree is a full degree of its own. None of them count toward a mix. */
+export type ProgramKind = 'specialist' | 'major' | 'minor' | 'concentration' | 'focus' | 'certificate' | 'dual'
+export type Program = { id: string; name: string; kind: ProgramKind; /** Degree ids it can be added to. */ schools: string[]; requirements: Requirement[]; /** Some of its credits could not be turned into checks, so nothing may say how far along it is. */ partial?: true; /** Official page the requirements were read from. */ source?: { url: string; date: string } }
 
 /** Rules every student in a school shares, whatever program they add. */
 export type Degree = {
@@ -126,8 +129,12 @@ export type University = {
   dataAsOf: string
   /** 'this year' when seasons come from one year's timetable and not from a stated pattern. */
   seasonsFrom?: 'this year'
-  /** Why class times are missing for every term. */
+  /** Why class times are missing for most courses. The student can bring their own. */
   noSections?: string
+  /** The pages the few sections came from, when `noSections` is set. `code` is part of the course codes on each. */
+  sectionsFrom?: { code: string; name: string; url: string; date: string }[]
+  /** Second halves of full-year courses that began before the first term. Only for students already in one. */
+  yearLong?: Section[]
   /** In date order, from the next bookable term to a few years out. */
   terms: Term[]
   degrees: Degree[]
@@ -182,6 +189,8 @@ export type Profile = {
   scenarios: Scenario[]
   variations: Variation[]
   blocks: Block[]
+  /** Class times the student brought, for a university whose own Pathway may not read. */
+  own?: Section[]
   prefs: Prefs
   term: string
   /** Planned credits per main term, used only to project graduation. */

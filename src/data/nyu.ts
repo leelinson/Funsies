@@ -1,6 +1,7 @@
 import type { Attempt, Degree, Program, ProgramKind, Requirement, Term, University } from '../domain/types'
-import { courses as read, rules, type Raw } from './load'
+import { courses as read, programs as more, rules, sections, type Raw, type RawPrograms } from './load'
 import data from './nyu-courses.json' with { type: 'json' }
+import imported from './nyu-programs.json' with { type: 'json' }
 
 // Courses come from scripts/import-data.mjs. Requirements below are read from the 2026-27 bulletin by hand, checked 2026-12-29:
 // https://bulletins.nyu.edu/undergraduate/arts-science/ (programs, college-core-curriculum, academic-policies) and /undergraduate/business/.
@@ -9,7 +10,7 @@ const CAS = 'nyu-cas'
 const STERN = 'nyu-stern'
 const BULLETIN = 'https://bulletins.nyu.edu/undergraduate'
 
-const courses = read(raw, (code) => (code.includes('-UB ') ? STERN : CAS))
+const courses = read(raw, (code) => (code.includes('-UB ') ? STERN : CAS), () => BULLETIN)
 const { need, manual } = rules(courses)
 
 const total: Requirement = { id: 'total', label: 'Total credits', kind: 'credits', need: 128, match: {}, shared: true, text: '128 credits to finish the degree.' }
@@ -189,7 +190,12 @@ export const nyu: University = {
   letters: ['F', 'D', 'D+', 'C-', 'C', 'C+', 'B-', 'B', 'B+', 'A-', 'A'], pass: 'D',
   gradeHint: 'Use a letter grade, such as B+.', groupLabel: 'Core area',
   source: 'the 2026-27 NYU Bulletins', dataAsOf: raw.date,
-  noSections: 'NYU asks automated readers to stay out of its class search, so class times, rooms and professors are not in Pathway.',
+  noSections: 'NYU asks automated readers to stay out of its class search. Pathway has Spring 2027 class times for computer science, journalism and a few Stern sustainability courses only, and you can add the rest yourself.',
+  sectionsFrom: [
+    { code: 'CSCI-UA ', name: 'NYU Computer Science', url: 'https://cs.nyu.edu/dynamic/courses/schedule/?semester=spring_2027&level=UA', date: raw.sectionsDate! },
+    { code: 'JOUR-UA ', name: 'NYU Journalism', url: 'https://journalism.nyu.edu/about-us/courses/2027-spring/', date: raw.sectionsDate! },
+    { code: '-UB ', name: 'NYU Stern Center for Sustainable Business', url: 'https://www.stern.nyu.edu/experience-stern/about/departments-centers-initiatives/centers-of-research/center-sustainable-business/news-events/csb-insights/spring-2027-undergraduate-courses-sustainable-business-0', date: raw.sectionsDate! },
+  ],
   // Spring and Summer 2027 are the published dates. Later terms are placeholders for planning.
   terms: [
     { id: 's27', name: 'Spring 2027', season: 'spring', start: '2027-01-19', end: '2027-05-04', published: false },
@@ -197,8 +203,11 @@ export const nyu: University = {
     { id: 'f27', name: 'Fall 2027', season: 'fall', start: '2027-09-01', end: '2027-12-14', published: false },
     ...later,
   ],
-  degrees, courses, sections: [], instructors: [], places: [], walk: {}, walkWithin: 0, programs,
-  unsupported: ['other College of Arts and Science programs', 'Tisch School of the Arts', 'Tandon School of Engineering', 'Steinhardt', 'Gallatin', 'Liberal Studies', 'NYU Abu Dhabi', 'NYU Shanghai'],
+  // Walking times between buildings are not published, so they stay unknown.
+  degrees, courses, sections: sections(raw, 's27'), instructors: raw.instructors!, places: raw.places!.map(({ id, name }) => ({ id, name: name!, area: id })), walk: {}, walkWithin: 0,
+  // Two pages hold more programs than the ones written by hand above.
+  programs: [...programs, ...more(imported as RawPrograms, 'nyu', { both: EITHER, arts: [CAS], business: [STERN] }, programs, (id) => id === 'business-studies-minor-track-b' || (id.endsWith('-concentration') && !/^(finance|marketing|management)/.test(id)))],
+  unsupported: ['Tisch School of the Arts', 'Tandon School of Engineering', 'Steinhardt', 'Gallatin', 'Liberal Studies', 'NYU Abu Dhabi', 'NYU Shanghai'],
   sample: {
     degree: CAS, programs: ['nyu-economics-policy', 'nyu-psychology-minor'], attempts,
     saved: ['ECON-UA 238', 'PSYCH-UA 32', 'PSYCH-UA 25'],

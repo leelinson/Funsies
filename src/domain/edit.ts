@@ -50,6 +50,13 @@ export function choose(ctx: Context, s: Section): { edit: (p: Profile) => Profil
   }
 }
 
+/** Adds class times the student brought, replacing earlier ones for the same courses, and chooses every part that has a single section. */
+export const bringTimes = (uni: University, term: string, list: Section[]): Edit => (p) => {
+  const codes = [...new Set(list.map((s) => s.course))]
+  const next: Profile = { ...p, own: [...(p.own ?? []).filter((s) => s.term !== term || !codes.includes(s.course)), ...list] }
+  return codes.reduce((q, code) => planCourse(code, term, list.filter((s) => s.course === code && list.filter((x) => x.course === code && x.comp === s.comp).length === 1).map((s) => s.id))(q), next)
+}
+
 export const toggleLock = (code: string): Edit => (p) => ({ ...p, plan: p.plan.map((x) => (x.code === code ? { ...x, locked: !x.locked } : x)) })
 export const toggleSaved = (code: string): Edit => (p) => ({
   ...p, saved: p.saved.includes(code) ? p.saved.filter((c) => c !== code) : [...p.saved, code],

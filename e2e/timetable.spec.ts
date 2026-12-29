@@ -144,7 +144,7 @@ for (const [width, scheme] of [[1440, 'light'], [390, 'dark'], [320, 'light']] a
     await page.emulateMedia({ colorScheme: scheme })
     await start(page, 'nyu', 'view=timetable', { plan: [{ code: 'PSYCH-UA 32', term: 's27', sections: [] }] })
     const main = page.getByRole('main')
-    await expect(main).toContainText('class times, rooms and professors are not in Pathway')
+    await expect(main).toContainText('class times for computer science, journalism')
     await expect(main).toContainText('PSYCH-UA 32')
     await healthy(page)
     await page.getByRole('button', { name: 'Block off time' }).click()
@@ -157,6 +157,48 @@ for (const [width, scheme] of [[1440, 'light'], [390, 'dark'], [320, 'light']] a
     await expect(page.getByRole('dialog', { name: /^Take / })).toContainText('PSYCH-UA 32')
     await healthy(page)
   })
+
+for (const [width, scheme] of [[1440, 'light'], [390, 'dark'], [320, 'light']] as const)
+  test(`nyu student brings class times at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 })
+    await page.emulateMedia({ colorScheme: scheme })
+    await start(page, 'nyu', 'view=timetable', { plan: [] })
+    await page.getByRole('button', { name: 'Add my class times' }).click()
+    const form = page.getByRole('dialog', { name: 'Add your Spring 2027 class times' })
+    await form.getByLabel('Your classes').fill('nothing here')
+    await form.getByRole('button', { name: 'Read my class times' }).click()
+    await expect(form.getByRole('alert')).toContainText('No class times were found')
+    await healthy(page)
+    await form.getByLabel('Your classes').fill('ECON-UA 1\n001 Lecture MoWe 9:30AM - 10:45AM\n002 Recitation Fr 11:00AM - 12:15PM\nPSYCH-UA 1\n001 Lecture MoWe 10:00AM - 11:15AM\nMA-UY 9999 001 Lecture Mo 1:00PM - 2:00PM')
+    await form.getByRole('button', { name: 'Read my class times' }).click()
+    await expect(form).toContainText('3 sections found')
+    await expect(form).toContainText('MA-UY 9999 is not among the courses Pathway has')
+    await healthy(page)
+    await form.getByRole('button', { name: 'Add 2 courses to my week' }).click()
+    await expect(page.locator('.toast')).toContainText('Class times added for 2 courses')
+    await expect(page.getByRole('main')).toContainText('Conflict')
+    await healthy(page)
+    await page.reload()
+    await expect(page.getByRole('main')).toContainText('Conflict')
+    expect((await stored(page, 'nyu')).plan).toHaveLength(2)
+  })
+
+test('nyu student uploads a calendar file', async ({ page }) => {
+  await start(page, 'nyu', 'view=timetable&tab=add', { plan: [] })
+  await page.getByLabel('Or a calendar file').setInputFiles({ name: 'classes.ics', mimeType: 'text/calendar', buffer: Buffer.from('BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;TZID=America/New_York:20270120T093000\r\nDTEND;TZID=America/New_York:20270120T104500\r\nRRULE:FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20270504T035959Z\r\nSUMMARY:ECON-UA 1 Lecture\r\nEND:VEVENT\r\nEND:VCALENDAR') })
+  await expect(page.getByRole('dialog')).toContainText('1 section found')
+})
+
+test('a full-year course in progress is kept clear by choosing its section', async ({ page }) => {
+  await start(page, 'uoft', 'view=timetable', { plan: [] })
+  const pick = page.getByLabel('ECO200Y1 lecture')
+  await expect(pick).toBeVisible()
+  await healthy(page)
+  await pick.selectOption({ index: 1 })
+  await expect(page.locator('.toast')).toContainText('added to your commitments')
+  await expect(pick).toHaveCount(0)
+  expect((await stored(page, 'uoft')).blocks[0].label).toMatch(/^ECO200Y1 LEC/)
+})
 
 test('says what blocks a week that cannot work, and each fix makes it work', async ({ page }) => {
   await start(page, 'uoft', 'view=timetable&tab=options', {

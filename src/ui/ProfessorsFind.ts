@@ -1,12 +1,20 @@
 import type { Context } from '../domain/context'
 import { facts, type Filters } from '../domain/discover'
+import { courseOf } from '../domain/rules'
 import { FILLER, nearly, plain, search } from '../domain/search'
 import { check, clashes, siblings } from '../domain/timetable'
 import type { Instructor, Section, University } from '../domain/types'
 
 /** Sections someone teaches in a term. Cancelled ones can't be taken. */
-export const teaches = (uni: University, id: string, term: string) =>
-  uni.sections.filter((s) => (s.instructor === id || s.also?.includes(id)) && s.term === term && s.status !== 'cancelled')
+const index = new WeakMap<Section[], Map<string, Section[]>>()
+export const teaches = (uni: University, id: string, term: string) => {
+  let map = index.get(uni.sections)
+  if (!map) {
+    index.set(uni.sections, (map = new Map()))
+    for (const s of uni.sections) for (const who of new Set([s.instructor ?? [], s.also ?? []].flat())) map.set(who, [...(map.get(who) ?? []), s])
+  }
+  return (map.get(id) ?? []).filter((s) => s.term === term && s.status !== 'cancelled')
+}
 const codes = (list: Section[]) => [...new Set(list.map((s) => s.course))]
 export const surname = (i: Instructor) => i.name.split(' ').at(-1)!
 
@@ -54,7 +62,7 @@ function matches({ uni, term }: Context, text: string): Map<string, number> {
 function matter(ctx: Context, code: string) {
   const { profile, term, uni } = ctx
   if (profile.plan.some((p) => p.code === code && p.term === term.id)) return 3
-  const { fit, helping } = facts(ctx, uni.courses.find((c) => c.code === code)!)
+  const { fit, helping } = facts(ctx, courseOf(uni, code)!)
   if (fit.status === 'taken' || fit.status === 'blocked') return 0
   return profile.saved.includes(code) ? 2 : helping.length ? 1 : 0
 }

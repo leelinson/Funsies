@@ -2,6 +2,7 @@ import { listed, specific, type Audit, type Line } from '../domain/audit'
 import type { Context } from '../domain/context'
 import { dropCourse, moveCourse, setSections } from '../domain/edit'
 import { carried, planIssues, runs, type PlanIssue, type Projection } from '../domain/roadmap'
+import { courseOf } from '../domain/rules'
 import { check, clashes, components, explain, running, swaps } from '../domain/timetable'
 import type { Planned, Profile, Section, Term } from '../domain/types'
 import type { Route } from './store'
@@ -10,7 +11,7 @@ export type Step = { /** Null for whatever does not fit in the listed terms. */ 
 
 /** The terms between now and the estimated finish, each with what is planned and what is still open at the student's pace. */
 export function pathOf({ uni, profile }: Context, projection: Projection): Step[] {
-  const loads = profile.plan.map((p) => ({ terms: runs(uni, p), credits: uni.courses.find((c) => c.code === p.code)?.credits ?? 0 }))
+  const loads = profile.plan.map((p) => ({ terms: runs(uni, p), credits: courseOf(uni, p.code)?.credits ?? 0 }))
   let left = projection.remaining
   const steps = uni.terms.flatMap((term): Step[] => {
     const planned = loads.reduce((t, l) => t + (l.terms.includes(term.id) ? l.credits / l.terms.length : 0), 0)

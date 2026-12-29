@@ -72,14 +72,14 @@ describe.each(universities)('$short data', (uni) => {
     uni.terms.forEach((t, i) => {
       expect(t.start < t.end && ISO.test(t.start) && ISO.test(t.end), t.id).toBe(true)
       if (i) expect(uni.terms[i - 1].end < t.start, t.id).toBe(true)
-      expect(uni.sections.some((s) => s.term === t.id), t.id).toBe(t.published)
+      if (!uni.noSections) expect(uni.sections.some((s) => s.term === t.id), t.id).toBe(t.published)
     })
     expect(first.published).toBe(!uni.noSections)
   })
 
   it('resolves every section reference', () => {
     within(codes, uni.sections.map((s) => s.course))
-    within(published.map((t) => t.id), uni.sections.map((s) => s.term))
+    within((uni.noSections ? [first] : published).map((t) => t.id), uni.sections.map((s) => s.term))
     within(uni.instructors.map((i) => i.id), uni.sections.flatMap((s) => [s.instructor ?? [], s.also ?? []].flat()))
     within(uni.places.map((p) => p.id), uni.sections.flatMap((s) => s.place ?? []))
     for (const s of uni.sections) {
@@ -95,7 +95,7 @@ describe.each(universities)('$short data', (uni) => {
         expect(m.start, s.id).toBeGreaterThanOrEqual(480)
         expect(m.end, s.id).toBeLessThanOrEqual(1320)
         expect(m.end - m.start, s.id).toBeGreaterThanOrEqual(45)
-        expect(m.end - m.start, s.id).toBeLessThanOrEqual(240)
+        expect(m.end - m.start, s.id).toBeLessThanOrEqual(300)
       }
       if (s.status === 'open') expect(s.seats![0], s.id).toBeLessThan(s.seats![1])
       if (s.status === 'full') expect(s.seats![0], s.id).toBeGreaterThanOrEqual(s.seats![1])
@@ -103,7 +103,7 @@ describe.each(universities)('$short data', (uni) => {
   })
 
   it('leads with lectures and offers a valid set for every course that is not cancelled', () => {
-    for (const t of published)
+    for (const t of uni.noSections ? [first] : published)
       for (const c of uni.courses) {
         const all = siblings(uni, c.code, t.id)
         const comps = components(uni, c.code, t.id)

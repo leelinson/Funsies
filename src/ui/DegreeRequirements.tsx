@@ -49,12 +49,12 @@ export function Requirements() {
         {show === 'courses' ? <ByCourse audit={audit} used={used} /> : audit.groups.map((g) => {
           const lines = show === 'open' ? g.lines.filter(todo) : g.lines
           const met = g.lines.filter((l) => l.status === 'completed').length
-          const source = ctx.uni.programs.find((p) => p.id === g.id)?.source
+          const { source, partial } = ctx.uni.programs.find((p) => p.id === g.id) ?? {}
           return <section key={g.id} className="section" aria-labelledby={g.id}>
             <header><h2 id={g.id}>{g.name}</h2><span className="soft small">{met} of {g.lines.length} complete</span></header>
             {lines.length ? <div className="list">{lines.map((l) => <Row key={l.key} line={l} used={used} open={opened.includes(l.key)} flip={() => flip(l.key)} />)}</div>
               : <p className="soft">Nothing left to plan here.</p>}
-            {source && <p className="small soft"><a className="link" href={source.url} target="_blank" rel="noreferrer">Official rules for this program<span className="sr"> (opens in a new tab)</span></a>, read on {nice(source.date)}</p>}
+            {source && <p className="small soft">{partial && 'Pathway could only check part of this program. Go by the official page for the rest. '}<a className="link" href={source.url} target="_blank" rel="noreferrer">Official rules for this program<span className="sr"> (opens in a new tab)</span></a>, read on {nice(source.date)}</p>}
           </section>
         })}
       </div>

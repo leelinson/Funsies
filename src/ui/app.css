@@ -74,6 +74,8 @@ dialog:focus, .panel:focus, .main:focus { outline: 0; } .icon-btn[aria-pressed='
 input[type='checkbox'], input[type='radio'] { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); flex: none; }
 input[type='range'] { width: 100%; accent-color: var(--accent); }
 .check { display: flex; gap: 9px; align-items: center; min-height: 30px; cursor: pointer; }
+.programs .list { margin-top: 6px; } .programs .item { cursor: pointer; align-items: flex-start; } .programs .item input { margin-top: 3px; } .programs-sub { display: block; }
+.programs-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } .programs-find { position: relative; } .programs-find .icon { position: absolute; inset-inline-start: 11px; top: 50%; translate: 0 -50%; color: var(--soft); } .programs-find .input { padding-inline-start: 34px; width: 100%; }
 /* One choice out of a few */
 .seg { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--press); gap: 1px; }
 .seg button { min-height: 28px; padding: 0 11px; border-radius: 6px; font-weight: 520; color: var(--soft); display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }

@@ -26,11 +26,20 @@ export const conflicts = (uni: University, sections: Section[], blocks: Block[])
 ]
 
 /**
- * Full-year courses in progress whose second half falls in this term. The data has no times for them,
- * so without a commitment they could overlap everything here unnoticed.
+ * Full-year courses in progress whose second half falls in this term, with the parts that still need a time.
+ * They stay commitments, because the student is in them already and no generated timetable may move them.
  */
 export const continuing = ({ uni, profile, term }: Context) =>
-  carried(uni, profile.attempts, term.id).map((c) => c.attempt).filter((a) => !profile.blocks.some((b) => b.label.startsWith(a.code)))
+  carried(uni, profile.attempts, term.id).map(({ attempt: { code } }) => {
+    const all = (uni.yearLong ?? []).filter((s) => s.course === code && s.term === term.id)
+    const blocked = profile.blocks.map((b) => b.label).filter((l) => l.startsWith(code))
+    const parts = [...Map.groupBy(all, (s) => s.comp)].filter(([comp]) => !blocked.some((l) => l === code || l.startsWith(`${code} ${comp}`)))
+    return { code, parts, open: parts.length > 0 || (!all.length && !blocked.length) }
+  }).filter((c) => c.open)
+
+/** The same section as commitments, one for each time of day it meets. */
+export const yearBlocks = (s: Section): Block[] =>
+  [...Map.groupBy(timed(s), (m) => `${m.start}-${m.end}`).values()].map((list, i) => ({ id: `${s.id}-${i}`, label: `${s.course} ${s.code}`, days: [...new Set(list.map((m) => m.day))], start: list[0].start, end: list[0].end }))
 
 export type Row = { start: number; end: number; section?: Section; block?: Block; weeks?: Meeting['weeks']; /** Break before this one. */ gap: number; walk: number | null }
 /** One day in order, with the break and the walk before each class. */

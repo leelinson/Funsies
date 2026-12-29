@@ -3,12 +3,12 @@ import { Lock, LockOpen, Plus } from 'lucide-react'
 import { useMemo } from 'react'
 import { NO_FILTERS, encode, facts, suggest } from '../domain/discover'
 import { toggleLock } from '../domain/edit'
-import { check, clashes } from '../domain/timetable'
+import { check, clashes, when } from '../domain/timetable'
 import type { Section } from '../domain/types'
 import { Icon, IconButton, Tag } from './kit'
 import { AddCourse, COMPONENTS } from './parts'
 import { courseOf, hue, profOf, sectionsOf, useUni } from './store'
-import { both, continuing, missingParts } from './TimetableFacts'
+import { both, continuing, missingParts, yearBlocks } from './TimetableFacts'
 import type { Picked } from './TimetableInspector'
 import { Commitments, NEW_BLOCK, wishes, type Draft } from './TimetablePrefs'
 
@@ -50,8 +50,12 @@ export function TimetableRail({ shown, onPick, onEdit, preview }: { shown: Secti
           <i className={`dot ${hue(profile, code)}`} aria-hidden="true" /><span className="grow stack tight" style={{ gap: 0 }}><span className="code">{code}</span><span className="small soft">Continues from an earlier term</span></span></button></li>)}
       </ul> : <p className="soft small">Add a course and its classes land on the week.</p>}
       {running.length > 0 && <div className="small stack tight"><Tag tone="warn">{both(running.map((a) => a.code))} {running.length > 1 ? 'run' : 'runs'} all year</Tag>
-        <p className="soft">{running.length > 1 ? 'Their' : 'Its'} {term.name} times aren't in this data, so block them off to catch overlaps.</p>
-        <p className="row wrap">{running.map((a) => <button key={a.code} type="button" className="link" onClick={() => onEdit({ ...NEW_BLOCK, label: a.code, start: 600, end: 720 })}>Add {a.code}</button>)}</p></div>}
+        <p className="soft">Say which section you are in, so nothing here overlaps it.</p>
+        {running.map(({ code, parts }) => parts.length ? parts.map(([comp, list]) => (
+          <label key={code + comp} className="field"><span>{code} {(COMPONENTS[comp] ?? comp).toLowerCase()}</span>
+            <select className="select" value="" onChange={(e) => { const s = list.find((x) => x.id === e.target.value)!; change((p) => ({ ...p, blocks: [...p.blocks, ...yearBlocks(s)] }), `${code} ${s.code} added to your commitments`) }}>
+              <option value="" disabled>Choose your section</option>{list.map((s) => <option key={s.id} value={s.id}>{s.code}, {when(s)}</option>)}</select></label>))
+          : <p key={code}><button type="button" className="link" onClick={() => onEdit({ ...NEW_BLOCK, label: code, start: 600, end: 720 })}>Add {code}</button> <span className="soft">No published times</span></p>)}</div>}
     </section>
 
     {ideas.length > 0 && <section className="section" aria-labelledby="timetable-ideas">
