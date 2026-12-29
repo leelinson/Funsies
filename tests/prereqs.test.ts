@@ -21,6 +21,10 @@ describe('official prerequisites, end to end', () => {
     expect(status('nyu', 'ECON-UA 11', { 'ECON-UA 2': 'C', 'MATH-UA 132': 'C' }).label).toBe('Prerequisites met')
   })
 
+  test('a course you finished or are taking still shows what it needs', () => {
+    expect(status('nyu', 'ECON-UA 11', { 'ECON-UA 11': 'B' })).toMatchObject({ status: 'taken', label: 'Completed', check: { parts: [{ text: 'One of these' }, { text: 'One of these' }] } })
+  })
+
   test('ECON-UA 12 needs both groups, and ECON-UA 368 keeps its Stern limit apart from them', () => {
     expect(status('nyu', 'ECON-UA 12', { 'ECON-UA 11': 'B' }).status).toBe('blocked')
     expect(status('nyu', 'ECON-UA 12', { 'ECON-UA 11': 'B', 'ECON-UA 1': 'B' }).status).toBe('eligible')
