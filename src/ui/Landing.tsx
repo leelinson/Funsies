@@ -80,7 +80,7 @@ export function Landing({ flipTheme }: { flipTheme: () => void }) {
         </section>
       </main>
       <footer className="landing-foot">
-        <p><strong>Unofficial.</strong> Not affiliated with either university. Check {listed(universities.map((u) => u.links.audit.name))} before you decide.</p>
+        <p><strong>Unofficial.</strong> Not affiliated with any university. Check {listed(universities.map((u) => u.links.audit.name))} before you decide.</p>
       </footer>
       {ask && <Modal title={`You already have a ${uni.short} plan`} label="Replace your plan" width={460} onClose={() => setAsk(null)}
         footer={<><button type="button" className="btn primary" onClick={carryOn}>Open my plan</button><button type="button" className="btn danger" onClick={() => { change(() => ask.plan, 'Sample student opened'); open(ask.view, ask.to) }}>Replace it with the sample</button></>}>

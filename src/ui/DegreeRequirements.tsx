@@ -9,7 +9,7 @@ import { passed } from '../domain/rules'
 import { shared, uses } from './DegreeFacts'
 import { CheckList, Empty, FitTag, Fold, Icon, Meter, MeterKey, Note, Tag } from './kit'
 import { AddCourse, Code } from './parts'
-import { courseOf, credits, hue, num, plural, useUni } from './store'
+import { courseOf, credits, hue, num, plural, useUni, usualCourse } from './store'
 
 const STAGE: Record<Stage, [LucideIcon, string]> = { done: [CircleCheck, 'Completed'], now: [CircleDashed, 'In progress'], planned: [Circle, 'Planned'] }
 const MARK: Record<Status, [LucideIcon, string]> = {
@@ -115,7 +115,7 @@ function Row({ line, used, open, flip }: { line: Line; used: Map<string, Line[]>
 /** The courses that fill a requirement, as blocks, with the empty places after them. */
 function Slots({ line }: { line: Line }) {
   const { uni, profile } = useUni()
-  const unit = uni.creditStep === '0.5' ? 0.5 : 4
+  const unit = usualCourse(uni)
   if (line.unit !== 'credits' || line.need / unit > 6) return <Meter line={line} unit={line.unit === 'credits' ? undefined : 1} />
   const have = line.items.reduce((t, i) => t + i.course.credits, 0)
   return <span className="degree-slots" aria-hidden="true">

@@ -1,7 +1,7 @@
 import type { Course, Meeting, Section, University } from '../../src/domain/types'
 
 export const course = (code: string, more: Partial<Course> = {}): Course =>
-  ({ code, title: code, credits: 1, level: 100, dept: 'Test', about: '', school: 'school', seasons: ['fall', 'winter'], topics: [], ...more })
+  ({ code, title: code, credits: 1, level: 100, dept: 'Test', about: '', school: 'school', seasons: ['fall', 'winter'], topics: [], ...(!more.prereq && { noPrereq: true }), ...more })
 
 export const section = (id: string, meetings: Section['meetings'], more: Partial<Section> = {}): Section => {
   const [c, code] = id.split(' ')

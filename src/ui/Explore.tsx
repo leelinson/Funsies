@@ -9,7 +9,7 @@ import { CourseRow, CourseTile } from './CourseTile'
 import { Count, Empty, Icon, IconButton, Menu, Meter, MeterKey, MiniWeek, Modal, Segmented, Tabs, usePhone, useSetting } from './kit'
 import { SORTS, chips, grouped, hasWorkload, levelText, lineName, needs, progress, sorted, timesOf, understand, type Group, type Sort } from './exploreFacts'
 import { SectionOptions, firstLook } from './SectionOptions'
-import { credits, num, plural, sectionsOf, useUni } from './store'
+import { credits, num, plural, sectionsOf, useUni, usualCourse } from './store'
 import { Week } from './Week'
 import './Explore.css'
 
@@ -82,7 +82,7 @@ export function Explore() {
     <div className="explore-bar">
       {phone ? <button type="button" className="btn" onClick={() => setSheet(true)}><Icon as={ListFilter} />Filters{active.length > 0 && <span className="count">{active.length}</span>}</button>
         : <div className="pills" role="group" aria-label="Filters">
-          <button type="button" className="pill" aria-pressed={filters.eligible} onClick={() => set({ eligible: !filters.eligible })}>Can take now</button>
+          <button type="button" className="pill" aria-pressed={filters.eligible} onClick={() => set({ eligible: !filters.eligible })}>Prerequisites met</button>
           <button type="button" className="pill" aria-pressed={filters.fits} onClick={() => set({ fits: !filters.fits })}>Fits my week</button>
           {parts.map((p) => {
             const n = p.count(filters)
@@ -101,13 +101,13 @@ export function Explore() {
       </div>
     </div>
 
-    <div className={`explore-split${outstanding.length ? '' : ' no-needs'}`} style={{ '--week': `${wide}px` } as React.CSSProperties}>
+    <div className={`explore-split${audit && !outstanding.length ? ' no-needs' : ''}`} style={{ '--week': `${wide}px` } as React.CSSProperties}>
     {!audit ? <p className="explore-needs"><button type="button" className="btn" onClick={() => open('setup')}>Add your degree</button></p>
       : outstanding.length > 0 && <section className="explore-needs" aria-label="You still need">
         <h2>Still needed</h2>
         <div className="explore-strip">{outstanding.map((l) => (
           <button key={l.key} type="button" className="explore-need" aria-pressed={filters.req === l.key} onClick={() => set({ req: filters.req === l.key ? null : l.key, group: [] })}>
-            <span>{lineName(outstanding, l)}</span><Meter line={l} unit={l.unit === 'credits' ? (uni.creditStep === '0.5' ? 0.5 : 4) : 1} /><small>{progress(ctx, l)}</small>
+            <span>{lineName(outstanding, l)}</span><Meter line={l} unit={l.unit === 'credits' ? usualCourse(uni) : 1} /><small>{progress(ctx, l)}</small>
           </button>))}</div>
         {!degree?.listed && <div className="explore-total small">
           <p className="between"><span className="strong">Whole degree</span><span className="soft nums">{num(uni, audit.earned + audit.now + audit.planned)} of {num(uni, audit.total)}</span></p>
@@ -138,7 +138,7 @@ export function Explore() {
       <button type="button" className="btn" onClick={clear} disabled={!f}>Clear all</button>
       <button type="button" className="btn primary grow" onClick={() => setSheet(false)}>Show {plural(results.length, 'course')}</button></>}>
       <div className="stack tight">
-        <label className="check"><input type="checkbox" checked={filters.eligible} onChange={(e) => set({ eligible: e.target.checked })} />Can take now</label>
+        <label className="check"><input type="checkbox" checked={filters.eligible} onChange={(e) => set({ eligible: e.target.checked })} />Prerequisites met</label>
         <label className="check"><input type="checkbox" checked={filters.fits} onChange={(e) => set({ fits: e.target.checked })} />Fits my timetable</label>
       </div>
       {parts.map((p) => <section key={p.name} className="explore-part"><h2>{p.name}</h2><p.Body filters={filters} set={set} /></section>)}

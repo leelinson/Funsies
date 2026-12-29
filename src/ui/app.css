@@ -35,6 +35,7 @@
   --panel: 480px;
 }
 :root[data-uni='nyu'] { --accent: light-dark(#7026a8, #d3a8ff); --accent-deep: light-dark(#591a87, #e2c6ff); --on-accent: light-dark(#ffffff, #2f0d49); --tint: light-dark(#f6ecfd, #35214a); }
+:root[data-uni='purdue'] { --ground: light-dark(#fafaf9, #121214); --accent: light-dark(#18181b, #cfb991); --accent-deep: light-dark(#3f3f46, #e3d3b4); --on-accent: light-dark(#ffffff, #18181b); --tint: light-dark(#f5efe2, #37301f); }
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
 :root[data-look='light'] { color-scheme: light; }
@@ -170,7 +171,7 @@ kbd { display: inline-grid; place-items: center; min-width: 19px; height: 19px; 
 .side { position: sticky; top: 0; z-index: 12; height: 100vh; display: flex; flex-direction: column; gap: 14px; padding: 0 12px 12px; background: var(--page); border-inline-end: 1px solid var(--line); overflow: hidden auto; scrollbar-width: none; }
 .side > .brand { height: var(--bar); padding-inline: 9px; }
 .side-school { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 7px; border: 1px solid var(--line); border-radius: 10px; } .side-school:hover { background: var(--hover); } .side-school > .side-word { flex: 1; line-height: 1.3; font-size: 13.5px; font-weight: 580; } .side-school > .icon { color: var(--soft); }
-.crest { display: grid; place-items: center; height: 32px; min-width: 38px; padding: 0 6px; border-radius: 7px; font-size: 12.5px; background: var(--accent); color: var(--on-accent); flex: none; } .side-school .crest { font-weight: 650; }
+.crest { display: grid; place-items: center; height: 32px; min-width: 38px; padding: 0 6px; border-radius: 7px; font-size: 12.5px; background: var(--accent); color: var(--on-accent); flex: none; } .side-school .crest { font-weight: 650; } :root[data-uni='purdue'] .crest { background: #18181b; color: #cfb991; } .side-word small { display: block; font-size: 12px; font-weight: 400; }
 .side nav { display: grid; gap: 2px; } .side nav button, .side-fold { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 38px; padding: 0 10px; border-radius: 8px; font-size: 14.5px; font-weight: 520; color: var(--soft); white-space: nowrap; }
 .side nav button:hover, .side-fold:hover { background: var(--hover); color: var(--ink); } .side nav button[aria-current] { background: var(--tint); color: var(--accent); font-weight: 600; } .side nav .count { margin-inline-start: auto; } .side :focus-visible { outline-offset: -2px; }
 .side-fold { margin-top: auto; flex: none; }

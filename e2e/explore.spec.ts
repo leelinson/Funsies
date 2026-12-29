@@ -19,7 +19,7 @@ for (const uni of universities) for (const [width, scheme] of SIZES) {
     const errors = await setup(page, width, scheme)
     await start(page, uni.id, 'view=explore')
     await healthy(page)
-    const label = uni.id === 'uoft' ? 'Upper-level economics' : 'Policy electives'
+    const label = { uoft: 'Upper-level economics', nyu: 'Policy electives', purdue: 'Humanities' }[uni.id]
     const need = page.locator('.explore-need', { hasText: label })
     const before = await need.locator('small').textContent()
     await need.click()
@@ -45,7 +45,8 @@ for (const uni of universities) for (const [width, scheme] of SIZES) {
     await healthy(page)
     await page.keyboard.press('Escape')
     await expect(panel).toHaveCount(0)
-    await expect(need.locator('small')).not.toHaveText(before!)
+    // A requirement that is now covered leaves the list.
+    await expect(need.locator('small', { hasText: before! })).toHaveCount(0)
     expect(errors).toEqual([])
   })
 
@@ -95,7 +96,7 @@ for (const uni of universities) for (const [width, scheme] of SIZES) {
 for (const uni of universities) for (const width of [1440, 390])
   test(`${uni.id} ${width}: sections are tried in the week and added once`, async ({ page }) => {
     const errors = await setup(page, width, 'light')
-    const [code, first, second] = uni.id === 'nyu' ? ['PSYCH-UA 32', 'Section 001 and Section 002', 'Section 003'] : ['ECO375H1', '', 'LEC0201']
+    const [code, first, second] = { uoft: ['ECO375H1', '', 'LEC0201'], nyu: ['PSYCH-UA 32', 'Section 001 and Section 002', 'Section 003'], purdue: ['MA 35100', '', '127'] }[uni.id]
     await start(page, uni.id, 'view=explore', { saved: [] })
     await field(page).fill(code)
     const row = rows(page).filter({ hasText: code }).first()
@@ -149,7 +150,7 @@ for (const uni of universities) {
   })
 
   // The journeys below use UofT's courses and professors.
-  if (uni.id === 'nyu') continue
+  if (uni.id !== 'uoft') continue
 
   test(`${uni.id}: a professor opens over the course and gives the place back`, async ({ page }) => {
     await setup(page, 1440, 'light')
@@ -180,3 +181,9 @@ for (const uni of universities) {
     await expect(page.locator('.course')).not.toContainText('overlaps your timetable')
   })
 }
+
+test('courses keep their room before a degree is chosen', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 850 })
+  await start(page, 'purdue', 'view=explore', { degree: null, programs: [], attempts: [] })
+  expect((await rows(page).first().boundingBox())!.width).toBeGreaterThan(400)
+})

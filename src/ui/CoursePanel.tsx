@@ -83,7 +83,7 @@ function Body({ course, tab, pick }: { course: Course; tab: string; pick: (tab: 
       <ul className="course-answers">
         <li><FitTag fit={x.fit} />
           {x.fit.notes.map((n) => <p key={n} className="course-note">{n}</p>)}
-          {x.fit.check ? <Fold open={x.fit.status === 'blocked' || x.fit.status === 'unknown'} summary="Prerequisites"><CheckList check={x.fit.check} /></Fold> : !course.graduate && <p className="soft course-note">No prerequisites.</p>}
+          {x.fit.check ? <Fold open={x.fit.status === 'blocked' || x.fit.status === 'unknown'} summary="Prerequisites"><CheckList check={x.fit.check} /></Fold> : !course.graduate && <p className="soft course-note">{course.noPrereq ? 'The official page lists no prerequisites.' : 'No official page gives its prerequisites. Check with the department.'}</p>}
           {!!course.exclusions?.length && <p className="soft course-note">No credit with {listed(barred, 'or')}{others > 0 && `${barred.length ? ', or ' : ''}${plural(others, 'course')} not in Pathway`}.</p>}
         </li>
         {!audit ? <Answer icon={CircleHelp} tone="none"><p><button type="button" className="link" onClick={() => open('setup')}>Add your degree</button> to see what it counts toward</p></Answer>

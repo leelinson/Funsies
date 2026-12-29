@@ -6,6 +6,7 @@ const P = (code: string, term: string) => ({ code, term, sections: [] })
 const CASES = {
   uoft: { blocked: P('PSY372H1', 'f28'), first: 'PSY260H1', drag: 'HPS110H1', from: 'Winter 2027', to: 'Fall 2027', program: 'Computer science minor', req: 'Upper-level economics' },
   nyu: { blocked: P('ANTH-UA 109', 'f28'), first: 'ANTH-UA 2', drag: 'ANTH-UA 116', from: 'Spring 2027', to: 'Fall 2027', program: 'Computer science minor', req: 'Core B, social science' },
+  purdue: { blocked: P('CS 35400', 'f28'), first: 'CS 25200', drag: 'PHIL 11000', from: 'Spring 2027', to: 'Fall 2027', program: 'Core mathematics major', req: 'Linear algebra' },
 } as const
 const term = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
 

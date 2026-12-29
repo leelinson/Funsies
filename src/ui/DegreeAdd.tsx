@@ -28,7 +28,7 @@ export function AddToTerm({ term, onClose }: { term: Term; onClose: () => void }
       <input className="input" type="search" placeholder="Search by code, title or topic" value={q} onChange={(e) => setQ(e.target.value)} /></label>
     <section className="stack tight" aria-live="polite">
       <h3>{q.trim() ? (codes.length ? 'Matching courses' : 'No course matches that') : codes.length ? 'Good fits for this term' : 'No suggestions for this term'}</h3>
-      {!codes.length && <p className="soft">{q.trim() ? 'Try a subject such as history, or part of a course code.' : `Nothing you can take yet usually runs in ${term.name}. Search to see every course.`}</p>}
+      {!codes.length && <p className="soft">{q.trim() ? 'Try a subject such as history, or part of a course code.' : `Nothing with its prerequisites met usually runs in ${term.name}. Search to see every course.`}</p>}
       <ul className="list">{codes.map((code) => {
         const x = facts(here, courseOf(uni, code)!)
         const { course, planned } = x

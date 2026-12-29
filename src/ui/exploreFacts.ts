@@ -29,7 +29,7 @@ export function chips({ uni, term, audit }: Context, f: Filters): Chip[] {
   const only = ([1, 2, 3, 4, 5] as Day[]).filter((d) => !f.daysOff.includes(d))
   return [
     ...one('req', `Counts toward ${audit?.lines.find((l) => l.key === f.req)?.req.label ?? 'a requirement not in your plan'}`),
-    ...one('counts', 'Counts toward something you need'), ...one('eligible', 'You can take it'), ...one('noPrereq', 'No prerequisites'),
+    ...one('counts', 'Counts toward something you need'), ...one('eligible', 'Prerequisites met'), ...one('noPrereq', 'No prerequisites listed'),
     ...each('school', (id) => uni.degrees.find((d) => d.id === id)?.school ?? id), ...each('dept', String), ...each('group', String), ...each('level', levelText), ...each('credits', (v) => `${num(uni, v)} ${v === 1 ? 'credit' : 'credits'}`),
     ...one('fits', 'Fits your timetable'), ...one('open', 'Open sections'), ...one('online', 'No set time'), ...one('offered', `Offered in ${term.name}`),
     ...(f.daysOff.length > 2 && only.length
@@ -115,7 +115,7 @@ export function strengths(list: Found[]): Map<string, string[]> {
   }
   // A planned course no longer moves anything forward, because it already counts.
   if (!list.some((x) => x.planned || x.fit.status === 'taken')) alone('Only one that counts toward something you need', (x) => x.helping.length > 0)
-  alone('Only one you can take now', (x) => x.fit.status === 'eligible')
+  alone('Only one with prerequisites met', (x) => x.fit.status === 'eligible')
   alone('Only one that fits your timetable', (x) => x.fitTimes.state === 'fits')
   lowest('Lightest workload', (x) => hours(x)?.high)
   return out

@@ -16,6 +16,7 @@ import { credits, hue, plural, profOf } from './store'
 const EXAMPLES = {
   uoft: ['My remaining breadth requirements', 'Economics with no Friday classes', 'No prerequisites, nothing before 10'],
   nyu: ['My remaining core requirements', 'Finance courses I can take', '300-level psychology'],
+  purdue: ['My remaining core requirements', 'Economics with no Friday classes', 'No prerequisites, nothing before 10'],
 }
 
 /** The real search over the whole catalogue, with how the words were read. */
@@ -67,7 +68,7 @@ export function LandingProfs({ demo }: { demo: Demo }) {
     <section aria-labelledby="landing-profs">
       <h2 id="landing-profs" className="sr">Compare professors</h2>
       <div>
-        {uni.sectionsFrom && <p className="soft landing-note">Computer science and journalism only. NYU names no professors for other classes on its public pages.</p>}
+        {uni.id === 'nyu' && <p className="soft landing-note">Computer science and journalism only. NYU names no professors for other classes on its public pages.</p>}
         <div className="landing-versus-top">
           <label className="field"><span>Course</span><select className="select" value={course.code} onChange={(e) => setCode(e.target.value)}>{options.map((o) => <option key={o.course.code} value={o.course.code}>{o.course.code} {o.course.title}</option>)}</select></label>
         </div>

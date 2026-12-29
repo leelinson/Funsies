@@ -9,6 +9,7 @@ import { auditOf, sampleProfile } from './store'
 const OPENING: Record<UniversityId, { /** Lecture ids, or course codes where there are no sections. */ plan: string[]; req: string; course: string }> = {
   uoft: { plan: ['ECO358H1-w27-LEC5101', 'LIN200H1-w27-LEC5101', 'PSY230H1-w27-LEC0101'], req: 'uoft-economics:electives', course: 'ECO375H1' },
   nyu: { plan: ['ECON-UA 10', 'CORE-UA 500'], req: 'nyu-psychology-minor:core-b', course: 'PSYCH-UA 32' },
+  purdue: { plan: ['CS-30700-s27-LE1', 'PHIL-11000-s27-001'], req: 'purdue-computer-science:linear', course: 'MA 35100' },
 }
 
 const contextOf = (uni: University, profile: Profile): Context => ({ uni, profile, term: uni.terms[0], audit: auditOf(uni, profile) })

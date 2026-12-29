@@ -10,7 +10,7 @@ import type { Course, Section, University } from '../domain/types'
 import { Icon, IconButton, Menu, SectionFit, Tag } from './kit'
 import { hue, profOf, useUni } from './store'
 
-export const COMPONENTS: Record<string, string> = { LEC: 'Lecture', TUT: 'Tutorial', PRA: 'Practical', RCT: 'Recitation', LAB: 'Lab', SEM: 'Seminar', STU: 'Studio', CLASS: 'Class', MAIN: 'Class', SHORT: 'Shorter class, often a recitation', LONG: 'Lab or long session' }
+export const COMPONENTS: Record<string, string> = { LEC: 'Lecture', TUT: 'Tutorial', PRA: 'Practical', RCT: 'Recitation', LAB: 'Lab', SEM: 'Seminar', STU: 'Studio', DIS: 'Distance learning', PSO: 'Practice session', LPR: 'Lab preparation', CLN: 'Clinic', EXP: 'Experiential', IND: 'Individual study', RSH: 'Research', TRV: 'Travel time', PRS: 'Presentation', LAB3: 'Second lab', CLN3: 'Second clinic', CLN4: 'Third clinic', PART: 'Recitation or lab', CLASS: 'Class', MAIN: 'Class', SHORT: 'Shorter class, often a recitation', LONG: 'Lab or long session' }
 
 /** Course code with its colour. The colour appears only once the course is in the plan. */
 export function Code({ code }: { code: string }) {

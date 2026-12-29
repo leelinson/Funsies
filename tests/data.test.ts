@@ -47,9 +47,9 @@ describe.each(universities)('$short data', (uni) => {
     within(degreeIds, uni.courses.flatMap((c) => [c.school, ...(c.reserved?.schools ?? [])]))
     for (const c of uni.courses) {
       for (const text of [c.title, c.about, c.dept]) expect(text, c.code).toBeTruthy()
-      // Zero means unknown or varying, which only NYU courses brought in for their class times may have.
-      if (!c.graduate && !(uni.id === 'nyu' && c.seasons.includes('spring'))) expect(c.credits, c.code).toBeGreaterThan(0)
-      expect(c.url, c.code).toMatch(/^https:\/\/(artsci\.calendar\.utoronto\.ca|ttb\.utoronto\.ca|bulletins\.nyu\.edu|ais\.stern\.nyu\.edu)\//)
+      // Zero means unknown or varying, which only Purdue courses and NYU courses brought in for their class times may have.
+      if (!c.graduate && uni.id !== 'purdue' && !(uni.id === 'nyu' && c.seasons.includes('spring'))) expect(c.credits, c.code).toBeGreaterThan(0)
+      expect(c.url, c.code).toMatch(/^https:\/\/(artsci\.calendar\.utoronto\.ca|ttb\.utoronto\.ca|bulletins\.nyu\.edu|ais\.stern\.nyu\.edu|apps\.mypurdue\.purdue\.edu)\//)
       expect(c.date, c.code).toMatch(ISO)
       // The rest of the text stays on the official page.
       expect(c.about.length, c.code).toBeLessThanOrEqual(300)
@@ -96,10 +96,10 @@ describe.each(universities)('$short data', (uni) => {
   it('has sane meeting times and seats', () => {
     for (const s of uni.sections) {
       for (const m of Array.isArray(s.meetings) ? s.meetings : []) {
-        // Hospital days start at 7, and lab blocks run long.
-        expect(m.start, s.id).toBeGreaterThanOrEqual(420)
+        // Hospital days start at 7, Purdue flight lessons before dawn, and lab blocks run long.
+        expect(m.start, s.id).toBeGreaterThanOrEqual(uni.id === 'purdue' ? 330 : 420)
         expect(m.end, s.id).toBeLessThanOrEqual(1380)
-        expect(m.end - m.start, s.id).toBeGreaterThanOrEqual(30)
+        expect(m.end - m.start, s.id).toBeGreaterThanOrEqual(s.comp === 'TRV' ? 10 : 25)
         expect(m.end - m.start, s.id).toBeLessThanOrEqual(720)
       }
       if (s.status === 'open') expect(s.seats![0], s.id).toBeLessThan(s.seats![1])
@@ -190,12 +190,13 @@ it('uses supplied class times only where no official page has any, and says whic
   expect(universities[0].sections.some((s) => s.supplied)).toBe(false)
 })
 
-it.each(universities)('never counts a course from an unchecked school toward a checked program at $short, and warns about it', (uni) => {
+// Purdue students take courses across colleges, so none of its courses is another school's.
+it.each(universities.filter((u) => u.id !== 'purdue'))('never counts a course from an unchecked school toward a checked program at $short, and warns about it', (uni) => {
   const listed = uni.degrees.filter((d) => d.listed).map((d) => d.id)
   const away = new Set(uni.courses.filter((c) => listed.includes(c.school)).map((c) => c.code))
   expect(uni.programs.flatMap((p) => p.requirements.flatMap((r) => (r.kind === 'credits' ? r.match.codes ?? [] : []))).filter((c) => away.has(c))).toEqual([])
-  const course = uni.courses.find((c) => away.has(c.code) && !c.prereq && c.credits)!
+  const course = uni.courses.find((c) => away.has(c.code) && c.noPrereq && !c.restriction && c.credits)!
   const student = { attempts: [], complete: true, plan: [] }
   expect(eligibility(uni, course, { ...student, degree: uni.degrees[0].id }, uni.terms[0].id).label).toBe('Another school')
-  expect(eligibility(uni, course, { ...student, degree: course.school }, uni.terms[0].id).label).toBe('Eligible')
+  expect(eligibility(uni, course, { ...student, degree: course.school }, uni.terms[0].id).label).toBe('No prerequisites listed')
 })

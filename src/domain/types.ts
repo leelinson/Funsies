@@ -1,4 +1,4 @@
-export type UniversityId = 'uoft' | 'nyu'
+export type UniversityId = 'uoft' | 'nyu' | 'purdue'
 /** Monday is 1. The week on screen stops at Friday, so weekend classes are named beside it. */
 export type Day = 1 | 2 | 3 | 4 | 5 | 6 | 7
 export type Season = 'fall' | 'january' | 'winter' | 'spring' | 'summer'
@@ -32,6 +32,10 @@ export type Course = {
   /** Breadth category or core area. */
   group?: string
   prereq?: Rule
+  /** The official page was read and names no prerequisite. Without this or `prereq` nobody knows, so nothing may be claimed. */
+  noPrereq?: true
+  /** The official limit on who may register, in its own words. It is separate from prerequisites. */
+  restriction?: string
   /** Courses that rule this one out once you have them. One side alone may say so: CSC148H1 can follow CSC108H1, not the reverse. */
   exclusions?: string[]
   permission?: string

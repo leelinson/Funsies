@@ -10,7 +10,7 @@ import { Empty, Icon, Meter, MeterKey, Modal, Tabs, Tag } from './kit'
 import { AddCourse } from './parts'
 import { ProgramPicker } from './ProgramPicker'
 import { SetupHistory } from './SetupHistory'
-import { blank, credits, num, plural, sampleProfile, unchecked, useUni } from './store'
+import { blank, credits, num, plural, sampleProfile, unchecked, useUni, usualCourse } from './store'
 import './Setup.css'
 
 const STEPS = [
@@ -129,8 +129,8 @@ function ProgramChoice() {
 
 function Pace() {
   const { uni, profile, change, ctx } = useUni()
-  const size = uni.id === 'uoft' ? 0.5 : 4
-  const [min, step] = [size * 2, uni.id === 'uoft' ? 0.5 : 2]
+  const size = usualCourse(uni)
+  const [min, step] = [size * 2, { uoft: 0.5, nyu: 2, purdue: 1 }[uni.id]]
   const plan = project(ctx)
   const set = (pace: number) => change((p) => ({ ...p, pace }))
   return <section className="section" aria-labelledby="setup-pace">

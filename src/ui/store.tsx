@@ -275,10 +275,12 @@ export { courseOf } from '../domain/rules'
 export const profOf = (uni: University, id?: string) => uni.instructors.find((i) => i.id === id)
 export const sectionsOf = (uni: University, ids: string[]): Section[] => ids.flatMap((id) => uni.sections.find((s) => s.id === id) ?? [])
 export const num = (uni: University, n: number) => n.toFixed(uni.creditStep === '0.5' || n % 1 ? 1 : 0)
+/** Credits of an ordinary one-term course. */
+export const usualCourse = (uni: University) => ({ uoft: 0.5, nyu: 4, purdue: 3 })[uni.id]
 export const credits = (uni: University, n: number) => `${num(uni, n)} ${n === 1 ? 'credit' : 'credits'}`
 export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`
 /** Related subjects share a colour. The rest get one from their letters. */
-const SUBJECTS = ['ECO ECON RSM MGT FINC ACCT', 'PSY PSYC PSYCH COG', 'CSC CSCI STA JSC', 'SOC ANT ANTH GGR JOUR', 'MAT MATH APM', 'BIO BIOL EEB ENV ENVST HMB CHM CHEM NEURL', 'PHL PHIL HPS PHY PHYS AST', 'HIS HIST POL PPG', 'LAT CLA CLASS FRE GER ITA SPAN'].map((x) => x.split(' '))
+const SUBJECTS = ['ECO ECON RSM MGT MGMT FINC ACCT', 'PSY PSYC PSYCH COG', 'CSC CSCI CS STA STAT JSC', 'SOC ANT ANTH GGR JOUR', 'MAT MATH MA APM', 'BIO BIOL EEB ENV ENVST HMB CHM CHEM NEURL', 'PHL PHIL HPS PHY PHYS AST', 'HIS HIST POL PPG', 'LAT CLA CLASS FRE GER ITA SPAN'].map((x) => x.split(' '))
 const subject = (code: string) => /^[A-Z]+/.exec(code)?.[0] ?? code
 /** A course has its subject's colour everywhere: degree, calendar and results. A second one in the plan gets another tone. */
 export const hue = (p: Profile, code: string) => {

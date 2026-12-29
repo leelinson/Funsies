@@ -4,6 +4,7 @@ import { healthy, start, tab, universities } from './helpers'
 const PLAN = {
   uoft: { req: 'Upper-level economics', course: 'ECO375H1', first: 'Max Tabord-Meehan', second: 'Yuanyuan Wan', school: 'Arts & Science', program: 'Economics specialist', mix: /two majors/, taken: 11, said: 'Upper-level economics' },
   nyu: { req: 'Core B, social science', course: 'PSYCH-UA 32', first: null, second: null, school: 'Stern School of Business', program: 'Finance concentration', mix: /two concentrations/, taken: 11, said: 'Core B, social science is now fully planned' },
+  purdue: { req: 'Linear algebra', course: 'MA 35100', first: 'Jakayla R Robbins', second: 'Takumi Murayama', school: 'College of Science', program: 'Computer science major', mix: /two majors/, taken: 11, said: 'Linear algebra' },
 }
 
 for (const uni of universities)
@@ -32,9 +33,9 @@ for (const uni of universities)
         // Trying sections draws exactly those, and changes nothing until they are added.
         const trying = frame.locator('.wk-class.ghost')
         const said = frame.getByRole('status')
-        const [main, part] = uni.id === 'nyu' ? ['Section 001', 'Section 002'] : ['LEC0201', null]
+        const [main, part] = { uoft: ['LEC0201', null], nyu: ['Section 001', 'Section 002'], purdue: ['021', null] }[uni.id]
         await expect(said).toContainText(`Trying ${at.course} ${main}${part ? ` and ${part}` : ''}.`)
-        await expect(trying.filter({ hasText: main })).toHaveCount(2)
+        await expect(trying.filter({ hasText: main! })).toHaveCount(uni.id === 'purdue' ? 3 : 2)
         if (part) {
           await expect(trying).toHaveCount(3)
           await frame.getByLabel(/^Also needs a/).selectOption({ label: 'Section 003, Tue 11 AM to 12:15 PM' })

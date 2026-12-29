@@ -5,6 +5,7 @@ const PLAN = {
   uoft: { need: 'Upper-level economics', code: 'ECO375H1', other: 'ECO364H1', first: 'Max Tabord-Meehan', second: 'Yuanyuan Wan' },
   /** No professors for most of NYU, so a course is added without comparing them. */
   nyu: { need: 'Intermediate microeconomics', code: 'ECON-UA 10', other: 'ECON-UA 11', first: null, second: null },
+  purdue: { need: 'Linear algebra', code: 'MA 35100', other: 'MA 26500', first: 'Jakayla R Robbins', second: 'Takumi Murayama' },
 }
 
 /** The product promise, start to finish, without leaving the app or reloading it. */

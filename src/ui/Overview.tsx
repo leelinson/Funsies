@@ -9,7 +9,7 @@ import { CourseRow } from './CourseTile'
 import { Count, Empty, Icon, Menu, Meter, MiniWeek, Tabs, Tag } from './kit'
 import { issuesOf, needs, pathOf, type Issue } from './OverviewFacts'
 import { Code } from './parts'
-import { courseOf, credits, plural, sampleProfile, unchecked, useUni } from './store'
+import { courseOf, credits, plural, sampleProfile, unchecked, useUni, usualCourse } from './store'
 import { Wall } from './Wall'
 import './Overview.css'
 
@@ -62,7 +62,7 @@ function Begin() {
 function Track({ projection, issues }: { projection: Projection | null; issues: Issue[] }) {
   const { uni, profile, term, audit, degree, ctx, change, open } = useUni()
   const now = projection && pathOf(ctx, projection).find((s) => s.term?.id === term.id)
-  const [unit, { usual, max }] = [uni.creditStep === '0.5' ? 0.5 : 4, uni.load]
+  const [unit, { usual, max }] = [usualCourse(uni), uni.load]
   const paces = [...new Set([usual - 2 * unit, usual - unit, usual, max, profile.pace])].sort((a, b) => a - b)
   const next: [string, () => void] = (now?.planned ?? 0) < profile.pace && (!projection || projection.remaining > 0)
     ? [`Find ${term.name} courses`, () => open('explore', { f: encode({ ...NO_FILTERS, counts: true, offered: true }) })]
@@ -104,8 +104,8 @@ function Needs({ list }: { list: Line[] }) {
       const n = options.get(l.key)!
       return <li key={l.key}><button type="button" className="item overview-need" onClick={() => open('explore', { f: encode({ ...NO_FILTERS, req: l.key }) })}>
         <span className="overview-what"><span className="strong">{l.req.label}</span><span className="soft small clip">{l.group}</span></span>
-        <span className="overview-amount"><Meter line={l} unit={l.unit === 'credits' ? (uni.creditStep === '0.5' ? 0.5 : 4) : 1} /><span className="small nums">{l.unit === 'credits' ? credits(uni, left(l)) : plural(left(l), 'area')} left</span></span>
-        <span className="overview-go">{n ? <>{plural(n, 'course')}<span className="sr"> you can take in {term.name}</span></> : 'See courses'}</span>
+        <span className="overview-amount"><Meter line={l} unit={l.unit === 'credits' ? usualCourse(uni) : 1} /><span className="small nums">{l.unit === 'credits' ? credits(uni, left(l)) : plural(left(l), 'area')} left</span></span>
+        <span className="overview-go">{n ? <>{plural(n, 'course')}<span className="sr"> to choose from in {term.name}</span></> : 'See courses'}</span>
         <Icon as={ChevronRight} />
       </button></li>
     })}</ul>

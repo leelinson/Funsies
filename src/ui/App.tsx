@@ -103,7 +103,7 @@ function Shell({ flip }: { flip: () => void }) {
       <a className="skip btn" href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus() }}>Skip to content</a>
       <aside className="side">
         <button type="button" className="brand" aria-label="Pathway, overview" onClick={() => open('overview')}><Logo size={22} /><span>Pathway</span></button>
-        <Menu className="side-school" trigger={<><b className="crest">{uni.short}</b> <span className="side-word">{degree?.school ?? uni.name}</span><span className="sr">. Switch university and settings</span><Icon as={ChevronsUpDown} size={14} /></>}>{more}
+        <Menu className="side-school" trigger={<><b className="crest">{uni.short}</b> <span className="side-word">{degree?.school ?? uni.name}{uni.id === 'purdue' && <small className="soft">{uni.city}</small>}</span><span className="sr">. Switch university and settings</span><Icon as={ChevronsUpDown} size={14} /></>}>{more}
           <button type="button" onClick={() => setHelp(true)}><Icon as={Keyboard} />Keyboard shortcuts</button></Menu>
         <nav aria-label="Main">{[...SCREENS, { view: 'setup' as const, label: 'Settings', icon: Settings }].map((x) => <button key={x.view} type="button" title={x.label} aria-current={route.view === x.view ? 'page' : undefined} onClick={() => visit(x.view)}>
           <Icon as={x.icon} size={18} /><span className="side-word">{x.label}</span>{x.view === 'saved' && profile.saved.length > 0 && <span className="count side-word" aria-hidden="true">{profile.saved.length}</span>}</button>)}</nav>

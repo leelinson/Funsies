@@ -75,14 +75,16 @@ export type Eligibility = {
   notes: string[]
 }
 
+export const UNREAD = 'Prerequisites not verified'
 export const ELSEWHERE = 'Another school'
 export function eligibility(uni: University, course: Course, rec: Record_, termId: string): Eligibility {
   const own = rec.attempts.filter((a) => a.code === course.code)
   const notes: string[] = []
-  if (own.some((a) => passed(uni, a))) return { status: 'taken', label: 'Completed', notes }
-  if (own.some((a) => a.status === 'now')) return { status: 'taken', label: 'In progress', notes }
-  if (course.graduate) return { status: 'blocked', label: 'Graduate course', notes: ['This is a graduate course. Pathway plans undergraduate degrees, so it is listed for its times only. Ask the school if you may take it.'] }
+  // A course you have keeps its prerequisites. Leaving them out here once made it read "No prerequisites".
   const check = course.prereq && evaluate(uni, course.prereq, rec, termId)
+  if (own.some((a) => passed(uni, a))) return { status: 'taken', label: 'Completed', check, notes }
+  if (own.some((a) => a.status === 'now')) return { status: 'taken', label: 'In progress', check, notes }
+  if (course.graduate) return { status: 'blocked', label: 'Graduate course', check, notes: ['This is a graduate course. Pathway plans undergraduate degrees, so it is listed for its times only. Ask the school if you may take it.'] }
   const order = (id: string) => uni.terms.findIndex((t) => t.id === id)
   const have = new Map([...rec.plan.map((p): [string, number] => [p.code, order(termId) - order(p.term)]), ...rec.attempts.filter((a) => a.status === 'now' || passed(uni, a)).map((a): [string, number] => [a.code, 1])])
   const clash = [...have].flatMap(([x, ahead]) => {
@@ -98,21 +100,23 @@ export function eligibility(uni: University, course: Course, rec: Record_, termI
     const earned = rec.attempts.reduce((t, a) => t + (passed(uni, a) ? courseOf(uni, a.code)?.credits ?? 0 : 0), 0)
     if (uni.secondYearAt && earned >= uni.secondYearAt) return { status: 'blocked', label: 'First-year students only', check, notes }
   }
-  const truth = check?.truth ?? 'met'
+  const truth = check?.truth ?? (course.noPrereq ? 'met' : 'unknown')
   // Pathway knows nothing about what one school gives credit for at another, unless it has checked the rules of both.
   const taught = uni.degrees.find((d) => d.id === course.school)
   const elsewhere = taught?.listed && taught.id !== rec.degree
   if (elsewhere) notes.push(`Taught by ${taught.school}. Ask your own school if you can take it and if it counts toward your degree.`)
-  if (!course.credits) notes.push('Its credits vary or are not published, so Pathway adds none to your total.')
+  if (!course.credits) notes.push('It adds no credits to your total here, because they vary, are not published or there are none.')
   const outside = course.reserved && !(rec.degree && course.reserved.schools.includes(rec.degree))
   if (outside) notes.push(course.reserved!.text)
   if (course.permission) notes.push(course.permission)
+  if (course.restriction) notes.push(`Who can register: ${course.restriction}`)
   // Without a degree nobody knows if the restriction applies, so only the note shows.
   if (outside && rec.degree && truth !== 'unmet') return { status: 'conditional', label: 'Restricted for your school', check, notes }
   if (course.permission && truth !== 'unmet') return { status: 'conditional', label: 'Needs permission', check, notes }
   if (elsewhere && truth !== 'unmet') return { status: 'conditional', label: ELSEWHERE, check, notes }
   if (truth === 'unmet') return { status: 'blocked', label: 'Prerequisite missing', check, notes }
-  if (truth === 'unknown') return { status: 'unknown', label: 'Check prerequisites', check, notes }
-  if (truth === 'conditional') return { status: 'conditional', label: 'Eligible if you pass', check, notes }
-  return { status: 'eligible', label: 'Eligible', check, notes }
+  if (truth === 'unknown') return { status: 'unknown', label: check ? 'Check prerequisites' : UNREAD, check, notes }
+  if (course.restriction) return { status: 'conditional', label: 'Check who can register', check, notes }
+  if (truth === 'conditional') return { status: 'conditional', label: 'Met if you pass', check, notes }
+  return { status: 'eligible', label: check ? 'Prerequisites met' : 'No prerequisites listed', check, notes }
 }

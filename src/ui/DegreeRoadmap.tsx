@@ -114,7 +114,7 @@ function Need({ label, group, req, amount }: { label: string; group: string; req
 
 function Finish({ projection }: { projection: ReturnType<typeof project> }) {
   const { uni, profile, change, open } = useUni()
-  const step = uni.id === 'nyu' ? 2 : 0.5
+  const step = uni.id === 'uoft' ? 0.5 : uni.id === 'nyu' ? 2 : 1
   const pace = (n: number) => change((p) => ({ ...p, pace: n }))
   if (!projection) return <div className="degree-finish"><p className="grow soft">No degree yet.</p><button type="button" className="btn" onClick={() => open('setup')}>Choose your degree</button></div>
   return <section className="degree-finish" aria-label="Graduation estimate">

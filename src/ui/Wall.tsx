@@ -9,7 +9,7 @@ import { inTerm, years } from './DegreeFacts'
 import { Icon } from './kit'
 import { pathOf } from './OverviewFacts'
 import type { Context } from '../domain/context'
-import { courseOf, credits, hue, num, useUni } from './store'
+import { courseOf, credits, hue, num, useUni, usualCourse } from './store'
 import './Wall.css'
 
 const NEAR = 4
@@ -27,7 +27,7 @@ export function Wall({ projection }: { projection: Projection }) {
 export function WallPicture({ ctx, projection, short, onCourse, onGap }: { ctx: Context; projection: Projection; /** Starts with the terms around now. */ short?: boolean; onCourse?: (code: string) => void; onGap?: (now: boolean) => void }) {
   const { uni, profile, term, audit } = ctx
   const [all, setAll] = useState(!short)
-  const unit = uni.creditStep === '0.5' ? 0.5 : 4
+  const unit = usualCourse(uni)
   const steps = pathOf(ctx, projection)
   const { items } = countable(uni, profile.attempts, profile.plan)
   const brick = (a: Attempt, part = 1): Brick[] => {
