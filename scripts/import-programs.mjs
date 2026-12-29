@@ -343,10 +343,12 @@ function nyuTable(table, context) {
   const total = round(items.reduce((s, x) => s + (x.need || 0), 0))
   const read = round(items.filter((x) => x.codes.length).reduce((s, x) => s + x.need, 0))
   const adds = !sum || Math.abs(listed - sum) <= 0.5
+  // A row can ask for more than its own column says, or for one of several tracks, which only the text around the table explains.
+  const unclear = items.some((x) => x.codes.length && (+(/^\D*(\d+) credits/.exec(x.text)?.[1] ?? 0) > x.need || /\btracks\b/.test(x.text)))
   const out = joined(items)
   if (!adds) out.push({ section: '', codes: [], need: 0, label: 'Check the total', text: `The official table lists ${sum} credits, which its rows don't add up to. Compare it with the official page.` })
   for (const x of out) if (x.manual) x.text = `${x.text.replace(/\.$/, '')} (${x.manual} credits).`
-  return { total, read, adds, partial: read !== total || !adds || !read || items.some((x) => x.list), requirements: named(out) }
+  return { total, read, adds, partial: read !== total || unclear || !adds || !read || items.some((x) => x.list), requirements: named(out) }
 }
 
 /** A program page. Some hold several tables, one for each track. `subjects` is a list of [department name, subject code]. */

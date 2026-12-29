@@ -46,3 +46,8 @@ test('NYU: rows that repeat an open elective are one requirement, and wording th
   expect(p.partial).toBe(true)
   expect(p.requirements.at(-1)!.text).toBe('One designated elective (4 credits).')
 })
+
+test('NYU: a row that asks for more than its own column says is not a full check', () => {
+  const p = nyu(note('Complete 12 credits in any combination:', '8') + row('even', '<div class="blockindent">CSCI-UA 101') + row('even', '<div class="blockindent">CSCI-UA 102') + row('odd listsum', 'Total Credits', '8'))
+  expect(p.partial).toBe(true)
+})

@@ -183,7 +183,8 @@ async function uoftPrograms(courses, subjects) {
       const kind = KINDS[code.slice(2, 5)]
       const bare = title.replace(/\s*\((?:Arts|Science) Program\)|\s*\(BCom\)/g, '').replace(/^(Specialist|Major|Minor) in (.+)$/, '$2 $1').replace(/ (Specialist|Major|Minor)\b/, (m) => m.toLowerCase())
       const name = new RegExp(kind, 'i').test(bare) ? bare : `${bare} ${kind}`
-      out.push({ id: code.toLowerCase(), code, name, science: /Science Program/.test(title), kind, schools: /BCom/.test(title) ? 'commerce' : kind === 'specialist' ? 'arts' : 'both', url: `${CALENDAR}/program/${code.toLowerCase()}`, date, ...((r) => ({ requirements: r.requirements, ...(r.partial && { partial: true }) }))(uoftProgram(rules, known, subjects, title)) })
+      // Some focuses carry the code of the major or specialist they belong to.
+      out.push({ id: code.toLowerCase(), code, name, science: /Science Program/.test(title), kind: / Focus in /.test(title) ? 'focus' : kind, schools: /BCom/.test(title) ? 'commerce' : kind === 'specialist' ? 'arts' : 'both', url: `${CALENDAR}/program/${code.toLowerCase()}`, date, ...((r) => ({ requirements: r.requirements, ...(r.partial && { partial: true }) }))(uoftProgram(rules, known, subjects, title)) })
     }
   }
   const names = Map.groupBy(out, (p) => p.name)
