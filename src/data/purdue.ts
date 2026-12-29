@@ -92,8 +92,7 @@ export const purdue: University = {
   creditStep: '1', load: { usual: 15, max: 18, summerMax: 9 }, secondYearAt: 30,
   letters: ['F', 'D-', 'D', 'D+', 'C-', 'C', 'C+', 'B-', 'B', 'B+', 'A-', 'A', 'A+'], pass: 'D-',
   gradeHint: 'Use a letter grade, such as B+.', groupLabel: 'University Core',
-  source: 'Purdue\'s Schedule of Classes and the 2025-26 College of Science degree guides', dataAsOf: raw.date, seasonsFrom: 'this year',
-  sectionsFrom: [{ code: '', name: 'Purdue Schedule of Classes', url: SEARCH, date: raw.sectionsDate!, note: 'West Lafayette campus only. Search by subject and course number.' }],
+  source: 'Purdue\'s Schedule of Classes for West Lafayette and the 2025-26 College of Science degree guides', dataAsOf: raw.date, seasonsFrom: 'this year',
   // Dates come from the academic calendar up to Summer 2028. Later terms are placeholders for planning.
   terms: [
     { id: 's27', name: 'Spring 2027', season: 'spring', start: '2027-01-11', end: '2027-05-01', published: true },
