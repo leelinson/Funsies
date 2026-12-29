@@ -5,11 +5,12 @@ import { helps, left, type Line } from '../domain/audit'
 import { NO_FILTERS, discover, encode, facts, suggest } from '../domain/discover'
 import { offering, project, type Projection } from '../domain/roadmap'
 import { check, clashes, clock, measure, running, when } from '../domain/timetable'
-import type { Course } from '../domain/types'
-import { Empty, FitTag, Fold, Icon, Menu, Meter, MiniWeek, Note, StatusTag, Tag } from './kit'
+import { CourseTile } from './CourseTile'
+import { Empty, Fold, Icon, Menu, Meter, MiniWeek, Note, StatusTag, Tag, usePhone } from './kit'
 import { issuesOf, needs, pathOf, type Issue } from './OverviewFacts'
-import { AddCourse, Code, SaveCourse, NoSections } from './parts'
+import { Code, NoSections } from './parts'
 import { courseOf, credits, num, plural, sampleProfile, useUni, type Route } from './store'
+import { Wall } from './Wall'
 import './Overview.css'
 
 const SHOWN = 5
@@ -29,15 +30,17 @@ export function Overview() {
   const { ctx, audit } = useUni()
   const projection = useMemo(() => project(ctx), [ctx])
   const issues = useMemo(() => issuesOf(ctx), [ctx])
+  const phone = usePhone()
   return <div className="page">
     {audit ? <Track projection={projection} issues={issues} /> : <Begin />}
     <div className="columns">
       <div className="stack overview-main">
-        {audit && <Needs />}
+        {phone && <Issues list={issues} />}
         <NextCourses />
+        {audit && <Needs />}
       </div>
       <div className="stack overview-side">
-        <Issues list={issues} />
+        {!phone && <Issues list={issues} />}
         <Week />
       </div>
     </div>
@@ -60,8 +63,7 @@ function Begin() {
 
 function Track({ projection, issues }: { projection: Projection | null; issues: Issue[] }) {
   const { uni, profile, term, audit, degree, ctx, change, open } = useUni()
-  const steps = projection ? pathOf(ctx, projection) : []
-  const now = steps.find((s) => s.term?.id === term.id)
+  const now = projection && pathOf(ctx, projection).find((s) => s.term?.id === term.id)
   const [unit, { usual, max }] = [uni.creditStep === '0.5' ? 0.5 : 4, uni.load]
   const paces = [...new Set([usual - 2 * unit, usual - unit, usual, max, profile.pace])].sort((a, b) => a - b)
   const urgent = issues.filter((i) => i.tone === 'bad').length
@@ -88,26 +90,11 @@ function Track({ projection, issues }: { projection: Projection | null; issues: 
       </div>
       <div className="row wrap">
         {urgent > 0 && <button type="button" className="btn plain overview-urgent" onClick={() => document.getElementById('overview-issues')?.focus()}><Tag tone="bad">{plural(urgent, 'problem')} to fix</Tag></button>}
-        <button type="button" className="btn primary" onClick={next[1]}>{next[0]}</button>
+        <button type="button" className="btn primary big" onClick={next[1]}>{next[0]}</button>
       </div>
     </header>
     {projection && <>
-      <ol className="overview-path" aria-label={`Path to ${credits(uni, audit!.total)}`}>
-        {([['d', 'Earned', audit!.earned], ['n', 'In progress', audit!.now]] as const).map(([c, label, v]) => v > 0 && (
-          <li key={c} style={{ flexGrow: v }}><i className={c} aria-hidden="true" /><span className="strong">{label}</span><span>{credits(uni, v)}</span></li>
-        ))}
-        {steps.map((s) => (
-          <li key={s.term?.id ?? 'later'} className={s.term?.id === term.id ? 'now' : undefined} style={{ flexGrow: s.planned + s.open }}>
-            <i className="t" aria-hidden="true"><b style={{ width: `${(s.planned / (s.planned + s.open)) * 100}%` }} /></i>
-            <span className="strong">{s.term?.name ?? 'Later'}</span>
-            <span>{[s.planned && `${num(uni, s.planned)} planned`, s.open && `${num(uni, s.open)} to plan`].filter(Boolean).join(', ')}</span>
-          </li>
-        ))}
-      </ol>
-      <p className="key overview-key">
-        <span>Earned <b>{num(uni, audit!.earned)}</b></span><span>In progress <b>{num(uni, audit!.now)}</b></span>
-        <span>Planned <b>{num(uni, audit!.planned)}</b></span><span>Of <b>{credits(uni, audit!.total)}</b></span>
-      </p>
+      <Wall projection={projection} />
       <div className="overview-foot">
         <Fold summary="What this estimate assumes"><ul className="overview-caveats">{projection.caveats.map((c) => <li key={c}>{c}</li>)}</ul></Fold>
         <button type="button" className="btn plain" onClick={() => open('degree', { tab: 'roadmap' })}>Plan every term</button>
@@ -136,7 +123,7 @@ function Needs() {
       const gaps = l.groups?.filter((g) => g.all < g.each).map((g) => g.name)
       return <li key={l.key}><button type="button" className="item overview-need" onClick={() => open('explore', { f: encode({ ...NO_FILTERS, req: l.key }) })}>
         <span className="overview-what"><span className="strong">{l.req.label}</span><span className="soft small">{gaps?.length ? `Open areas: ${gaps.join('; ')}` : l.group}</span></span>
-        <span className="overview-amount"><Meter line={l} /><span className="small nums">{l.unit === 'credits' ? credits(uni, left(l)) : plural(left(l), 'area')} left<span className="soft"> of {show(l, l.need)}</span></span></span>
+        <span className="overview-amount"><Meter line={l} unit={l.unit === 'credits' ? (uni.creditStep === '0.5' ? 0.5 : 4) : 1} /><span className="small nums">{l.unit === 'credits' ? credits(uni, left(l)) : plural(left(l), 'area')} left<span className="soft"> of {show(l, l.need)}</span></span></span>
         <span className="overview-go"><span>{n ? plural(n, 'course') : 'See courses'}</span><small className="soft">{n ? `you can take in ${term.name}` : 'none you can take yet'}</small></span>
         <Icon as={ChevronRight} />
       </button></li>
@@ -157,31 +144,14 @@ function NextCourses() {
   // The list holds still while courses are added from it, so nothing jumps under the pointer and a choice can be changed in place.
   const latest = useRef(ctx)
   latest.current = ctx
-  const codes = useMemo(() => suggest(latest.current, 4).map((x) => x.course.code), [uni.id, term.id, profile.degree, profile.programs, profile.attempts])
+  const codes = useMemo(() => suggest(latest.current, 6).map((x) => x.course.code), [uni.id, term.id, profile.degree, profile.programs, profile.attempts])
   const total = useMemo(() => discover(ctx, { ...NO_FILTERS, counts: !!audit, offered: true, eligible: true }).results.length, [ctx, audit])
   return <section className="section" aria-labelledby="overview-next">
     <header><h2 id="overview-next">Good courses for {term.name}</h2>
       {total > codes.length && <button type="button" className="btn plain" onClick={() => open('explore', { f: encode({ ...NO_FILTERS, counts: !!audit, offered: true, eligible: true }) })}>See all {total}</button>}</header>
-    {codes.length ? <ul className="list">{codes.map((c) => <Suggestion key={c} course={courseOf(uni, c)!} />)}</ul>
+    {codes.length ? <ul className="tiles">{codes.map((c) => <CourseTile key={c} className="overview-course" found={facts(ctx, courseOf(uni, c)!)} />)}</ul>
       : <Empty title={`Nothing to suggest for ${term.name}`}><p>No course you can take this term moves an open requirement forward. Try another term or browse everything.</p><button type="button" className="btn" onClick={() => open('explore')}>Browse courses</button></Empty>}
   </section>
-}
-
-export function Suggestion({ course }: { course: Course }) {
-  const { uni, ctx, go } = useUni()
-  const { fit, reasons, fitTimes, planned } = facts(ctx, course)
-  const untimed = uni.noSections && fitTimes.state === 'none'
-  return <li className="item overview-course">
-    <div className="grow stack tight">
-      <button type="button" className="overview-name" onClick={() => go({ course: course.code, prof: undefined })}><Code code={course.code} /><span className="strong">{course.title}</span></button>
-      <ul className="overview-why">{reasons.map((r) => <li key={r}>{r}</li>)}</ul>
-      {/* Only what changes the decision: a clean fit is already among the reasons. */}
-      {(fit.status !== 'eligible' || (!untimed && !planned && fitTimes.state !== 'fits')) && <div className="row wrap">
-        {fit.status !== 'eligible' && <FitTag fit={fit} />}{!untimed && !planned && fitTimes.state !== 'fits' && <Tag tone={fitTimes.state === 'clash' ? 'bad' : 'warn'}>{fitTimes.text}</Tag>}
-      </div>}
-    </div>
-    <div className="row"><SaveCourse code={course.code} /><AddCourse course={course} /></div>
-  </li>
 }
 
 function Week() {
@@ -192,7 +162,7 @@ function Week() {
   const m = measure(own)
   return <section className="section" aria-labelledby="overview-week">
     <header><h2 id="overview-week">Your {term.name} week</h2>{!!codes.length && <button type="button" className="btn plain" onClick={() => open('timetable')}>Timetable</button>}</header>
-    {uni.noSections && !own.length ? <NoSections uni={uni} /> : <MiniWeek profile={profile} sections={own} blocks={profile.blocks} bad={bad} tall={132} />}
+    {uni.noSections && !own.length ? <NoSections uni={uni} /> : <MiniWeek profile={profile} sections={own} blocks={profile.blocks} bad={bad} tall={210} />}
     {codes.length ? <>
       {(!uni.noSections || own.length > 0) && <p className="soft small">{m.days ? `Class on ${plural(m.days, 'day')}, starting at ${clock(m.earliest!)} at the earliest and done by ${clock(m.latest!)}.` : 'No class times chosen yet.'}</p>}
       <ul>{codes.map((code) => {
@@ -221,7 +191,7 @@ function Issues({ list }: { list: Issue[] }) {
     <header><h2 id="overview-issues" ref={heading} tabIndex={-1}>{list.length ? 'Worth sorting out' : 'Nothing to fix'}</h2></header>
     {list.length ? <ul className="list">{list.map((i) => <li key={i.id} className="overview-issue">
       <Tag tone={i.tone}><span>{i.text}</span></Tag>
-      <button type="button" className="btn" onClick={() => act(i)}>{i.fix.label}</button>
+      <div className="row wrap"><button type="button" className="btn" onClick={() => act(i)}>{i.fix.label}</button>{i.why && <button type="button" className="btn plain" onClick={() => go({ course: i.why, prof: undefined })}>See why</button>}</div>
     </li>)}</ul>
       : <p className="soft">Prerequisites, overlaps, credit load and class times in your plan all check out against the rules Pathway has.</p>}
   </section>

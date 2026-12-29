@@ -13,8 +13,7 @@ export const Icon = ({ as: As, size = 16 }: { as: LucideIcon; size?: number }) =
 )
 export const Logo = ({ size = 20 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden="true">
-    <rect width="20" height="20" rx="5" fill="var(--accent)" />
-    <path d="M5 5.5h3.4v5.2H5zM11.6 5.5H15v3h-3.4zM8.4 11.6h3.2v3H8.4z" fill="var(--on-accent)" />
+    <rect y="13" width="6" height="7" rx="1.5" fill="#ffa8c5" /><rect x="7" y="7" width="6" height="13" rx="1.5" fill="#f3cd5a" /><rect x="14" width="6" height="20" rx="1.5" fill="var(--accent)" />
   </svg>
 )
 
@@ -47,8 +46,14 @@ export const CheckList = ({ check }: { check: Check }) => (
 )
 
 /** Earned, in progress and planned stay apart. Pair with words; the bar is decorative. */
-export const Meter = ({ line }: { line: Pick<Line, 'need' | 'done' | 'now' | 'planned'> }) => {
+export const Meter = ({ line, unit }: { line: Pick<Line, 'need' | 'done' | 'now' | 'planned'>; /** One course's worth, to draw a short amount as blocks. */ unit?: number }) => {
   const total = Math.max(line.need, line.done + line.now + line.planned) || 1
+  const count = unit ? Math.ceil(line.need / unit) : 99
+  if (count <= 8) return <div className="units" aria-hidden="true">{Array.from({ length: count }, (_, i) => {
+    const part = (n: number) => Math.max(0, Math.min(1, n / unit! - i))
+    const had = part(line.done + line.now)
+    return <i key={i} className={had ? undefined : 'p'} style={{ '--to': `${(had || part(line.done + line.now + line.planned)) * 100}%` } as React.CSSProperties} />
+  })}</div>
   return <div className="meter" aria-hidden="true">
     {([['d', line.done], ['n', line.now], ['p', line.planned]] as const).map(([c, v]) => v > 0 && <i key={c} className={c} style={{ width: `${(v / total) * 100}%` }} />)}
   </div>

@@ -1,7 +1,7 @@
 .page.timetable { gap: 16px; }
 .timetable .block, .timetable-change .block { display: block; }
 .timetable-work { display: grid; grid-template-columns: minmax(0, 1fr) 288px; gap: 32px; align-items: start; }
-.timetable-cal .wk { --row: max(48px, calc((100vh - 330px) / var(--rows))); }
+.timetable-cal .wk { --row: max(58px, calc((100vh - 330px) / var(--rows))); }
 .timetable-cal .wk h3 { position: sticky; top: var(--bar); z-index: 5; background: var(--page); }
 .timetable-bar { min-height: 32px; } .timetable-bar .seg { flex: none; }
 .timetable-trouble { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; justify-content: space-between; } .timetable-trouble p { flex: 1 1 220px; }
@@ -31,7 +31,7 @@
 .timetable-gap { display: flex; gap: 8px; align-items: center; padding: 6px 0 6px 74px; } .timetable-gap.late { color: var(--warn); }
 
 .timetable-compare { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 40px; align-items: start; padding-top: 4px; }
-.timetable-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.timetable-table { width: 100%; border-collapse: collapse; }
 .timetable-table th, .timetable-table td { text-align: start; padding: 12px 14px 12px 0; border-bottom: 1px solid var(--hair); vertical-align: top; }
 .timetable-table thead th { padding-block: 6px; font-size: 12.5px; font-weight: 520; color: var(--soft); border-color: var(--line); white-space: nowrap; }
 .timetable-table tbody th { font-weight: 400; } .timetable-table td { white-space: nowrap; }
@@ -71,5 +71,5 @@
   .page.timetable .page-head > .row { width: 100%; } .page.timetable .page-head > .row > .btn { flex: 1 1 auto; }
 }
 /* The open class stays recognisable when it also has a conflict. */
-.timetable-cal .wk-class.bad.active { box-shadow: inset 3px 0 0 var(--bad), 0 0 0 3.5px var(--bad); }
+.timetable-cal .wk-class.bad.active { box-shadow: 0 0 0 2px var(--page), 0 0 0 5px var(--bad); }
 .timetable-wrap { white-space: normal; text-align: start; }

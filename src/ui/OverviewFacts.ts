@@ -35,6 +35,8 @@ export type Issue = {
   id: string
   tone: PlanIssue['tone']
   text: string
+  /** Set when the whole reason is long, and names the course that explains it. */
+  why?: string
   /** Changes the plan in one step, or opens the place to decide. */
   fix: { label: string; edit: (p: Profile) => Profile; say: string } | { label: string; to: Route; /** Term to plan first. */ term?: string }
 }
@@ -97,7 +99,7 @@ function sectionIssues(ctx: Context): Issue[] {
 export function issuesOf(ctx: Context): Issue[] {
   const { audit } = ctx
   const plan = planIssues(ctx).map(({ id, tone, text, code, fix }): Issue => ({
-    id, tone, text,
+    id, tone, ...(text.length > 150 ? { text: `${text.split('. ')[0]}.`, why: code } : { text }),
     fix: fix?.moveTo ? { label: fix.label, edit: moveCourse(code, fix.moveTo), say: `${code} moved to ${ctx.uni.terms.find((t) => t.id === fix.moveTo)!.name}` }
       : fix?.remove ? { label: fix.label, edit: dropCourse(code), say: `${code} removed from your plan` }
       : { label: `Review ${code}`, to: { view: 'overview', course: code } },

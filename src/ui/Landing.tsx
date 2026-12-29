@@ -1,8 +1,9 @@
 'use client'
 import { Moon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { universities } from '../data'
 import { encode } from '../domain/discover'
+import { project } from '../domain/roadmap'
 import type { Profile, University } from '../domain/types'
 import { listed } from '../domain/audit'
 import { Icon, IconButton, Logo, Modal, Segmented } from './kit'
@@ -10,6 +11,7 @@ import { useDemo } from './LandingDemo'
 import { LandingPreview } from './LandingPreview'
 import { LandingProfs, LandingSearch, LandingWeeks } from './LandingTools'
 import { sampleProfile, useStore, type Route, type View } from './store'
+import { WallPicture } from './Wall'
 import './Landing.css'
 
 const used = (p: Profile) => !!(p.degree || p.programs.length || p.attempts.length || p.plan.length || p.saved.length)
@@ -19,9 +21,11 @@ export function Landing({ flipTheme }: { flipTheme: () => void }) {
   const [id, setId] = useState(mine?.id ?? 'uoft')
   const uni = universities.find((u) => u.id === id)!
   const demo = useDemo(uni)
+  const projection = useMemo(() => project(demo.base), [demo.base])
   /** Waiting for a yes, because opening a sample would replace the visitor's own plan. */
   const [ask, setAsk] = useState<{ plan: Profile; view: View; to?: Partial<Route> } | null>(null)
   const returning = mine?.id === id && used(profile)
+  useEffect(() => { document.documentElement.dataset.uni = id }, [id])
   useEffect(() => { document.title = 'Pathway: your degree, without the guesswork' }, [])
 
   const start = () => { enter(id); open('setup', { tab: 'degree' }) }
@@ -60,6 +64,10 @@ export function Landing({ flipTheme }: { flipTheme: () => void }) {
               <p className="small soft">No account and no password. What you enter stays in this browser. <button type="button" className="link" onClick={browse}>Just browse {uni.short} courses</button></p>
             </div>
           </div>
+          {projection && <div className="landing-wall"><WallPicture key={id} ctx={demo.base} projection={projection} /><p className="small soft">One degree, from an invented {uni.short} student. Every block is a course, and every gap is a decision Pathway helps with.</p></div>}
+        </div>
+        <div className="landing-try">
+          <h2>Fill a gap, start to finish</h2>
           <p className="landing-hint">Try it here. {uni.noSections ? 'Pick a requirement, add a course for it, and watch the degree change.' : 'Pick a requirement, choose who teaches it, and watch the week and the degree change.'}</p>
           <LandingPreview key={id} demo={demo} onOpen={(p) => sample(p)} />
         </div>

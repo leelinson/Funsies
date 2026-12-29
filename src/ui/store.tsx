@@ -253,10 +253,15 @@ export const sectionsOf = (uni: University, ids: string[]): Section[] => ids.fla
 export const num = (uni: University, n: number) => n.toFixed(uni.creditStep === '0.5' || n % 1 ? 1 : 0)
 export const credits = (uni: University, n: number) => `${num(uni, n)} ${n === 1 ? 'credit' : 'credits'}`
 export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`
-/** A course keeps one colour everywhere: sidebar, roadmap, calendar and panels. */
+/** Related subjects share a colour. The rest get one from their letters. */
+const SUBJECTS = ['ECO ECON RSM MGT FINC ACCT', 'PSY PSYC COG', 'CSC CSCI STA JSC', 'SOC ANT ANTH GGR JOUR', 'MAT MATH APM', 'BIO BIOL EEB ENV HMB CHM CHEM', 'PHL PHIL HPS PHY PHYS AST', 'HIS HIST POL PPG', 'LAT CLA CLASS FRE GER ITA SPAN'].map((x) => x.split(' '))
+const subject = (code: string) => /^[A-Z]+/.exec(code)?.[0] ?? code
+/** A course has its subject's colour everywhere: degree, calendar and results. A second one in the plan gets another tone. */
 export const hue = (p: Profile, code: string) => {
-  const at = p.plan.findIndex((x) => x.code === code)
-  return `h${(at < 0 ? p.plan.length : at) % 8}`
+  const own = subject(code)
+  const at = SUBJECTS.findIndex((s) => s.includes(own))
+  const tone = p.plan.filter((x) => subject(x.code) === own).findIndex((x) => x.code === code) % 3
+  return `h${at < 0 ? [...own].reduce((t, c) => t + c.charCodeAt(0), 0) % 9 : at}${tone > 0 ? ` t${tone}` : ''}`
 }
 export const sampleProfile = (uni: University): Profile => ({
   ...blank(uni), degree: uni.sample.degree, programs: uni.sample.programs, attempts: uni.sample.attempts, saved: uni.sample.saved, complete: true,

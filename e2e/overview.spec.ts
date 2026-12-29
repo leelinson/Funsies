@@ -31,6 +31,11 @@ for (const uni of universities)
         await expect(page.locator('.toast')).toContainText(`${code} added`)
         await expect(first.getByRole('button', { name: `${code} is planned for ${term}. Change` })).toBeVisible()
         await expect(page.getByRole('region', { name: `Your ${term} week` })).toContainText(code)
+        // The course is now a block in the degree, and opens from there.
+        const wall = page.getByRole('figure', { name: 'Your degree, term by term' })
+        await wall.getByRole('button', { name: new RegExp(`^${code} .*, planned$`) }).click()
+        await expect(page).toHaveURL(/course=/)
+        await page.goBack()
         await page.locator('.toast').getByRole('button', { name: 'Undo' }).click()
         await expect(page.getByRole('region', { name: `Your ${term} week` })).toContainText('Nothing planned yet')
         // Every outstanding requirement opens its courses.

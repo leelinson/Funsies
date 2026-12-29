@@ -9,7 +9,7 @@ import type { Rule } from '../domain/types'
 import { FitTag, Fold, Icon, IconButton, Menu, MiniWeek, Modal, Tag } from './kit'
 import { AddCourse, RatingsLink, SaveCourse } from './parts'
 import { counted, hours, levelText, similar, timesOf, strengths } from './exploreFacts'
-import { courseOf, credits, profOf, useUni } from './store'
+import { courseOf, credits, hue, profOf, useUni } from './store'
 import './CompareCourses.css'
 
 const MOST = 4
@@ -20,7 +20,7 @@ const part = (r: Rule) => ('course' in r || 'manual' in r ? say(r) : `(${say(r)}
 type Line = { label: string; note?: ReactNode; same: (x: Found) => string; cell: (x: Found) => ReactNode }
 
 export function CompareCourses({ codes }: { codes: string[] }) {
-  const { uni, term, ctx, go } = useUni()
+  const { uni, profile, term, ctx, go } = useUni()
   const list = [...new Set(codes)].slice(0, MOST).flatMap((c) => { const course = courseOf(uni, c); return course ? [facts(ctx, course)] : [] })
   const show = (next: string[]) => go({ compare: `courses:${next}` }, true)
   const close = () => go({ compare: undefined }, true)
@@ -51,7 +51,7 @@ export function CompareCourses({ codes }: { codes: string[] }) {
     <table className="versus" role="table" aria-label={head ? 'Where these courses differ' : 'What these courses share'} style={{ '--n': list.length } as React.CSSProperties}>
       <thead role="rowgroup" className={head ? undefined : 'sr'}>
         <tr role="row" className="versus-codes"><td role="cell" />{list.map((x) => <th key={x.course.code} role="columnheader" scope="col">
-          <div className="row"><span className="code">{x.course.code}</span>{head && <IconButton icon={X} size={14} label={`Remove ${x.course.code} from the comparison`} disabled={list.length < 2} onClick={() => show(now.filter((c) => c !== x.course.code))} />}</div></th>)}</tr>
+          <div className="row"><span className={`chip-code ${hue(profile, x.course.code)}`}>{x.course.code}</span>{head && <IconButton icon={X} size={14} label={`Remove ${x.course.code} from the comparison`} disabled={list.length < 2} onClick={() => show(now.filter((c) => c !== x.course.code))} />}</div></th>)}</tr>
         {head && <tr role="row"><td role="cell" />{list.map((x) => <td key={x.course.code} role="cell">
           <button type="button" className="versus-name" onClick={() => go({ compare: undefined, course: x.course.code, prof: undefined })}>{x.course.title}</button>
           <div className="versus-do"><AddCourse course={x.course} /><SaveCourse code={x.course.code} /></div>

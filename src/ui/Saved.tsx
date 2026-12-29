@@ -2,20 +2,16 @@
 import { GitCompareArrows } from 'lucide-react'
 import { useState } from 'react'
 import { facts, suggest } from '../domain/discover'
-import type { Course } from '../domain/types'
-import { Empty, FitTag, Icon, Tag, type Tone } from './kit'
-import { Suggestion, useKeepFocus } from './Overview'
-import { AddCourse, Code, SaveCourse } from './parts'
-import { courseOf, credits, plural, useUni } from './store'
+import { Empty, Icon } from './kit'
+import { CourseTile } from './CourseTile'
+import { useKeepFocus } from './Overview'
+import { courseOf, plural, useUni } from './store'
 import './Saved.css'
 
 const MOST = 4
-const TIMES: Record<ReturnType<typeof facts>['fitTimes']['state'], [Tone, string]> = {
-  fits: ['good', 'Times fit'], unknown: ['warn', 'Time not set'], clash: ['bad', 'Conflict'], none: ['none', 'Not running'],
-}
 
 export function Saved() {
-  const { uni, profile, term, go, open } = useUni()
+  const { uni, profile, term, ctx, go, open } = useUni()
   const [picked, setPicked] = useState<string[]>([])
   const heading = useKeepFocus(profile.saved.length)
   const chosen = picked.filter((c) => profile.saved.includes(c))
@@ -35,7 +31,8 @@ export function Saved() {
           <button type="button" className="btn primary" disabled={chosen.length < 2} onClick={() => go({ compare: `courses:${chosen}` })}><Icon as={GitCompareArrows} />Compare{chosen.length > 1 ? ` ${chosen.length} courses` : ''}</button>
         </div>
       </div>}
-      <ul className="list">{list.map((c) => <Row key={c.code} course={c} on={chosen.includes(c.code)} full={chosen.length >= MOST} flip={list.length > 1 ? () => flip(c.code) : undefined} />)}</ul>
+      <ul className="tiles">{list.map((c) => <CourseTile key={c.code} found={facts(ctx, c)} className={chosen.includes(c.code) ? 'saved-on' : ''}
+        actions={list.length > 1 && <label className="check saved-pick"><input type="checkbox" aria-label={`Select ${c.code} to compare`} checked={chosen.includes(c.code)} disabled={chosen.length >= MOST && !chosen.includes(c.code)} onChange={() => flip(c.code)} />Compare</label>} />)}</ul>
     </section> : <>
       <Empty title="No saved courses yet"><p>Use the bookmark on any course to keep it here. You can then compare up to {MOST} side by side and add the one you want.</p>
         <button type="button" className="btn primary" onClick={() => open('explore')}>Explore courses</button></Empty>
@@ -48,30 +45,6 @@ function Ideas() {
   const { term, ctx } = useUni()
   const ideas = suggest(ctx, 3)
   return !!ideas.length && <section className="section saved-ideas" aria-labelledby="saved-ideas">
-    <h2 id="saved-ideas">Worth a look for {term.name}</h2><ul className="list">{ideas.map((x) => <Suggestion key={x.course.code} course={x.course} />)}</ul>
+    <h2 id="saved-ideas">Worth a look for {term.name}</h2><ul className="tiles">{ideas.map((x) => <CourseTile key={x.course.code} found={x} />)}</ul>
   </section>
-}
-
-function Row({ course, on, full, flip }: { course: Course; on: boolean; full: boolean; flip?: () => void }) {
-  const { uni, profile, audit, ctx, go, term } = useUni()
-  const { fit, helping, fitTimes, planned } = facts(ctx, course)
-  const had = profile.attempts.some((a) => a.code === course.code)
-  const counted = audit?.lines.filter((l) => l.items.some((i) => i.course.code === course.code)).map((l) => l.req.label) ?? []
-  const [tone, word] = TIMES[fitTimes.state]
-  const hours = course.syllabus?.hours
-  return <li className={`saved-row${on ? ' on' : ''}`}>
-    {flip && <label className="saved-pick"><input type="checkbox" checked={on} disabled={full && !on} onChange={flip} /><span className="sr">Select {course.code} to compare</span></label>}
-    <div className="saved-course">
-      <button type="button" className="overview-name" onClick={() => go({ course: course.code, prof: undefined })}><Code code={course.code} /><span className="strong">{course.title}</span></button>
-      <p className="soft small">{credits(uni, course.credits)}, {course.dept}</p>
-      <p className="saved-about">{course.about}</p>
-    </div>
-    <dl className="saved-facts">
-      <div><dt>Counts toward</dt><dd>{!audit ? <span className="soft">Add your degree to see</span> : helping.length ? helping.map((l) => <span key={l.key}>{l.req.label}</span>)
-        : counted.length ? [...new Set(counted)].slice(0, 2).map((l) => <span key={l}>{l}</span>) : <span className="soft">{course.graduate ? 'Nothing in an undergraduate degree' : 'Total credits only'}</span>}</dd></div>
-      <div><dt>Fit</dt><dd><FitTag fit={fit} />{!had && !planned && <>{(fitTimes.state !== 'none' || term.published) && <Tag tone={tone}>{word}</Tag>}{fitTimes.state !== 'fits' && fitTimes.state !== 'unknown' && <span className="soft small">{fitTimes.text}</span>}</>}</dd></div>
-      <div><dt>Workload</dt><dd><span className="soft small">{hours ? `${hours[0] === hours[1] ? hours[0] : `${hours[0]} to ${hours[1]}`} hours a week in a past syllabus` : 'Workload unknown'}</span></dd></div>
-    </dl>
-    <div className="row saved-do"><SaveCourse code={course.code} /><AddCourse course={course} /></div>
-  </li>
 }

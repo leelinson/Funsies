@@ -19,7 +19,7 @@ const SHORT: Record<PlanIssue['kind'], string> = { prereq: 'Prerequisite', exclu
 type Drag = { code: string; over?: string }
 
 export function Roadmap() {
-  const { uni, profile, audit, ctx, change } = useUni()
+  const { uni, profile, audit, ctx, change, go } = useUni()
   const [adding, setAdding] = useState<Term | null>(null)
   const [later, setLater] = useState(false)
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -50,7 +50,7 @@ export function Roadmap() {
       <header><h2 id="degree-issues">{real.length ? `${plural(real.length, 'problem')} to sort out` : 'Worth checking'}</h2></header>
       <ul className="list">{list.map((p) => <li key={p.id} className="degree-issue">
         <Tag tone={p.tone} icon={p.tone === 'info' ? Info : TriangleAlert}><span className="sr">{p.issues.map((i) => SHORT[i.kind]).join(', ')}: </span></Tag>
-        <p className="grow">{p.issues.map((i) => i.text).join(' ')}</p>
+        <p className="grow">{p.issues.map((i) => i.text).join(' ').length > 220 ? <>{p.issues.map((i) => `${i.text.split('. ')[0].replace(/\.$/, '')}.`).join(' ')} <button type="button" className="link" onClick={() => go({ course: p.code, prof: undefined })}>See why</button></> : p.issues.map((i) => i.text).join(' ')}</p>
         <Fixes issues={p.issues} move={move} />
       </li>)}</ul>
     </section>}
@@ -128,11 +128,11 @@ function Finish({ projection }: { projection: ReturnType<typeof project> }) {
 }
 
 function PastCourse({ of: a }: { of: Attempt }) {
-  const { uni } = useUni()
+  const { uni, profile } = useUni()
   const { code, grade } = a
   const now = a.status === 'now'
   const failed = !now && !passed(uni, a)
-  return <li className="degree-was"><span className={`tag ${now ? 'info' : failed ? 'bad' : 'good'}`}><Icon as={now ? CircleDashed : failed ? CircleX : CircleCheck} size={14} /></span>
+  return <li className={`degree-was ${hue(profile, code)}${now ? ' now' : failed ? ' failed' : ''}`}><span className={`tag ${now ? 'info' : failed ? 'bad' : 'good'}`}><Icon as={now ? CircleDashed : failed ? CircleX : CircleCheck} size={14} /></span>
     <CourseLink code={code} /><span className="soft small nums">{now ? 'In progress' : grade ? <>{failed && 'Not passed, '}<span className="sr">Grade </span>{grade}</> : 'Completed'}</span></li>
 }
 function PastCell({ cell }: { cell: Cell }) {
@@ -162,7 +162,7 @@ function TermCell({ cell, term, issues, finish, drag, setDrag, trouble, move, ad
     <header><h3>{term.name}</h3><span className={`small nums ${heavy ? 'degree-heavy' : 'soft'}`}>{heavy && <Icon as={TriangleAlert} size={13} />}{load ? <>{num(uni, load)}{term.season === 'january' ? '' : ` of ${num(uni, max)}`}<span className="sr"> credits{term.season === 'january' ? '' : ' at most'}</span></> : ''}</span></header>
     <div className={`degree-load${heavy ? ' heavy' : ''}`} aria-hidden="true"><i style={{ width: `${Math.min(100, (load / max) * 100)}%` }} /></div>
     {!!cell.attempts.length && <ul className="degree-past">{cell.attempts.map((a) => <PastCourse key={a.code} of={a} />)}</ul>}
-    {!!second.length && <ul className="degree-past">{second.map((c) => <li key={c.attempt.code} className="degree-was"><span className="tag info"><Icon as={CircleDashed} size={14} /></span><CourseLink code={c.attempt.code} /><span className="soft small">Second half</span></li>)}</ul>}
+    {!!second.length && <ul className="degree-past">{second.map((c) => <li key={c.attempt.code} className={`degree-was now ${hue(profile, c.attempt.code)}`}><span className="tag info"><Icon as={CircleDashed} size={14} /></span><CourseLink code={c.attempt.code} /><span className="soft small">Second half</span></li>)}</ul>}
     <ul className="degree-courses">{courses.map(({ planned, course, span, continues }) => {
       const own = continues ? [] : issues.filter((i) => i.code === course.code && i.term === term.id)
       const elsewhere = uni.terms.filter((t) => t.id !== planned.term)

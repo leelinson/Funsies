@@ -12,7 +12,7 @@ Client only: no accounts, no backend. State lives in localStorage. Course data i
 
 - `src/domain/`: pure logic. `types.ts` is the model, `context.ts` the `Context` that connected functions take, `edit.ts` every change to a plan, `audit.ts` requirements, `roadmap.ts` multi-term issues and projection, `discover.ts` search and reasons, `ratings.ts` the link to Rate My Professors, `timetable.ts` conflicts and generation, `schedule.ts` reads class times a student pastes or uploads.
 - `src/data/`: one file per university with its requirements, terms and sample student. The `*-courses.json` and `*-programs.json` files are written by `scripts/import-data.mjs` (`import-programs.mjs` reads requirements): never edit them by hand. NYU has sections for a few subjects only (`noSections` says why), plus those a student brings (`Profile.own`), so every screen has to work without class times. A program with `partial` has credits that are not checked, so never claim progress on it.
-- `src/ui/store.tsx`: saved state, URL route and toasts. `kit.tsx`: building blocks. `parts.tsx`: course pieces shared between screens (`AddCourse`, `SaveCourse`, `SectionPicker`, `RatingsLink`), `ProgramPicker.tsx`: program search. `Week.tsx`: the calendar. `App.tsx`: shell, palette, panels. `app.css`: tokens and shared classes.
+- `src/ui/store.tsx`: saved state, URL route and toasts. `kit.tsx`: building blocks. `parts.tsx`: course pieces shared between screens (`AddCourse`, `SaveCourse`, `SectionPicker`, `RatingsLink`, `Face`), `CourseTile.tsx`: a course as a tile whose cover draws its week, `Wall.tsx`: the whole degree as blocks, `ProgramPicker.tsx`: program search. `Week.tsx`: the calendar. `App.tsx`: top bar, phone dock, palette, panels. `app.css`: tokens and shared classes.
 - One screen per file, with its own `<Screen>.css` imported by it.
 
 ## How screens connect
@@ -28,7 +28,9 @@ Client only: no accounts, no backend. State lives in localStorage. Course data i
 
 - Unknown is shown as unknown. Never say registered or enrolled. Graduation dates are estimates.
 - No professor ratings or reviews, by decision. `RatingsLink` opens a professor's name in Rate My Professors' own search. Never copy their ratings.
-- Restrained: white surface, hairlines and flat rows (`.list`, `.item`) before boxes, accent only for action and selection, h1 at 22px in the app, no gradients, no all-caps labels, no decorative arrows, no rows of identical cards, no big number with a small label tiles.
+- Courses are blocks of colour and everything around them is quiet. `hue(profile, code)` gives a course its subject's colour (`--b` block, `--hs` wash, `--h` text) on every screen. Solid is earned, striped is in progress, outlined is planned, grey is open. Never use these colours for anything that is not a course.
+- White surface, neutral greys, one accent for action and selection that follows the university (`data-uni`). Tiles are for choosing a course; everything else is flat rows with hairlines (`.list`, `.item`). Mona Sans, h1 at 32px in the app (26px on phones), text never under 12px except inside small blocks. No gradients except the in progress stripes, no all-caps labels, no decorative arrows, no big number with a small label tiles.
+- Long official wording goes behind `See why` or a `Fold`, never straight onto a screen.
 - Status is an icon plus words, never colour alone. Everything works by keyboard. Targets are 44px on phones. No sideways scrolling at 320px. Light and dark. Respect reduced motion.
 - Copy: plain student language, sentence case, buttons say what happens. Never use the characters U+2014 or U+2015 anywhere.
 - Smallest complete code, comments only for a why. Known limits: `shortcut: <limit>, <when to upgrade>`.

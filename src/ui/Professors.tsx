@@ -3,9 +3,9 @@ import { ArrowUpDown, Check, ChevronDown, GitCompareArrows, Search, X } from 'lu
 import { useState } from 'react'
 import { NO_FILTERS, decode, encode, type Filters } from '../domain/discover'
 import { Empty, Icon, IconButton, Menu } from './kit'
-import { NoSections, RatingsLink } from './parts'
+import { Face, NoSections, RatingsLink } from './parts'
 import { SORTS, choices, findProfs, surname, type Row, type Sort } from './ProfessorsFind'
-import { courseOf, plural, profOf, useUni } from './store'
+import { courseOf, hue, plural, profOf, useUni } from './store'
 import './Professors.css'
 
 const MOST = 3
@@ -59,7 +59,7 @@ export function Professors() {
         </Menu>
       </div>
 
-      {!!total && <div className="prof-row prof-heads" aria-hidden="true"><span /><span>Professor</span><span>In {term.name}</span><span>Ratings</span></div>}
+      {!!total && <div className="prof-row prof-heads" aria-hidden="true"><span /><span /><span>Professor</span><span>In {term.name}</span><span>Ratings</span></div>}
       {!!total && <ul className="list" aria-label="Professors">{rows.slice(0, size).map((r) => <ProfRow key={r.who.id} row={r} picked={picked.includes(r.who.id)} full={picked.length >= MOST} flip={() => flip(r.who.id)} />)}</ul>}
       {total > size && <p><button type="button" className="btn" onClick={() => setSize(size + STEP)}>Show more professors</button></p>}
       {!total && <Empty title={f.text.trim() ? `No professor matches "${f.text.trim()}"${narrowed ? ' with these filters' : ''}` : 'No professor passes every filter'}>
@@ -78,15 +78,16 @@ export function Professors() {
 }
 
 function ProfRow({ row: { who, now }, picked, full, flip }: { row: Row; picked: boolean; full: boolean; flip: () => void }) {
-  const { uni, route, term, go } = useUni()
+  const { uni, profile, route, term, go } = useUni()
   return <li className={`item hoverable prof-row${route.prof === who.id ? ' open' : ''}`}>
     <label className="prof-pick"><input type="checkbox" checked={picked} disabled={full && !picked} onChange={flip} /><span className="sr">Compare {who.name}</span></label>
+    <Face name={who.name} code={now[0]} />
     <div className="prof-who">
       <button type="button" className="prof-open" onClick={() => go({ prof: who.id })}>{who.name}</button>
       <span className="small soft">{who.dept}</span>
     </div>
     <div className="prof-now small">
-      {now.slice(0, 3).map((c) => <button key={c} type="button" className="prof-code" onClick={() => go({ course: c, prof: undefined })}><span className="sr">Open </span>{c}</button>)}
+      {now.slice(0, 3).map((c) => <button key={c} type="button" className={`prof-code chip-code ${hue(profile, c)}`} onClick={() => go({ course: c, prof: undefined })}><span className="sr">Open </span>{c}</button>)}
       {now.length > 3 && <span className="soft">+{now.length - 3}<span className="sr"> more</span></span>}
       {!now.length && <span className="soft">Not teaching<span className="sr"> in {term.name}</span></span>}
     </div>
@@ -96,14 +97,14 @@ function ProfRow({ row: { who, now }, picked, full, flip }: { row: Row; picked: 
 
 /** Starts from the decision a student has to make, not from a directory. */
 function Choices({ compare }: { compare: (ids: string[]) => void }) {
-  const { uni, term, ctx, go } = useUni()
+  const { uni, profile, term, ctx, go } = useUni()
   const list = choices(ctx)
   if (!list.length) return null
   return <section className="section" aria-labelledby="prof-choices">
     <header><h2 id="prof-choices">You have a choice of professor in {term.name}</h2></header>
-    <ul className="list">{list.map(({ code, ids, why }) => <li key={code} className="item prof-pair">
-      <div className="prof-pair-course"><button type="button" className="prof-code strong" onClick={() => go({ course: code, prof: undefined })}>{code}</button><p className="clip">{courseOf(uni, code)!.title}</p><p className="small soft">{why}</p></div>
-      <ul className="prof-pair-who">{ids.slice(0, MOST).map((id) => <li key={id}><button type="button" className="link prof-link" onClick={() => go({ prof: id })}>{profOf(uni, id)!.name}</button><RatingsLink uni={uni} name={profOf(uni, id)!.name} /></li>)}</ul>
+    <ul className="prof-pairs">{list.map(({ code, ids, why }) => <li key={code} className={`prof-pair ${hue(profile, code)}`}>
+      <div className="prof-pair-course"><button type="button" className="prof-code strong" onClick={() => go({ course: code, prof: undefined })}>{code}</button><p>{courseOf(uni, code)!.title}</p><p className="small">{why}</p></div>
+      <ul className="prof-pair-who">{ids.slice(0, MOST).map((id) => <li key={id}><Face name={profOf(uni, id)!.name} code={code} /><div><button type="button" className="prof-link strong" onClick={() => go({ prof: id })}>{profOf(uni, id)!.name}</button><RatingsLink uni={uni} name={profOf(uni, id)!.name} /></div></li>)}</ul>
       <button type="button" className="btn" onClick={() => compare(ids.slice(0, MOST))}><Icon as={GitCompareArrows} />Compare<span className="sr"> professors for {code}</span></button>
     </li>)}</ul>
   </section>

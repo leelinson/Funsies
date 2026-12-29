@@ -8,10 +8,10 @@ import { chain, runsIn } from '../domain/roadmap'
 import { check, clashes, running, swaps, when } from '../domain/timetable'
 import type { Course } from '../domain/types'
 import { CheckList, FitTag, Fold, Icon, IconButton, MiniWeek, Panel } from './kit'
-import { AddCourse, RatingsLink, SaveCourse, SectionPicker } from './parts'
+import { AddCourse, Face, RatingsLink, SaveCourse, SectionPicker } from './parts'
 import { nice } from './TimetableFacts'
 import { counted as countedIn, hours, levelText, progress, timesOf } from './exploreFacts'
-import { courseOf, credits, plural, useUni } from './store'
+import { courseOf, credits, hue, plural, useUni } from './store'
 import './CoursePanel.css'
 
 /** A professor opens on top of this panel, so going back should land where the student was reading. */
@@ -66,7 +66,7 @@ function Body({ course }: { course: Course }) {
   const explore = (key: string) => open('explore', { f: encode({ ...NO_FILTERS, req: key }) })
 
   return <>
-    <header className="stack tight">
+    <header className={`stack tight course-top ${hue(profile, code)}`}>
       <h2 className="course-title">{course.title}</h2>
       <p className="soft small">{credits(uni, course.credits)}, {course.dept}, {levelText(course.level)}{course.group && `, ${course.group}`}</p>
       <p className="course-about">{course.about}</p>
@@ -77,7 +77,7 @@ function Body({ course }: { course: Course }) {
       <ul className="course-answers">
         <li><FitTag fit={x.fit} />
           {x.fit.notes.map((n) => <p key={n} className="course-note">{n}</p>)}
-          {x.fit.check ? <Fold open={x.fit.status !== 'eligible' && x.fit.status !== 'taken'} summary="Prerequisite check"><CheckList check={x.fit.check} /></Fold> : !course.graduate && <p className="soft course-note">No prerequisites.</p>}
+          {x.fit.check ? <Fold open={x.fit.status === 'blocked' || x.fit.status === 'unknown'} summary="Prerequisite check"><CheckList check={x.fit.check} /></Fold> : !course.graduate && <p className="soft course-note">No prerequisites.</p>}
           {!!course.exclusions?.length && <p className="soft course-note">No credit if you already have {listed(barred, 'or')}{others > 0 && `${barred.length ? ', or ' : ''}one of ${plural(others, 'course')} at other campuses or no longer listed`}.</p>}
         </li>
         {!audit ? <Answer icon={CircleHelp} tone="none"><p>Add your degree to see what it counts toward.</p><p><button type="button" className="link" onClick={() => open('setup')}>Add your degree</button></p></Answer>
@@ -128,7 +128,7 @@ function Teachers({ course }: { course: Course }) {
   const now = new Set(uni.sections.flatMap((s) => (s.course === course.code && s.term === term.id && s.status !== 'cancelled' && s.instructor) || []))
   const people = uni.instructors.filter((i) => now.has(i.id) || i.taught[course.code]).sort((a, b) => Number(now.has(b.id)) - Number(now.has(a.id)))
   return <section className="section"><h2>Professors</h2>
-    {people.length ? <ul className="list">{people.map((i) => <li key={i.id} className="course-prof">
+    {people.length ? <ul className="list">{people.map((i) => <li key={i.id} className="course-prof"><Face name={i.name} code={course.code} />
       <div className="grow"><button type="button" className="link" onClick={() => go({ prof: i.id })}>{i.name}</button>
         <p className="soft small">{now.has(i.id) ? `Teaches it in ${term.name}` : `Taught it in ${i.taught[course.code].at(-1)}`}</p></div>
       <RatingsLink uni={uni} name={i.name} />

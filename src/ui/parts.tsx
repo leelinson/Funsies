@@ -72,6 +72,13 @@ export function AddCourse({ course, primary }: { course: Course; primary?: boole
   </span>
 }
 
+/** A person by initials, in the colour of a course they teach. */
+export function Face({ name, code, big }: { name: string; code?: string; big?: boolean }) {
+  const { profile } = useUni()
+  const words = name.split(/\s+/)
+  return <span className={`face ${code ? hue(profile, code) : 'h8'}${big ? ' big' : ''}`} aria-hidden="true">{words[0][0]}{words.length > 1 && words.at(-1)![0]}</span>
+}
+
 /** Pathway holds no ratings. This opens the person in Rate My Professors' own search. */
 export const RatingsLink = ({ uni, name }: { uni: University; name: string }) => (
   <a className="link small ratings-out" href={ratingsUrl(uni, name)} target="_blank" rel="noreferrer">Rate My Professors<Icon as={ExternalLink} size={13} /><span className="sr"> for {name} (opens in a new tab)</span></a>

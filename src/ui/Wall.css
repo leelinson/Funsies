@@ -1,0 +1,19 @@
+.wall { --u: 38px; display: grid; gap: 18px; container-type: inline-size; }
+.wall-terms { display: flex; gap: 8px; align-items: flex-end; }
+.wall-terms > li { flex: 1 1 0; display: grid; gap: 10px; }
+.wall-stack { display: grid; gap: 3px; }
+.wall-brick, .wall-open i { height: calc(var(--n) * (var(--u) + 3px) - 3px); border-radius: 6px; }
+.wall-brick { display: block; width: 100%; padding: 8px 10px; overflow: hidden; background: var(--b); color: var(--on-block); font-size: 13.5px; font-weight: 640; line-height: 1.5; text-align: start; white-space: nowrap; transition: filter .12s; }
+.wall-brick:hover { filter: brightness(.94); }
+.wall-brick.now { background: repeating-linear-gradient(135deg, transparent 0 6px, rgb(255 255 255 / .42) 6px 12px), var(--b); }
+.wall-brick.planned { background: var(--hs); color: var(--h); box-shadow: inset 0 0 0 2px var(--b); }
+.wall-open { display: grid; gap: 3px; width: 100%; border-radius: 6px; } .wall-open i { display: grid; place-items: center; background: var(--canvas); color: var(--soft); transition: background .12s; }
+.wall-open:hover i { background: var(--press); }
+.now > .wall-stack .wall-open i { background: none; box-shadow: inset 0 0 0 2px var(--accent); color: var(--accent); } .now > .wall-stack .wall-open:hover i { background: var(--tint); }
+.wall-terms p { display: grid; font-size: 13.5px; line-height: 1.4; padding-top: 9px; border-top: 2px solid var(--line); } .wall-name { font-weight: 600; } .wall-short { display: none; font-weight: 600; }
+.wall-terms .now p { border-color: var(--accent); } .wall-terms .now .wall-name, .wall-terms .now .wall-short { color: var(--accent); }
+.wall-key { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 14px; color: var(--soft); } .wall-key span { display: inline-flex; align-items: center; gap: 7px; } .wall-key b { color: var(--ink); font-weight: 640; }
+.wall-key i { width: 16px; height: 16px; border-radius: 4px; background: var(--edge); } .wall-key .now { background: repeating-linear-gradient(135deg, var(--edge) 0 3px, var(--press) 3px 6px); } .wall-key .planned { background: none; box-shadow: inset 0 0 0 2px var(--edge); } .wall-key .open { background: var(--press); }
+@container (max-width: 900px) { .wall-terms { gap: 5px; } .wall-brick { padding: 7px 5px; font-size: 11.5px; letter-spacing: -.02em; } .wall-sum { display: none; } }
+@container (max-width: 700px) { .wall-terms { gap: 4px; } .wall-brick > span { display: none; } .wall-name { display: none; } .wall-short { display: block; text-align: center; } }
+.wall button:disabled { cursor: default; filter: none; }

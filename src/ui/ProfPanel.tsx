@@ -1,10 +1,10 @@
 'use client'
 import { ArrowLeft, CalendarHeart, GitCompareArrows } from 'lucide-react'
 import { Empty, Icon, IconButton, Panel, Tip } from './kit'
-import { RatingsLink } from './parts'
+import { Face, RatingsLink } from './parts'
 import { teaches } from './ProfessorsFind'
 import { TeachingNow } from './ProfessorsParts'
-import { profOf, useUni } from './store'
+import { hue, profOf, useUni } from './store'
 
 export function ProfPanel({ id }: { id: string }) {
   const { uni, profile, term, route, go, change } = useUni()
@@ -28,12 +28,12 @@ export function ProfPanel({ id }: { id: string }) {
       <Tip text="Generated timetables try to use sections with professors you prefer."><button type="button" className="btn" aria-pressed={liked}
         onClick={() => change((p) => ({ ...p, prefs: { ...p.prefs, instructors: liked ? p.prefs.instructors.filter((x) => x !== id) : [...p.prefs.instructors, id] } }), liked ? `${who.name} is no longer preferred` : `Timetables will prefer ${who.name}`)}><Icon as={CalendarHeart} />{liked ? 'Preferred' : 'Prefer'}</button></Tip>
     </>}>
-    <p className="soft">{[who.title, who.dept].filter(Boolean).join(', ')}</p>
+    <header className="row prof-top"><Face big name={who.name} code={[...mine][0]} /><div><p className="course-title">{who.name}</p><p className="soft">{[who.title, who.dept].filter(Boolean).join(', ')}</p></div></header>
 
     <section className="section"><h2>In {term.name}</h2><TeachingNow id={id} /></section>
 
     <section className="section"><h2>Courses taught</h2>
-      {history.length ? <dl className="prof-history">{history.map((h) => <div key={h.term}><dt>{h.term}{h.next && <span className="soft"> (scheduled)</span>}</dt><dd>{h.codes.map((c) => <button key={c} type="button" className="prof-code" onClick={() => go({ course: c, prof: undefined })}>{c}</button>)}</dd></div>)}</dl> : <p className="soft">No teaching on record yet.</p>}
+      {history.length ? <dl className="prof-history">{history.map((h) => <div key={h.term}><dt>{h.term}{h.next && <span className="soft"> (scheduled)</span>}</dt><dd>{h.codes.map((c) => <button key={c} type="button" className={`prof-code chip-code ${hue(profile, c)}`} onClick={() => go({ course: c, prof: undefined })}>{c}</button>)}</dd></div>)}</dl> : <p className="soft">No teaching on record yet.</p>}
     </section>
 
     <section className="section"><h2>Ratings</h2>

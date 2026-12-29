@@ -7,10 +7,11 @@ import { applySections, planCourse } from '../domain/edit'
 import { check, clashes, clock, generate, running, siblings, when } from '../domain/timetable'
 import type { Filters } from '../domain/discover'
 import type { Day, Prefs } from '../domain/types'
+import { Cover } from './CourseTile'
 import { FitTag, Icon, MiniWeek, Tag } from './kit'
 import { fullSet, type Demo } from './LandingDemo'
 import { RatingsLink } from './parts'
-import { credits, plural, profOf } from './store'
+import { credits, hue, plural, profOf } from './store'
 
 const EXAMPLES = {
   uoft: ['Interesting electives without prerequisites', 'Courses that satisfy my remaining breadth requirements', 'Economics courses with no Friday classes', 'No prerequisites, nothing before 10'],
@@ -36,11 +37,12 @@ export function LandingSearch({ demo, onMore }: { demo: Demo; onMore: (f: Filter
           <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Try: art courses in the afternoon" /></label>
         <div className="pills" role="group" aria-label="Example searches">{examples.map((x) => <button key={x} type="button" className="pill" aria-pressed={text === x} onClick={() => setText(x)}>{x}</button>)}</div>
         <p className="landing-read small" role="status">{read.length ? <>Read as {read.map((r) => <b key={r}>{r}</b>)}</> : text.trim() ? 'Searching codes, titles and topics' : 'All courses, most useful first'}<span className="soft">{plural(results.length, 'course')}</span></p>
-        <ul className="list landing-results">{results.slice(0, 4).map((x) => (
-          <li key={x.course.code} className="landing-result">
-            <div><p><span className="code">{x.course.code}</span> <span className="strong">{x.course.title}</span></p><p className="small soft">{x.course.about}</p></div>
-            <ul className="small">{x.reasons.map((r) => <li key={r}><Icon as={CheckIcon} size={13} />{r}</li>)}</ul>
-            <div className="landing-result-end"><FitTag fit={x.fit} /><span className="small soft">{credits(uni, x.course.credits)}</span></div>
+        <ul className="tiles landing-results">{results.slice(0, 4).map((x) => (
+          <li key={x.course.code} className={`tile landing-result ${hue(ctx.profile, x.course.code)}`}>
+            <Cover code={x.course.code} sections={x.fitTimes.sets ?? []} />
+            <div className="tile-text"><h3>{x.course.title}</h3><p className="small soft">{credits(uni, x.course.credits)}</p><p className="tile-about small">{x.course.about}</p>
+              <ul className="small">{x.reasons.map((r) => <li key={r}><Icon as={CheckIcon} size={14} />{r}</li>)}</ul></div>
+            <FitTag fit={x.fit} />
           </li>
         ))}</ul>
         {results.length

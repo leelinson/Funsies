@@ -1,5 +1,5 @@
 'use client'
-import { ArrowLeftRight, Bookmark, CalendarDays, ChevronsUpDown, Compass, Ellipsis, GraduationCap, House, Info, Keyboard, Moon, PanelLeft, Search, Settings, Sun, User } from 'lucide-react'
+import { ArrowLeftRight, Bookmark, CalendarDays, Check, ChevronDown, Compass, Ellipsis, GraduationCap, House, Keyboard, Moon, Search, Settings, User } from 'lucide-react'
 import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { universities } from '../data'
@@ -27,7 +27,7 @@ const PAGES: Record<Exclude<View, 'home'>, () => ReactNode> = {
 }
 const title = (view: View) => SCREENS.find((s) => s.view === view)?.label ?? 'Settings'
 
-/** One look for the sidebar and one theme per browser. Private browsing may refuse storage. */
+/** One theme per browser. Private browsing may refuse storage. */
 function useSetting(key: string, or: string) {
   const [value, set] = useState(() => { try { return localStorage.getItem(`pathway:${key}`) ?? or } catch { return or } })
   return [value, (v: string) => { set(v); try { localStorage.setItem(`pathway:${key}`, v) } catch { /* lasts for this visit */ } }] as const
@@ -46,6 +46,7 @@ function Root() {
   const [theme, setTheme] = useSetting('theme', 'auto')
   useEffect(() => { if (theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme }, [theme])
   const flip = () => setTheme(theme === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'light' : 'dark') : theme === 'dark' ? 'light' : 'dark')
+  useEffect(() => { if (uni) document.documentElement.dataset.uni = uni.id }, [uni])
   useEffect(() => { window.scrollTo(0, 0) }, [route.view, route.tab])
   return <>
     {uni && route.view !== 'home' ? <Shell flip={flip} /> : <Landing flipTheme={flip} />}
@@ -56,7 +57,6 @@ function Root() {
 function Shell({ flip }: { flip: () => void }) {
   const s = useUni()
   const { uni, profile, term, route, go, open, change, enter, palette, setPalette, saveFailed } = s
-  const [slim, setSlim] = useSetting('sidebar', 'wide')
   const [keys, setKeys] = useSetting('keys', 'on')
   const [help, setHelp] = useState(false)
   const main = useRef<HTMLElement>(null)
@@ -77,21 +77,15 @@ function Shell({ flip }: { flip: () => void }) {
       went = e.key === 'g' ? Date.now() : 0
       if (e.key === '/') { e.preventDefault(); setPalette(true) }
       if (e.key === '?') setHelp(true)
-      if (e.key === '[') setSlim(slim === 'slim' ? 'wide' : 'slim')
     }
     addEventListener('keydown', key)
     return () => removeEventListener('keydown', key)
-  }, [keys, open, setPalette, setSlim, slim])
+  }, [keys, open, setPalette])
 
   const Page = PAGES[route.view as Exclude<View, 'home'>]
   // The first setup hides everything that isn't about finishing it.
   const guided = route.view === 'setup' && !!route.tab
   const [kind, list] = route.compare?.split(':') ?? []
-  const link = (view: View, label: string, icon: typeof House, count?: number) => (
-    <button key={view} type="button" className="side-link" aria-current={route.view === view ? 'page' : undefined} aria-label={slim === 'slim' ? label : undefined} title={slim === 'slim' ? label : undefined} onClick={() => open(view)}>
-      <Icon as={icon} /><span>{label}</span>{!!count && <span className="count">{count}</span>}
-    </button>
-  )
   const about = `Courses and rules come from ${uni.source}, read on ${nice(uni.dataAsOf)}. They can be wrong or out of date, so check the official pages. Pathway is not affiliated with ${uni.name}.`
   const more = <>
     <h3>University</h3>
@@ -100,44 +94,33 @@ function Shell({ flip }: { flip: () => void }) {
     <button type="button" onClick={() => open('home')}><Icon as={House} />About Pathway</button>
   </>
   const theme = <button type="button" onClick={flip}><Icon as={Moon} />Switch light or dark</button>
+  const planned = profile.plan.filter((p) => p.term === term.id)
   return (
-    <div className={`shell${slim === 'slim' ? ' slim' : ''}${guided ? ' guided' : ''}`}>
+    <div className={`shell${guided ? ' guided' : ''}`}>
       <a className="skip btn" href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus() }}>Skip to content</a>
-      <aside className="side">
-        <div className="side-top"><button type="button" className="brand" onClick={() => open('overview')}><Logo /><span>Pathway</span></button>
-          <IconButton icon={PanelLeft} label={slim === 'slim' ? 'Widen sidebar' : 'Narrow sidebar'} keys="[" onClick={() => setSlim(slim === 'slim' ? 'wide' : 'slim')} /></div>
-        <Menu className="uni-switch" trigger={<><b className="crest" aria-hidden="true">{uni.short === 'NYU' ? 'NYU' : 'UT'}</b><span><span className="strong clip">{uni.short}<span className="sr">, switch university</span></span><small className="clip">{s.programs[0]?.name ?? s.degree?.name ?? 'Add your program'}</small></span><Icon as={ChevronsUpDown} size={14} /></>}>{more}</Menu>
-        <nav aria-label="Main">{SCREENS.map((x) => link(x.view, x.label, x.icon, x.view === 'saved' ? profile.saved.length : 0))}</nav>
-        <TermPlan />
-        <div className="side-foot">{link('setup', 'Settings', Settings)}
-          <button type="button" className="side-link" onClick={() => setHelp(true)} aria-label={slim === 'slim' ? 'Keyboard shortcuts' : undefined}><Icon as={Keyboard} /><span>Shortcuts</span></button></div>
-      </aside>
-      <div>
-        <header className="appbar">
-          <button type="button" className="brand" aria-label="Pathway, overview" onClick={() => open('overview')}><Logo /><span>Pathway</span></button>
-          <span className="title">{title(route.view)}</span>
-          <button type="button" className="finder" aria-keyshortcuts="Control+K Meta+K" onClick={() => setPalette(true)}><Icon as={Search} /><span>Search anything</span><kbd aria-hidden="true">Ctrl K</kbd></button>
-          <Menu className="btn" label={`Planning ${term.name}. Change term`} trigger={<><Icon as={CalendarDays} />{term.name}</>}>
-            <h3>Term you are planning</h3>
-            {openTerms(uni).map((t) => <button key={t.id} type="button" role="menuitemradio" aria-checked={t.id === term.id} onClick={() => change((p) => ({ ...p, term: t.id }))}>{t.name}</button>)}
-            <hr /><button type="button" onClick={() => open('degree', { tab: 'roadmap' })}>Plan later terms in the roadmap</button>
-          </Menu>
-          <span className="only-wide"><Menu className="demo" label="Unofficial. About this data" trigger={<><Icon as={Info} size={12} />Unofficial</>}>
-            <p className="small" style={{ padding: 9, width: 280 }}>{about}</p>
-            <a href={uni.links.catalogue.url} target="_blank" rel="noreferrer">Official {uni.links.catalogue.name}</a>
-          </Menu></span>
-          <span className="only-wide"><IconButton icon={Sun} label="Switch light or dark" onClick={flip} /></span>
-        </header>
-        {saveFailed && <p className="note warn" role="alert" style={{ borderRadius: 0 }}>Your browser blocked saving, so changes last only until you close this page.</p>}
-        <main id="main" className="main" ref={main} tabIndex={-1}><Guard key={route.view}><Page /></Guard></main>
-      </div>
+      <header className="top">
+        <button type="button" className="brand" aria-label="Pathway, overview" onClick={() => open('overview')}><Logo size={22} /><span>Pathway</span></button>
+        <nav aria-label="Main">{SCREENS.filter((x) => x.view !== 'saved').map((x) => <button key={x.view} type="button" aria-current={route.view === x.view ? 'page' : undefined} onClick={() => open(x.view)}>{x.label}</button>)}</nav>
+        <button type="button" className="finder" aria-keyshortcuts="Control+K Meta+K" onClick={() => setPalette(true)}><Icon as={Search} size={18} /><span className="sr">Search anything</span><span className="word" aria-hidden="true">Search</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+        <span className="to-saved"><IconButton icon={Bookmark} size={18} label={`Saved courses, ${profile.saved.length}`} aria-current={route.view === 'saved' ? 'page' : undefined} onClick={() => open('saved')} />{profile.saved.length > 0 && <b className="badge" aria-hidden="true">{profile.saved.length}</b>}</span>
+        <Menu className="btn term-pick" label={`Planning ${term.name}. Change term`} trigger={<>{term.name}{planned.length > 0 && <span className="dots" aria-hidden="true">{planned.map((p) => <i key={p.code} className={`dot ${hue(profile, p.code)}`} />)}</span>}<Icon as={ChevronDown} size={14} /></>}>
+          <TermPlan />
+          <hr /><h3>Plan another term</h3>
+          {openTerms(uni).map((t) => <button key={t.id} type="button" role="menuitemradio" aria-checked={t.id === term.id} onClick={() => change((p) => ({ ...p, term: t.id }))}><span className="grow">{t.name}</span>{t.id === term.id && <Icon as={Check} />}</button>)}
+          <button type="button" onClick={() => open('degree', { tab: 'roadmap' })}>Later terms, in the roadmap</button>
+        </Menu>
+        <Menu className="me" label={`${uni.short}. Switch university and settings`} trigger={<b className="crest" aria-hidden="true">{uni.short}</b>}>{more}{theme}
+          <button type="button" onClick={() => setHelp(true)}><Icon as={Keyboard} />Keyboard shortcuts</button></Menu>
+      </header>
+      {saveFailed && <p className="note warn" role="alert" style={{ borderRadius: 0 }}>Your browser blocked saving, so changes last only until you close this page.</p>}
+      <main id="main" className="main" ref={main} tabIndex={-1}><Guard key={route.view}><Page /></Guard></main>
+      <footer className="foot"><p>Pathway is unofficial. {about} <a href={uni.links.catalogue.url} target="_blank" rel="noreferrer">{uni.links.catalogue.name}<span className="sr"> (opens in a new tab)</span></a></p></footer>
       <nav className="dock" aria-label="Main">
         {([['overview', 'Overview', House], ['degree', 'Degree', GraduationCap], ['explore', 'Explore', Compass], ['timetable', 'Timetable', CalendarDays]] as const).map(([v, label, icon]) => (
           <button key={v} type="button" aria-current={route.view === v ? 'page' : undefined} onClick={() => open(v)}><Icon as={icon} size={20} />{label}</button>
         ))}
         <Menu className="" trigger={<><Icon as={Ellipsis} size={20} />More</>}>
           <button type="button" onClick={() => open('professors')}><Icon as={User} />Professors</button><button type="button" onClick={() => open('saved')}><Icon as={Bookmark} />Saved</button><hr />{more}{theme}
-          <p className="small soft" style={{ padding: 9 }}>{about}</p>
         </Menu>
       </nav>
       {route.prof ? <ProfPanel key={route.prof} id={route.prof} /> : route.course && <CoursePanel key={route.course} code={route.course} />}
@@ -146,7 +129,7 @@ function Shell({ flip }: { flip: () => void }) {
       {palette && <Palette flipTheme={flip} />}
       {help && <Modal title="Keyboard shortcuts" label="Keyboard shortcuts" width={440} onClose={() => setHelp(false)}>
         <dl className="shortcuts">
-          {[['Search everything', ['Ctrl', 'K']], ['Search everything', ['/']], ...SCREENS.map((x) => [x.label, ['G', x.key]]), ['Narrow or widen the sidebar', ['[']], ['Close a panel', ['Esc']], ['This list', ['?']]].map(([label, k], i) => (
+          {[['Search everything', ['Ctrl', 'K']], ['Search everything', ['/']], ...SCREENS.map((x) => [x.label, ['G', x.key]]), ['Close a panel', ['Esc']], ['This list', ['?']]].map(([label, k], i) => (
             <div key={i} className="between"><dt>{label as string}</dt><dd className="row" style={{ gap: 4 }}>{(k as string[]).map((x) => <Kbd key={x}>{x}</Kbd>)}</dd></div>
           ))}
         </dl>
@@ -156,23 +139,23 @@ function Shell({ flip }: { flip: () => void }) {
   )
 }
 
-/** The term being planned stays in view on every screen, so adding a course always shows where it went. */
+/** The term being planned, one tap away on every screen. */
 function TermPlan() {
   const { uni, profile, term, ctx, go, open } = useUni()
   const list = profile.plan.filter((p) => p.term === term.id)
   const all = running(uni, profile, term.id)
   const total = list.reduce((t, p) => t + (courseOf(uni, p.code)?.credits ?? 0), 0)
-  return <section className="side-plan" aria-label={`Planned for ${term.name}`}>
-    <header><h2>{term.name}</h2><span className="nums">{credits(uni, total)}</span></header>
+  return <section className="term-plan" aria-label={`Planned for ${term.name}`}>
+    <h3>{list.length ? `${credits(uni, total)} planned for ${term.name}` : `Nothing planned for ${term.name} yet`}</h3>
     {list.map((p) => {
       const own = all.filter((s) => s.course === p.code)
       const clash = own.some((s) => clashes(check(ctx, s, all.filter((x) => x.course !== p.code))))
-      return <button key={p.code} type="button" className="side-link" onClick={() => go({ course: p.code, prof: undefined })}>
+      return <button key={p.code} type="button" onClick={() => go({ course: p.code, prof: undefined })}>
         <i className={`dot ${hue(profile, p.code)}`} aria-hidden="true" /><span className="clip">{p.code}</span>
-        {clash ? <span className="count" style={{ color: 'var(--bad)' }}>Conflict</span> : !own.length && <span className="count">No times</span>}
+        {clash ? <span className="count bad">Conflict</span> : !own.length && <span className="count">No times</span>}
       </button>
     })}
-    {!list.length && <button type="button" className="side-link" onClick={() => open('explore')}><span className="link">Add your first course</span></button>}
+    {!list.length && <button type="button" onClick={() => open('explore')}>Add your first course</button>}
   </section>
 }
 
