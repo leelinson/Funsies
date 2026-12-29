@@ -4,12 +4,14 @@ import { universities } from '../data'
 import { audit, effect, type Audit } from '../domain/audit'
 import { courseOf } from '../domain/rules'
 import type { Context } from '../domain/context'
-import type { Attempt, Block, Course, Degree, Planned, Prefs, Profile, Program, Scenario, Section, Term, University, UniversityId, Variation } from '../domain/types'
+import type { Attempt, Block, Degree, Planned, Prefs, Profile, Program, Scenario, Section, Term, University, UniversityId, Variation } from '../domain/types'
 
 type Doc = { v: 2; uni: UniversityId | null; profiles: Partial<Record<UniversityId, Profile>> }
 
 const KEY = 'pathway:v2'
 const OLD = 'pathway:v1'
+/** The email of whoever is logged in. Their plan is under KEY; the plans of others who logged out wait under KEY and their email. */
+const WHO = 'pathway:user'
 export const blank = (uni: University): Profile => ({
   degree: null, programs: [], attempts: [], complete: false, saved: [], name: 'Main plan', plan: [], away: [], scenarios: [], variations: [],
   blocks: [], prefs: { daysOff: [], notBefore: null, notAfter: null, maxGap: null, avoidFull: false, travel: true, instructors: [] },
@@ -71,10 +73,11 @@ export function clean(from: University, p: Record<string, unknown>): Profile {
   }
 }
 
-function load(): Doc {
-  const empty: Doc = { v: 2, uni: null, profiles: {} }
+const EMPTY: Doc = { v: 2, uni: null, profiles: {} }
+function load(key = KEY): Doc {
+  const empty = EMPTY
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem(OLD) ?? 'null')
+    const raw = JSON.parse(localStorage.getItem(key) ?? (key === KEY ? localStorage.getItem(OLD) : null) ?? 'null')
     if (!raw || (raw.v !== 1 && raw.v !== 2)) return empty
     const profiles: Doc['profiles'] = {}
     for (const uni of universities) {
@@ -116,6 +119,10 @@ function readRoute(uni: UniversityId | null): Route {
 
 export type Toast = { id: number; text: string; detail?: string; undo?: () => void }
 type Store = {
+  /** Email of the student using this browser. It names a plan and proves nothing, because there is no server to ask. */
+  user: string | null
+  login: (email: string) => void
+  logout: () => void
   /** Null until a university is picked. */
   uni: University | null
   profile: Profile
@@ -155,6 +162,7 @@ export function auditOf(uni: University, p: Pick<Profile, 'degree' | 'programs' 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [doc, setDoc] = useState<Doc>(load)
   const [route, setRoute] = useState<Route>(() => readRoute(doc.uni))
+  const [user, setUser] = useState(() => { try { return localStorage.getItem(WHO) } catch { return null } })
   const [toast, setToast] = useState<Toast | null>(null)
   const [saveFailed, setSaveFailed] = useState(false)
   const [palette, setPalette] = useState(false)
@@ -238,20 +246,47 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setToast(null)
   }, [commit])
 
+  /** Plans of students who logged out on this visit, for browsers that refuse to store them. */
+  const away = useRef<Record<string, Doc>>({})
+  const login = useCallback((typed: string) => {
+    const email = typed.trim().toLowerCase()
+    const kept = away.current[email] ?? load(`${KEY}:${email}`)
+    // A plan started before logging in goes with a new email, never over a plan that email already has.
+    if (kept.uni) commit(kept)
+    try { localStorage.setItem(WHO, email) } catch { /* lasts for this visit */ }
+    setUser(email)
+    if (kept.uni && routeRef.current.view === 'setup') show(true, { view: 'overview' })
+  }, [commit, show])
+  const logout = useCallback(() => {
+    if (!user) return
+    away.current[user] = latest.current
+    try {
+      localStorage.setItem(`${KEY}:${user}`, JSON.stringify(latest.current))
+      localStorage.removeItem(WHO)
+      localStorage.removeItem(OLD)
+    } catch { /* kept for this visit */ }
+    setUser(null)
+    places.current = {}
+    routeRef.current = { view: 'home' }
+    commit(EMPTY)
+    setToast(null)
+    open('home')
+  }, [user, commit, open])
+
   const own = doc.uni && doc.profiles[doc.uni]?.own
   const uni = useMemo(() => { const base = universities.find((u) => u.id === doc.uni); return base ? withOwn(base, own || undefined) : null }, [doc.uni, own])
   const value = useMemo<Store>(() => {
     const from = uni ?? universities[0]
     const profile = (uni && doc.profiles[uni.id]) ?? blank(from)
     return {
-      uni, profile, route, toast, saveFailed, palette, setPalette, enter, change, go, open, visit, scroll,
+      user, login, logout, uni, profile, route, toast, saveFailed, palette, setPalette, enter, change, go, open, visit, scroll,
       term: from.terms.find((t) => t.id === profile.term) ?? from.terms[0],
       degree: from.degrees.find((d) => d.id === profile.degree) ?? null,
       programs: from.programs.filter((p) => profile.programs.includes(p.id)),
       audit: uni ? auditOf(uni, profile) : null,
       dismiss,
     }
-  }, [doc, uni, route, toast, saveFailed, palette, enter, change, go, open, visit, dismiss])
+  }, [user, login, logout, doc, uni, route, toast, saveFailed, palette, enter, change, go, open, visit, dismiss])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

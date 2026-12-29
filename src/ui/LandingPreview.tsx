@@ -55,7 +55,7 @@ export function LandingPreview({ demo, onOpen }: { demo: Demo; onOpen: (p: Profi
       </header>
       <div className="landing-work">
         <div className="landing-col landing-needs">
-          <h4>Still needed</h4>
+          <h4>Still Needed</h4>
           <ul>{needs.map(({ key }) => {
             const l = lines.find((x) => x.key === key)!
             return <li key={key}><button type="button" className="landing-need" aria-pressed={key === req} onClick={() => show(key)}>

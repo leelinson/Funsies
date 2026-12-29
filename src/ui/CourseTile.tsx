@@ -34,15 +34,16 @@ function Status({ found }: { found: Found }) {
   return <>{fit.status !== 'eligible' && <FitTag fit={fit} />}{fit.status !== 'taken' && trouble}
     {fit.status === 'eligible' && !trouble && (mine ? <Tag tone="good">In your week</Tag> : fitTimes.state === 'fits' ? <Tag tone="good">Fits your week</Tag> : <FitTag fit={fit} />)}</>
 }
-const Helps = ({ found: { helping } }: { found: Found }) => helping[0] && <span className="tile-why"><Icon as={GraduationCap} size={14} /><span><span className="sr">Counts toward </span>{helping[0].req.label}</span></span>
+/** Every course in a list already chosen by requirement has the same one, so there only a screen reader needs it. */
+const Helps = ({ found: { helping }, forReq }: { found: Found; forReq?: string | null }) => helping[0] && <span className={helping[0].key === forReq ? 'sr' : 'tile-why'}><Icon as={GraduationCap} size={14} /><span><span className="sr">Counts toward </span>{helping[0].req.label}</span></span>
 const Title = ({ found: { course } }: { found: Found }) => {
   const { route, go } = useUni()
   return <h3><button type="button" className="tile-open" aria-current={route.course === course.code || undefined} onClick={() => go({ course: course.code, prof: undefined })}>{course.title}</button></h3>
 }
-type Props = { found: Found; className?: string; actions?: ReactNode } & React.HTMLAttributes<HTMLLIElement>
+type Props = { found: Found; forReq?: string | null; className?: string; actions?: ReactNode } & React.HTMLAttributes<HTMLLIElement>
 
 /** One course as a picture of its week. */
-export function CourseTile({ found, className = '', actions, ...rest }: Props) {
+export function CourseTile({ found, forReq, className = '', actions, ...rest }: Props) {
   const { uni, profile, term, route, ctx } = useUni()
   const { course } = found
   const { set } = timesOf(ctx, found)
@@ -53,7 +54,7 @@ export function CourseTile({ found, className = '', actions, ...rest }: Props) {
     <div className="tile-text">
       <Title found={found} />
       <p className="soft small">{main ? when(main) : credits(uni, course.credits)}</p>
-      <Helps found={found} />
+      <Helps found={found} forReq={forReq} />
       <div className="tile-fit"><Status found={found} /></div>
     </div>
     <div className="tile-do"><AddCourse course={course} />{actions}</div>
@@ -61,7 +62,7 @@ export function CourseTile({ found, className = '', actions, ...rest }: Props) {
 }
 
 /** One course on one or two lines, the default wherever courses are chosen. `look` opens its sections in place, under the row. */
-export function CourseRow({ found, className = '', actions, look, children, ...rest }: Props & { look?: { open: boolean; flip: () => void } }) {
+export function CourseRow({ found, forReq, className = '', actions, look, children, ...rest }: Props & { look?: { open: boolean; flip: () => void } }) {
   const { uni, profile, term, route } = useUni()
   const { course } = found
   const all = siblings(uni, course.code, term.id).filter((s) => s.status !== 'cancelled')
@@ -71,9 +72,10 @@ export function CourseRow({ found, className = '', actions, look, children, ...r
     <div className="row-main">
       <span className="chip-code code">{course.code}</span>
       <Title found={found} />
-      <div className="row-facts small"><span className="soft">{credits(uni, course.credits)}</span>
+      <span className="row-credits soft small">{credits(uni, course.credits)}</span>
+      <div className="row-facts small">
         {n > 0 && (look ? <button type="button" className="row-look" aria-expanded={look.open} onClick={look.flip}>{count}<span className="sr"> of {course.code}</span><Icon as={ChevronDown} size={14} /></button> : <span className="soft">{count}</span>)}
-        <Helps found={found} /><Status found={found} /></div>
+        <Helps found={found} forReq={forReq} /><Status found={found} /></div>
       <div className="row-do">{actions}<SaveCourse code={course.code} /><AddCourse course={course} /></div>
     </div>
     {children}

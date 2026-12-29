@@ -17,7 +17,7 @@ import './Landing.css'
 const used = (p: Profile) => !!(p.degree || p.programs.length || p.attempts.length || p.plan.length || p.saved.length)
 
 export function Landing({ flipTheme }: { flipTheme: () => void }) {
-  const { uni: mine, profile, enter, change, open } = useStore()
+  const { user, uni: mine, profile, enter, change, open } = useStore()
   const [id, setId] = useState(mine?.id ?? 'uoft')
   const [tab, setTab] = useState<'degree' | 'courses' | 'professors' | 'timetable'>('degree')
   const uni = universities.find((u) => u.id === id)!
@@ -48,19 +48,19 @@ export function Landing({ flipTheme }: { flipTheme: () => void }) {
         <span className="brand"><Logo size={22} />Pathway</span>
         <nav aria-label="On this page"><button type="button" onClick={() => jump('features')}>Features</button><button type="button" onClick={() => jump('universities')}>Universities</button></nav>
         <IconButton icon={Moon} label="Switch light or dark" onClick={flipTheme} />
-        <button type="button" className="btn" onClick={mine && used(profile) ? carryOn : start}>{mine && used(profile) ? `Back to my ${mine.short} plan` : 'Start planning'}</button>
+        <button type="button" className="btn" onClick={mine && used(profile) ? carryOn : user ? start : () => { enter(id); open('overview') }}>{!user ? 'Log in' : mine && used(profile) ? `Back to my ${mine.short} plan` : 'Start planning'}</button>
       </header>
       <main>
         <div className="landing-hero">
           <div className="landing-lead">
-            <h1>Your degree. Without the guesswork.</h1>
+            <h1>Your Degree. Without the Guesswork.</h1>
             <p className="landing-sub">Discover courses, compare professors, understand your requirements and build your timetable, all in one place.</p>
             <div className="landing-pick"><Segmented label="Your university" value={id} options={universities.map((u) => ({ value: u.id, label: u.name }))} onChange={setId} /></div>
             <div className="row wrap">{returning
               ? <button type="button" className="btn primary big" onClick={carryOn}>Continue your {uni.short} plan</button>
               : <button type="button" className="btn primary big" onClick={start}>Start planning</button>}
               <button type="button" className="btn big" onClick={() => sample(sampleProfile(uni))}>Explore a demo plan</button></div>
-            <p className="small soft">No account needed. <button type="button" className="link" onClick={() => browse(id)}>Browse {uni.short} courses</button></p>
+            <p className="small soft"><button type="button" className="link" onClick={() => browse(id)}>Browse {uni.short} courses</button></p>
           </div>
           {projection && <section className="landing-frame landing-wall" aria-label="A sample degree">
             <header className="landing-bar"><h2>{listed(demo.base.profile.programs.map((p) => uni.programs.find((x) => x.id === p)!.name))}</h2><span className="demo"><Icon as={FlaskConical} size={12} />Sample data</span></header>
@@ -68,7 +68,7 @@ export function Landing({ flipTheme }: { flipTheme: () => void }) {
           </section>}
         </div>
         <section className="landing-try" id="features" aria-labelledby="landing-features">
-          <h2 id="landing-features">One tab instead of five</h2>
+          <h2 id="landing-features">One Tab Instead of Five</h2>
           <Tabs label="Features" value={tab} onChange={setTab} options={[{ value: 'degree', label: 'Degree' }, { value: 'courses', label: 'Courses' }, { value: 'professors', label: 'Professors' }, { value: 'timetable', label: 'Timetable' }]} />
           {tab === 'degree' ? <LandingPreview key={id} demo={demo} onOpen={(p) => sample(p)} />
             : tab === 'courses' ? <LandingSearch key={`${id} search`} demo={demo} onMore={(f) => sample(demo.profile, 'explore', { f: encode(f) })} />

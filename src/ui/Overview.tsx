@@ -1,12 +1,12 @@
 'use client'
 import { ChevronDown, ChevronRight, CircleCheck } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { helps, left, type Line } from '../domain/audit'
 import { NO_FILTERS, discover, encode, facts, suggest } from '../domain/discover'
 import { offering, project, type Projection } from '../domain/roadmap'
 import { check, clashes, running, when } from '../domain/timetable'
 import { CourseRow } from './CourseTile'
-import { Count, Empty, Icon, Menu, Meter, MiniWeek, Tabs, Tag } from './kit'
+import { Count, Empty, Icon, Menu, MiniWeek, Tabs, Tag } from './kit'
 import { issuesOf, needs, pathOf, type Issue } from './OverviewFacts'
 import { Code } from './parts'
 import { courseOf, credits, plural, sampleProfile, unchecked, useUni, usualCourse } from './store'
@@ -32,8 +32,8 @@ export function Overview() {
   const issues = useMemo(() => issuesOf(ctx), [ctx])
   const list = useMemo(() => (audit ? needs(audit) : []), [audit])
   const tabs = [
-    { value: 'courses', label: 'Next courses' }, { value: 'fix', label: <>To fix <Count n={issues.length} /></> },
-    ...(audit && !degree?.listed ? [{ value: 'needs', label: <>Still need <Count n={list.length} /></> }] : []), { value: 'week', label: 'Week' },
+    { value: 'courses', label: 'Next Courses' }, { value: 'fix', label: <>To Fix <Count n={issues.length} /></> },
+    ...(audit && !degree?.listed ? [{ value: 'needs', label: <>Still Needed <Count n={list.length} /></> }] : []), { value: 'week', label: 'Week' },
   ]
   const tab = tabs.find((t) => t.value === route.tab)?.value ?? 'courses'
   return <div className="page">
@@ -49,8 +49,7 @@ function Begin() {
   const { uni, change, open } = useUni()
   return <header className="page-head overview-begin">
     <div>
-      <h1>What do you study?</h1>
-      <p>Add your degree to see what to take next.</p>
+      <h1>What Do You Study?</h1>
     </div>
     <div className="row wrap">
       <button type="button" className="btn primary" onClick={() => open('setup')}>Add your degree</button>
@@ -60,7 +59,7 @@ function Begin() {
 }
 
 function Track({ projection, issues }: { projection: Projection | null; issues: Issue[] }) {
-  const { uni, profile, term, audit, degree, ctx, change, open } = useUni()
+  const { uni, profile, term, degree, ctx, change, open } = useUni()
   const now = projection && pathOf(ctx, projection).find((s) => s.term?.id === term.id)
   const [unit, { usual, max }] = [usualCourse(uni), uni.load]
   const paces = [...new Set([usual - 2 * unit, usual - unit, usual, max, profile.pace])].sort((a, b) => a - b)
@@ -72,14 +71,14 @@ function Track({ projection, issues }: { projection: Projection | null; issues: 
     <header className="page-head">
       <div>
         <h1 id="overview-track">{!projection ? (degree!.listed ? degree!.school : degree!.name)
-          : projection.term ? `You could finish in ${projection.term.name}`
-          : projection.remaining ? `You would finish after ${uni.terms.at(-1)!.name}`
-          : 'You have enough credits'}</h1>
+          : projection.term ? `You Could Finish in ${projection.term.name}`
+          : projection.remaining ? `You Would Finish After ${uni.terms.at(-1)!.name}`
+          : 'You Have Enough Credits'}</h1>
         {degree!.listed && <p>{unchecked(degree!.school)}</p>}
         {projection && <div className="overview-pace">
           <span>Estimate at</span>
           <Menu className="link overview-pick" label={`${credits(uni, profile.pace)} a term. Change pace`} trigger={<>{credits(uni, profile.pace)} a term<Icon as={ChevronDown} size={14} /></>}>
-            <h3>Credits you take each term</h3>
+            <h3>Credits You Take Each Term</h3>
             {paces.map((n) => <button key={n} type="button" role="menuitemradio" aria-checked={n === profile.pace} onClick={() => change((p) => ({ ...p, pace: n }))}>
               <span className="grow">{credits(uni, n)}</span>{n === usual ? <span className="soft tiny">Usual</span> : n === max && <span className="soft tiny">Most allowed</span>}
             </button>)}
@@ -98,13 +97,13 @@ function Needs({ list }: { list: Line[] }) {
   const options = useMemo(() => new Map(list.map((l) => [l.key, uni.courses.filter((c) =>
     helps(l, c) && offering(uni, c, term) !== 'unusual' && ['eligible', 'conditional'].includes(facts(ctx, c).fit.status) && !facts(ctx, c).planned).length])), [list, uni, term, ctx])
   return <section className="section" aria-labelledby="overview-needs">
-    <h2 id="overview-needs" className="sr">What you still need</h2>
+    <h2 id="overview-needs" className="sr">What You Still Need</h2>
     {!list.length && <p className="overview-clear"><Icon as={CircleCheck} />Every requirement Pathway can check is covered.</p>}
     <ul className="list">{list.map((l) => {
       const n = options.get(l.key)!
       return <li key={l.key}><button type="button" className="item overview-need" onClick={() => open('explore', { f: encode({ ...NO_FILTERS, req: l.key }) })}>
         <span className="overview-what"><span className="strong">{l.req.label}</span><span className="soft small clip">{l.group}</span></span>
-        <span className="overview-amount"><Meter line={l} unit={l.unit === 'credits' ? usualCourse(uni) : 1} /><span className="small nums">{l.unit === 'credits' ? credits(uni, left(l)) : plural(left(l), 'area')} left</span></span>
+        <span className="soft small nums">{l.unit === 'credits' ? credits(uni, left(l)) : plural(left(l), 'area')} left</span>
         <span className="overview-go">{n ? <>{plural(n, 'course')}<span className="sr"> to choose from in {term.name}</span></> : 'See courses'}</span>
         <Icon as={ChevronRight} />
       </button></li>
@@ -121,9 +120,9 @@ function NextCourses() {
   const codes = useMemo(() => suggest(latest.current, SHOWN).map((x) => x.course.code), [uni.id, term.id, profile.degree, profile.programs, profile.attempts])
   const total = useMemo(() => discover(ctx, { ...NO_FILTERS, counts: !!audit, offered: true, eligible: true }).results.length, [ctx, audit])
   return <section className="section" aria-labelledby="overview-next">
-    <h2 id="overview-next" className="sr">Good courses for {term.name}</h2>
+    <h2 id="overview-next" className="sr">Good Courses for {term.name}</h2>
     {codes.length ? <ul className="rows">{codes.map((c) => <CourseRow key={c} className="overview-course" found={facts(ctx, courseOf(uni, c)!)} />)}</ul>
-      : <Empty title={`Nothing to suggest for ${term.name}`}><p>Try another term, or browse everything.</p><button type="button" className="btn" onClick={() => open('explore')}>Browse courses</button></Empty>}
+      : <Empty title={`Nothing to Suggest for ${term.name}`}><button type="button" className="btn" onClick={() => open('explore')}>Browse courses</button></Empty>}
     {total > codes.length && <button type="button" className="btn overview-more" onClick={() => open('explore', { f: encode({ ...NO_FILTERS, counts: !!audit, offered: true, eligible: true }) })}>See all {total}</button>}
   </section>
 }
@@ -134,7 +133,7 @@ function Week() {
   const codes = [...new Set([...profile.plan.filter((p) => p.term === term.id).map((p) => p.code), ...own.map((s) => s.course)])]
   const bad = own.filter((s) => clashes(check(ctx, s))).map((s) => s.id)
   return <section className="section" aria-labelledby="overview-week">
-    <h2 id="overview-week" className="sr">Your {term.name} week</h2>
+    <h2 id="overview-week" className="sr">Your {term.name} Week</h2>
     <div className="overview-week">
       <MiniWeek profile={profile} sections={own} blocks={profile.blocks} bad={bad} tall={280} />
       <div className="stack">
@@ -162,7 +161,7 @@ function Issues({ list }: { list: Issue[] }) {
     else open(view, rest)
   }
   return <section className="section" aria-labelledby="overview-issues">
-    <h2 id="overview-issues" ref={heading} tabIndex={-1} className={list.length ? 'sr' : undefined}>{list.length ? 'Worth sorting out' : 'Nothing to fix'}</h2>
+    <h2 id="overview-issues" ref={heading} tabIndex={-1} className={list.length ? 'sr' : undefined}>{list.length ? 'Worth Sorting Out' : 'Nothing to Fix'}</h2>
     {list.length > 0 && <ul className="list">{list.map((i) => <li key={i.id} className="overview-issue">
       <Tag tone={i.tone}><span>{i.text}</span></Tag>
       <div className="row wrap"><button type="button" className="btn" onClick={() => act(i)}>{i.fix.label}</button>{i.why && <button type="button" className="btn plain" onClick={() => go({ course: i.why, prof: undefined })}>See why</button>}</div>

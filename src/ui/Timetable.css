@@ -1,13 +1,17 @@
-.page.timetable { gap: 16px; }
+.page.timetable { gap: 20px; }
 .timetable .block, .timetable-change .block { display: block; }
-.timetable-work { display: grid; grid-template-columns: minmax(0, 1fr) 288px; gap: 32px; align-items: start; }
+.timetable-work { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 40px; align-items: start; }
 .timetable-cal .wk { --row: max(58px, calc((100vh - 330px) / var(--rows))); }
 .timetable-cal .wk h3 { position: sticky; top: var(--bar); z-index: 5; background: var(--page); }
 .timetable-bar { min-height: 32px; } .timetable-bar .seg { flex: none; }
 .timetable-trouble { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; justify-content: space-between; } .timetable-trouble p { flex: 1 1 220px; }
-.timetable-more { justify-self: start; }
+.timetable-more { justify-self: start; margin-top: 6px; } .timetable-year { margin-top: 10px; }
+/* The tab above already says Commitments. */
+.timetable-rail [aria-labelledby='timetable-busy'] > header { display: none; }
+/* Too narrow for a time or a name, which the hours and the panel give. */
+.timetable-cal .wk-class { container-type: inline-size; } @container (max-width: 96px) { .timetable-cal .wk-time, .timetable-cal .wk-who { display: none; } }
 .timetable-rail .tabs { gap: 20px; } .timetable-rail .tabs button { font-size: 15px; }
-.timetable-rail { display: grid; gap: 16px; align-content: start; }
+.timetable-rail { display: grid; gap: 20px; align-content: start; }
 /* The panel answers the same questions about one course, so it takes the rail's place. */
 .shell:has(.panel.docked) .timetable-work { grid-template-columns: minmax(0, 1fr); }
 .shell:has(.panel.docked) .timetable-rail { display: none; }
@@ -17,7 +21,7 @@
 .timetable-row { text-align: start; }
 .timetable-row > .icon { color: var(--soft); }
 .timetable-open { display: flex; gap: 10px; align-items: flex-start; } .timetable-open .dot { margin-top: 6px; }
-.timetable-row:has(> .timetable-open) { padding-block: 8px; align-items: flex-start; }
+.timetable-row:has(> .timetable-open) { padding-block: 12px; align-items: flex-start; }
 .timetable-idea { align-items: flex-start; }
 .timetable-name { text-align: start; font-weight: 550; justify-self: start; } .timetable-name:hover { text-decoration: underline; text-underline-offset: 3px; }
 .timetable-hatch { width: 10px; height: 10px; border-radius: 3px; flex: none; border: 1px solid var(--edge); background: repeating-linear-gradient(135deg, var(--edge) 0 1px, transparent 1px 4px); }
@@ -32,21 +36,20 @@
 .timetable-time { width: 62px; flex: none; }
 .timetable-gap { display: flex; gap: 8px; align-items: center; padding: 6px 0 6px 74px; } .timetable-gap.late { color: var(--warn); }
 
-.timetable-compare { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 40px; align-items: start; padding-top: 4px; }
+.timetable-compare { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 48px; align-items: start; padding-top: 4px; }
 .timetable-table { width: 100%; border-collapse: collapse; }
-.timetable-table th, .timetable-table td { text-align: start; padding: 12px 14px 12px 0; border-bottom: 1px solid var(--hair); vertical-align: top; }
+.timetable-table th, .timetable-table td { text-align: start; padding: 16px 20px 16px 0; border-bottom: 1px solid var(--hair); vertical-align: top; }
 .timetable-table thead th { padding-block: 6px; font-size: 12.5px; font-weight: 520; color: var(--soft); border-color: var(--line); white-space: nowrap; }
 .timetable-table tbody th { font-weight: 400; } .timetable-table td { white-space: nowrap; }
 .timetable-table .timetable-act { padding-inline-end: 0; } .timetable-act .row { justify-content: flex-end; min-height: 32px; }
 .timetable-option { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 16px; align-items: start; } .timetable-option .tag { align-items: flex-start; font-size: 12.5px; } .timetable-option .tag .icon { margin-top: 2px; }
 .timetable-table tr.on .timetable-name { color: var(--accent); }
-.timetable-point { display: flex; gap: 6px; color: var(--soft); } .timetable-point .icon { margin-top: 3px; }
 .timetable-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .timetable-two .wk { --row: 38px; grid-template-columns: 44px repeat(var(--days), minmax(0, 1fr)); }
 .timetable-two .wk-class { padding: 2px 3px 2px 7px; } .timetable-two .wk-class strong { font-size: 11.5px; line-height: 1.25; } .timetable-two .wk-who, .timetable-two .wk-time { display: none; }
 .timetable-two .ghost { display: none; }
 .timetable-change { align-items: flex-start; } .timetable-change > .code { width: 104px; }
-.timetable-enter { padding-block: 10px; display: grid; gap: 4px; }
+.timetable-enter { padding-block: 14px; display: grid; gap: 4px; }
 
 @media (max-width: 1439px) { .timetable-compare { grid-template-columns: 240px minmax(0, 1fr); gap: 28px; } }
 @media (max-width: 1199px) {
@@ -65,7 +68,7 @@
   .timetable-cal .wk { --row: 52px; }
   .timetable-rail { grid-template-columns: minmax(0, 1fr); } .timetable-fix { min-height: 44px; } .timetable-bar { flex-wrap: wrap; }
   .timetable-bar .seg { flex: 1 1 100%; } .timetable-bar .seg button { flex: 1; justify-content: center; }
-  .timetable-table tr { grid-template-columns: repeat(3, minmax(0, 1fr)); } .timetable-table td { white-space: normal; }
+  .timetable-table tr { grid-template-columns: repeat(4, minmax(0, 1fr)); } .timetable-table td { white-space: normal; }
   .timetable-option { grid-template-columns: 96px minmax(0, 1fr); } .timetable-two { gap: 12px; }
   .timetable-name { min-height: 32px; }
   .timetable-change { flex-wrap: wrap; } .timetable-change > .code { width: 100%; }

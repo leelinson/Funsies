@@ -1,10 +1,10 @@
 'use client'
 import { X } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { facts } from '../domain/discover'
 import { check, clashes, running } from '../domain/timetable'
-import type { Instructor, Section } from '../domain/types'
-import { FitTag, Icon, IconButton, MiniWeek, Modal } from './kit'
+import type { Section } from '../domain/types'
+import { FitTag, IconButton, MiniWeek, Modal } from './kit'
 import { surname, teaches } from './ProfessorsFind'
 import { RatingsLink } from './parts'
 import { SectionChoice } from './ProfessorsParts'
@@ -29,10 +29,7 @@ export function CompareProfs({ ids }: { ids: string[] }) {
   const same = others.filter((i) => teaches(uni, i.id, term.id).some((s) => all.some((x) => x.course === s.course)))
   const rest = others.filter((i) => !same.includes(i)).sort((a, b) => surname(a).localeCompare(surname(b)))
 
-  const row = (label: string, cell: (p: Instructor) => ReactNode, className = '') => (
-    <tr role="row" className={className}><th role="rowheader" scope="row">{label}</th>{people.map((p) => <td key={p.id} role="cell">{cell(p)}</td>)}</tr>
-  )
-  return <Modal className="prof-compare" title="Compare professors" label="Compare professors" width={people.length > 2 ? 1120 : 880} onClose={() => go({ compare: undefined }, true)}>
+  return <Modal className="prof-compare" title="Compare Professors" label="Compare Professors" width={people.length > 2 ? 1120 : 880} onClose={() => go({ compare: undefined }, true)}>
     <div className="prof-compare-top">
       {!!shared.length && <label className="field"><span>Course</span><select className="select" value={course} onChange={(e) => { setPicked(e.target.value) }}>
         {shared.map((x) => <option key={x.code} value={x.code}>{x.code} {courseOf(uni, x.code)!.title}</option>)}<option value="">Everything they teach</option></select>{course && <FitTag fit={facts(ctx, courseOf(uni, course)!).fit} />}</label>}
@@ -46,10 +43,9 @@ export function CompareProfs({ ids }: { ids: string[] }) {
       <thead role="rowgroup"><tr role="row"><td role="cell" className="prof-corner"><span className="sr">Topic</span></td>{people.map((p) => <th key={p.id} role="columnheader" scope="col">
         <span className="between"><button type="button" className="link prof-link" onClick={() => go({ compare: undefined, prof: p.id })}>{p.name}</button>
           {people.length > 1 && <IconButton icon={X} size={14} label={`Remove ${p.name}`} onClick={() => show(people.filter((x) => x !== p).map((x) => x.id))} />}</span>
-        <span className="small soft">{p.title}</span></th>)}</tr></thead>
+        {p.title && <span className="small soft">{p.title}</span>}<RatingsLink uni={uni} name={p.name} /></th>)}</tr></thead>
       <tbody role="rowgroup">
-        {row(`Sections in ${term.name}`, (p) => <Choices list={now.get(p.id)!.filter((s) => !course || s.course === course)} course={course} />, 'prof-sections')}
-        {row('Ratings', (p) => <RatingsLink uni={uni} name={p.name} />)}
+        <tr role="row"><th role="rowheader" scope="row"><span className="sr">Sections in {term.name}</span></th>{people.map((p) => <td key={p.id} role="cell"><Choices list={now.get(p.id)!.filter((s) => !course || s.course === course)} course={course} /></td>)}</tr>
       </tbody>
     </table>}
   </Modal>

@@ -63,12 +63,12 @@ export function AddCourse({ course, primary }: { course: Course; primary?: boole
     if (!document.activeElement || document.activeElement === document.body) shell.current?.querySelector('button')?.focus({ preventScroll: true })
   }, [planned])
   if (planned) return <span ref={shell} className="split"><Menu label={`${course.code} is planned for ${uni.terms.find((t) => t.id === planned.term)!.name}. Change`} trigger={<><Icon as={Check} />{uni.terms.find((t) => t.id === planned.term)!.name}<Icon as={ChevronDown} size={14} /></>}>
-    <button type="button" onClick={() => change(dropCourse(course.code), `${course.code} removed from your plan`)}><Icon as={Trash2} />Remove from plan</button><hr /><h3>Move to</h3>{terms}
+    <button type="button" onClick={() => change(dropCourse(course.code), `${course.code} removed from your plan`)}><Icon as={Trash2} />Remove from plan</button><hr /><h3>Move To</h3>{terms}
   </Menu></span>
   if (had) return null
   return <span ref={shell} className="split">
     <button type="button" className={`btn${primary ? ' primary' : ''}`} onClick={add}><Icon as={CalendarPlus} /><span>Add<span className="sr"> {course.code}</span>{primary || target !== term ? ` to ${target.name}` : <span className="sr"> to {term.name}</span>}</span></button>
-    <Menu className={`btn${primary ? ' primary' : ''}`} label={`Add ${course.code} to another term`} trigger={<Icon as={ChevronDown} size={14} />}><h3>Add to</h3>{terms}</Menu>
+    <Menu className={`btn${primary ? ' primary' : ''}`} label={`Add ${course.code} to another term`} trigger={<Icon as={ChevronDown} size={14} />}><h3>Add To</h3>{terms}</Menu>
   </span>
 }
 

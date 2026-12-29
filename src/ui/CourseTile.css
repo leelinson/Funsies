@@ -19,13 +19,14 @@
 .rows { border: 1px solid var(--line); border-radius: 12px; background: var(--page); container-type: inline-size; }
 .row-course + .row-course { border-top: 1px solid var(--hair); } .row-course:first-child { border-radius: 11px 11px 0 0; } .row-course:last-child { border-radius: 0 0 11px 11px; }
 .row-course[data-on] { box-shadow: inset 3px 0 var(--b); }
-.row-main { position: relative; display: grid; grid-template: "code title do" auto "facts facts do" auto / auto minmax(0, 1fr) auto; gap: 5px 10px; align-items: center; padding: 12px 12px 12px 16px; }
+.row-main { position: relative; display: grid; grid-template: "code title do" auto "credits facts do" auto / minmax(92px, auto) minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; padding: 16px 14px 16px 18px; }
 .row-main:hover { background: color-mix(in srgb, var(--hover) 55%, transparent); } .row-main:hover .tile-open { text-decoration: underline; text-underline-offset: 3px; }
-.row-main h3 { grid-area: title; line-height: 1.35; } .row-main .tile-open { display: block; min-height: 24px; } .row-main .tile-open::after { border-radius: 10px; }
+.row-main .chip-code { justify-self: start; } .row-credits { grid-area: credits; } .row-main h3 { grid-area: title; line-height: 1.35; } .row-main .tile-open { display: block; min-height: 24px; } .row-main .tile-open::after { border-radius: 10px; }
 .row-facts { grid-area: facts; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; } .row-facts .tag, .row-facts .tile-why { margin: 0; font-size: 13.5px; font-weight: 520; }
 .row-look { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 3px; min-height: 24px; color: var(--accent); font-weight: 500; } .row-look:hover { text-decoration: underline; text-underline-offset: 3px; } .row-look .icon { transition: transform .15s var(--ease); } .row-look[aria-expanded='true'] .icon { transform: rotate(180deg); }
 .row-do { grid-area: do; position: relative; z-index: 1; display: flex; align-items: center; }
-@container (max-width: 520px) { .row-main { grid-template: "code do" auto "title title" auto "facts facts" auto / minmax(0, 1fr) auto; gap: 4px 8px; padding: 8px 8px 12px 14px; } .row-main .chip-code { justify-self: start; } }
+@container (max-width: 680px) { .row-main { grid-template: "code credits do" auto "title title title" auto "facts facts facts" auto / auto minmax(0, 1fr) auto; gap: 4px 10px; padding: 12px 10px 16px 16px; } }
+@container (max-width: 440px) { .row-main { grid-template: "code do" auto "credits do" auto "title title" auto "facts facts" auto / minmax(0, 1fr) auto; row-gap: 2px; } .row-main h3 { margin-top: 6px; } .row-facts { margin-top: 6px; } }
 @media (max-width: 767px) { .row-look { min-height: 44px; margin-block: -8px; } }
 
 /* Sections being looked at, before anything is planned */

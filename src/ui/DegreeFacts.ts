@@ -2,7 +2,7 @@ import { mix, audit, left, specific, type Audit, type Line } from '../domain/aud
 import type { Context } from '../domain/context'
 import { chain, offering, planIssues, project, runs, type PlanIssue } from '../domain/roadmap'
 import { courseOf } from '../domain/rules'
-import type { Attempt, Planned, Profile, Program, Season, Term, University } from '../domain/types'
+import type { Attempt, Planned, Program, Season, Term, University } from '../domain/types'
 
 export type Cell = { key: string; name: string; season: Season; /** Missing for terms that are over. */ term?: Term; attempts: Attempt[] }
 /** One academic year: fall, then January with the winter or spring term, then summer. */

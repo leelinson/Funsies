@@ -93,8 +93,8 @@ export function grouped(ctx: Context, list: Found[]): Group[] {
   const by = Map.groupBy(list, kind)
   const group = (id: ReturnType<typeof kind>, title: string): Group[] => (by.has(id) ? [{ id, title, items: by.get(id)! }] : [])
   return [
-    ...group('helps', 'For your degree'), ...group('other', audit ? 'Electives' : 'Open to you'), ...group('unknown', 'Term not listed'),
-    ...group('away', 'Not this term'), ...group('blocked', 'Not open yet'), ...group('have', 'In your plan'),
+    ...group('helps', 'For Your Degree'), ...group('other', audit ? 'Electives' : 'Open to You'), ...group('unknown', 'Term Not Listed'),
+    ...group('away', 'Not This Term'), ...group('blocked', 'Not Open Yet'), ...group('have', 'In Your Plan'),
   ]
 }
 

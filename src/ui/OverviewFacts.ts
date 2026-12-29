@@ -24,10 +24,12 @@ export function pathOf({ uni, profile }: Context, projection: Projection): Step[
   return left > 0 ? [...steps, { term: null, planned: 0, open: left }] : steps
 }
 
+/** The credit total of the whole degree, which every screen already shows on top. */
+export const whole = (l: Line) => l.req.kind === 'credits' && !Object.keys(l.req.match).length
+
 /** Unfinished requirements, most binding first: named courses, department choices, areas, then totals most courses add to. */
 export function needs(audit: Audit): Line[] {
   const rank = (l: Line) => (!specific(l) ? 3 : l.req.kind !== 'credits' ? 2 : l.req.match.codes ? 0 : 1)
-  const whole = (l: Line) => l.req.kind === 'credits' && !Object.keys(l.req.match).length
   return audit.lines.filter((l) => l.status === 'outstanding' && !whole(l)).sort((a, b) => rank(a) - rank(b))
 }
 

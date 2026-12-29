@@ -30,12 +30,12 @@ export function PlanForm({ draft, onClose }: { draft: Draft; onClose: () => void
     onClose()
     if (draft.mode === 'new') go({ tab: 'scenarios' })
   }
-  const title = draft.mode === 'new' ? 'Try another version' : 'Edit plan'
+  const title = draft.mode === 'new' ? 'Try Another Version' : 'Edit Plan'
   return <Modal title={title} label={title} onClose={onClose} footer={<>
     <button type="button" className="btn primary" onClick={save}>{draft.mode === 'new' ? 'Create plan' : 'Save changes'}</button>
     <button type="button" className="btn" onClick={onClose}>Cancel</button>
   </>}>
-    {draft.mode === 'new' && <p className="soft">This starts as a copy of {profile.name}. Change anything in it and {profile.name} stays as it is.</p>}
+    {draft.mode === 'new' && <p className="soft">Starts as a copy of {profile.name}, which stays as it is.</p>}
     <div className="field">
       <label htmlFor={id}>Plan name</label>
       <input id={id} className="input" value={name} maxLength={60} aria-invalid={tried && !!error} aria-describedby={tried && error ? `${id}-error` : undefined}

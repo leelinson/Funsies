@@ -42,7 +42,7 @@ export function TimetableInspector({ picked, onPick, onClose, preview }: { picke
       {home.published && <button type="button" className="link" onClick={() => change((p) => ({ ...p, term: home.id }), `Now planning ${home.name}`)}>Go to {home.name}</button>}</Note>}
 
     {better.length > 0 && <section className="section" aria-labelledby="timetable-better">
-      <header><h2 id="timetable-better">{mine.length ? 'Swaps that fit' : 'Times that fit'}</h2></header>
+      <header><h2 id="timetable-better">{mine.length ? 'Swaps That Fit' : 'Times That Fit'}</h2></header>
       <ul className="list">{better.map(({ sections, why }) => {
         const fresh = sections.filter((x) => !planned.sections.includes(x.id))
         return <li key={sections.map((x) => x.id).join()}><button type="button" className="item timetable-row" onMouseEnter={() => preview(fresh)} onMouseLeave={() => preview([])} onFocus={() => preview(fresh)} onBlur={() => preview([])}

@@ -3,7 +3,7 @@ import { universities } from '../src/data'
 import { planCourse } from '../src/domain/edit'
 import { around, generate } from '../src/domain/timetable'
 import type { Profile, Section } from '../src/domain/types'
-import { agenda, conflicts, continuing, differences, missingParts, options, tradeoff, type Option } from '../src/ui/TimetableFacts'
+import { agenda, conflicts, continuing, differences, missingParts, options } from '../src/ui/TimetableFacts'
 import { auditOf, sampleProfile } from '../src/ui/store'
 
 const [uoft] = universities
@@ -44,13 +44,6 @@ test('full-year courses in progress are flagged until their time is blocked', ()
 test('a day lists breaks from the latest finish so far', () => {
   const at = (start: number, end: number) => ({ ...uoft.sections[0], id: `${start}`, place: undefined, meetings: [{ day: 1, start, end }] }) as Section
   expect(agenda(uoft, 1, [at(780, 840), at(540, 720), at(600, 660)], []).map((r) => r.gap)).toEqual([0, 0, 60])
-})
-
-test('trade-offs name what differs and stay silent on ties', () => {
-  const option = (days: number, gaps: number) => ({ metrics: { days, gaps, earliest: 600, latest: 900 } }) as Option
-  const [a, b] = [option(3, 240), option(5, 0)]
-  expect(tradeoff(a, [a, b])).toEqual({ good: ['Only 3 days with classes'], cost: ['4 hr between classes over the week'] })
-  expect(tradeoff(a, [a, a])).toEqual({ good: [], cost: [] })
 })
 
 test('using an option gives exactly its sections', () => {

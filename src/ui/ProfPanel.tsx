@@ -12,7 +12,7 @@ export function ProfPanel({ id }: { id: string }) {
   const who = profOf(uni, id)
   const [tab, setTab] = useState('now')
   const close = () => go({ prof: undefined }, true)
-  if (!who) return <Panel title="Professor" label="Professor" onClose={close}><Empty title="We can't find this professor"><p>The link may be old.</p><button type="button" className="btn" onClick={() => go({ prof: undefined, view: 'professors' })}>See all professors</button></Empty></Panel>
+  if (!who) return <Panel title="Professor" label="Professor" onClose={close}><Empty title="We Can't Find This Professor"><p>The link may be old.</p><button type="button" className="btn" onClick={() => go({ prof: undefined, view: 'professors' })}>See all professors</button></Empty></Panel>
 
   const liked = profile.prefs.instructors.includes(id)
   const history = [
@@ -23,15 +23,15 @@ export function ProfPanel({ id }: { id: string }) {
   const mine = new Set(teaches(uni, id, term.id).map((x) => x.course))
   const rivals = [...new Set(uni.sections.filter((x) => x.term === term.id && x.status !== 'cancelled' && mine.has(x.course) && x.instructor && x.instructor !== id).map((x) => x.instructor!))]
 
-  return <Panel title={who.name} label={who.name} onClose={close}
+  return <Panel title="Professor" label={who.name} onClose={close}
     back={route.course && <IconButton icon={ArrowLeft} label={`Back to ${route.course}`} onClick={close} />}
     footer={<>
       <button type="button" className="btn primary" onClick={() => go({ compare: `profs:${[id, ...rivals].slice(0, 3)}` })}><Icon as={GitCompareArrows} />Compare</button>
       <Tip text="Timetables will prefer their sections."><button type="button" className="btn" aria-pressed={liked}
         onClick={() => change((p) => ({ ...p, prefs: { ...p.prefs, instructors: liked ? p.prefs.instructors.filter((x) => x !== id) : [...p.prefs.instructors, id] } }), liked ? `${who.name} is no longer preferred` : `Timetables will prefer ${who.name}`)}><Icon as={CalendarHeart} />{liked ? 'Preferred' : 'Prefer'}</button></Tip>
     </>}>
-    <header className="row prof-top"><Face big name={who.name} code={[...mine][0]} /><div><p className="course-title">{who.name}</p><p className="soft">{[who.title, who.dept].filter(Boolean).join(', ')}</p><RatingsLink uni={uni} name={who.name} /></div></header>
-    <Tabs label={`About ${who.name}`} value={tab} onChange={setTab} options={[{ value: 'now', label: term.name }, { value: 'taught', label: 'Courses taught' }]} />
+    <header className="row prof-top"><Face big name={who.name} code={[...mine][0]} /><div><h1>{who.name}</h1><p className="soft">{[who.title, who.dept].filter(Boolean).join(', ')}</p><RatingsLink uni={uni} name={who.name} /></div></header>
+    <Tabs label={`About ${who.name}`} value={tab} onChange={setTab} options={[{ value: 'now', label: term.name }, { value: 'taught', label: 'Courses Taught' }]} />
 
     {tab === 'now' ? <TeachingNow id={id} /> : <section aria-label="Courses taught">
       {history.length ? <dl className="prof-history">{history.map((h) => <div key={h.term}><dt>{h.term}{h.next && <span className="soft"> (scheduled)</span>}</dt><dd>{h.codes.map((c) => <button key={c} type="button" className={`prof-code chip-code ${hue(profile, c)}`} onClick={() => go({ course: c, prof: undefined })}>{c}</button>)}</dd></div>)}</dl> : <p className="soft">No teaching on record yet.</p>}

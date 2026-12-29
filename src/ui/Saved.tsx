@@ -11,7 +11,7 @@ import './Saved.css'
 const MOST = 4
 
 export function Saved() {
-  const { uni, profile, term, ctx, go, open } = useUni()
+  const { uni, profile, ctx, go, open } = useUni()
   const [picked, setPicked] = useState<string[]>([])
   const heading = useKeepFocus(profile.saved.length)
   const chosen = picked.filter((c) => profile.saved.includes(c))
@@ -19,8 +19,7 @@ export function Saved() {
   const list = profile.saved.map((c) => courseOf(uni, c)!)
   return <div className="page">
     <header className="page-head">
-      <div><h1 ref={heading} tabIndex={-1} className="saved-title">Saved courses</h1>
-        </div>
+      <h1 ref={heading} tabIndex={-1} className="saved-title">Saved Courses</h1>
       {!!list.length && <button type="button" className="btn" onClick={() => open('explore')}>Find courses</button>}
     </header>
     {list.length ? <section aria-label="Shortlist">
@@ -34,7 +33,7 @@ export function Saved() {
       <ul className="tiles">{list.map((c) => <CourseTile key={c.code} found={facts(ctx, c)} className={chosen.includes(c.code) ? 'saved-on' : ''}
         actions={list.length > 1 && <label className="check saved-pick"><input type="checkbox" aria-label={`Select ${c.code} to compare`} checked={chosen.includes(c.code)} disabled={chosen.length >= MOST && !chosen.includes(c.code)} onChange={() => flip(c.code)} />Compare</label>} />)}</ul>
     </section> : <>
-      <Empty title="No saved courses yet"><p>Use the bookmark on any course to keep it here. You can then compare up to {MOST} side by side and add the one you want.</p>
+      <Empty title="No Saved Courses Yet"><p>Use the bookmark on any course to keep it here.</p>
         <button type="button" className="btn primary" onClick={() => open('explore')}>Explore courses</button></Empty>
       <Ideas />
     </>}
@@ -45,6 +44,6 @@ function Ideas() {
   const { term, ctx } = useUni()
   const ideas = suggest(ctx, 3)
   return !!ideas.length && <section className="section saved-ideas" aria-labelledby="saved-ideas">
-    <h2 id="saved-ideas">Worth a look for {term.name}</h2><ul className="tiles">{ideas.map((x) => <CourseTile key={x.course.code} found={x} />)}</ul>
+    <h2 id="saved-ideas">Worth a Look for {term.name}</h2><ul className="tiles">{ideas.map((x) => <CourseTile key={x.course.code} found={x} />)}</ul>
   </section>
 }

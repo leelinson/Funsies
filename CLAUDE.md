@@ -2,7 +2,7 @@
 
 Helps UofT, NYU and Purdue students go from a requirement they still need to an eligible course, a professor, a section, a timetable and an updated degree plan without opening another tab. It has to look and feel like a professionally funded consumer product (Linear, Notion Calendar, Airbnb and Stripe are the bar), never like a dashboard template or a student portal.
 
-Client only: no accounts, no backend. State lives in localStorage. Course data is real, read from official public pages with a source link and date on each record. Only the sample student is invented, and says so.
+Client only: no backend. State lives in localStorage. `Login.tsx` stands before every screen except the home page: an email names a plan in this browser and proves nothing, so never ask for a password or call it secure until there is a server. Course data is real, read from official public pages with a source link and date on each record. Only the sample student is invented, and says so.
 
 ## Run
 
@@ -35,9 +35,10 @@ Client only: no accounts, no backend. State lives in localStorage. Course data i
 - Unknown is shown as unknown. Never say registered or enrolled. Graduation dates are estimates.
 - No professor ratings or reviews, by decision. `RatingsLink` opens a professor's name in Rate My Professors' own search. Never copy their ratings.
 - Courses are blocks of colour and everything around them is quiet. `hue(profile, code)` gives a course its subject's colour (`--b` block, `--hs` wash, `--h` text) on every screen. Solid is earned, striped is in progress, outlined is planned, grey is open. Never use these colours for anything that is not a course.
-- White surfaces on `--ground`, neutral greys, one accent for action and selection that follows the university (`data-uni`). Courses are compact rows (`.rows`), with cards as an option in Explore; everything else is flat rows with hairlines (`.list`, `.item`). A small week always shows its hours. Sidebar of 224px, 64px when folded, beside a docked panel or under 1100px. Geist, h1 at 28px in the app (24px on phones), text never under 12px except inside small blocks. No gradients except the in progress stripes, no all-caps labels, no decorative arrows, no big number with a small label tiles.
+- White surfaces on `--ground`, neutral greys, one midnight blue accent for action and selection at every university. A school's own colours appear only on its crest (`--school`). Courses are compact rows (`.rows`), with cards as an option in Explore; everything else is flat rows with hairlines (`.list`, `.item`). A small week always shows its hours. Sidebar of 224px, 64px when folded, beside a docked panel or under 1100px. Outfit, headings in weight 500, h1 at 32px in the app (26px on phones), text never under 12px except inside small blocks. No gradients except the in progress stripes, no all-caps labels, no decorative arrows, no big number with a small label tiles.
 - Long official wording goes behind `See why`, a tab or a `Fold`, never straight onto a screen.
 - Status is an icon plus words, never colour alone. Everything works by keyboard. Targets are 44px on phones. No sideways scrolling at 320px. Light and dark. Respect reduced motion.
-- Copy: plain student language, sentence case, buttons say what happens. Never use the characters U+2014 or U+2015 anywhere.
+- Copy: plain student language, buttons say what happens. Titles are in title case (page titles, section headings, tabs, menu headings and main navigation: "Still Needed", "You Could Finish in Fall 2029"). Buttons, filters, labels, status and sentences stay in sentence case.
+- Room before content: a page shows what the student came for and nothing beside it. Facts that are the same for every item, repeated totals and secondary details wait in a menu, tab, `Fold` or panel. Never use the characters U+2014 or U+2015 anywhere.
 - Smallest complete code, comments only for a why. Known limits: `shortcut: <limit>, <when to upgrade>`.
 - `src/domain` logic needs a test. Each screen has `e2e/<screen>.spec.ts` covering its main journey for every university, plus an axe check and an overflow check at 1440 and 390.

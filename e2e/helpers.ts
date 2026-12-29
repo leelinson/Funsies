@@ -14,6 +14,7 @@ export const CLASH = [planned('LAT101H1', 'LEC0101'), planned('CSC258H1', 'LEC01
 export async function start(page: Page, id: UniversityId, query: string, more: Partial<Profile> = {}) {
   const profile = { ...sampleProfile(universities.find((u) => u.id === id)!), ...more }
   await page.addInitScript(([uni, p]) => {
+    localStorage.setItem('pathway:user', 'student@example.com')
     if (!localStorage.getItem('pathway:v2')) localStorage.setItem('pathway:v2', JSON.stringify({ v: 2, uni, profiles: { [uni as string]: p } }))
   }, [id, profile] as const)
   await page.goto(`/?${query}`)
@@ -30,6 +31,12 @@ export async function healthy(page: Page, under?: string) {
   const { violations } = await axe.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target} (${n.failureSummary})`).join(' | ')}`)).toEqual([])
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+}
+
+/** Logs in on the page that stands before the app. */
+export async function login(page: Page, email = 'student@example.com') {
+  await page.getByLabel('Email').fill(email)
+  await page.getByRole('button', { name: 'Log in', exact: true }).click()
 }
 
 /** Switches a tab by its group and visible words. */

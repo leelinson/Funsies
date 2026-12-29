@@ -40,8 +40,7 @@ export function TimetableRail({ shown, onPick, onEdit, preview }: { shown: Secti
               <span className="grow stack tight" style={{ gap: 0 }}><span className="code">{p.code}</span><span className="small soft clip">{courseOf(uni, p.code)?.title}</span>
                 {bad ? <Tag tone="bad">Conflict</Tag> : own.some((s) => s.status === 'cancelled') ? <Tag tone="bad">Section cancelled</Tag>
                   : !own.length ? <Tag tone="warn">{missing.length ? 'Choose times' : 'No sections published'}</Tag>
-                  : missing.length ? <Tag tone="warn">Needs a {missing.map((c) => (COMPONENTS[c] ?? c).toLowerCase()).join(' and ')}</Tag>
-                  : <span className="small soft">{own.map((s) => s.code).join(', ')}</span>}</span>
+                  : missing.length > 0 && <Tag tone="warn">Needs a {missing.map((c) => (COMPONENTS[c] ?? c).toLowerCase()).join(' and ')}</Tag>}</span>
             </button>
             {own.length > 0 && <IconButton icon={p.locked ? Lock : LockOpen} size={14} aria-pressed={!!p.locked} label={p.locked ? `Unlock ${p.code}` : `Keep these sections of ${p.code}`}
               onClick={() => change(toggleLock(p.code), p.locked ? `${p.code} unlocked` : `${p.code} locked. Generated timetables will keep these sections`)} />}
@@ -50,7 +49,7 @@ export function TimetableRail({ shown, onPick, onEdit, preview }: { shown: Secti
         {carried.map((code) => <li key={code} className="item timetable-row hoverable"><button type="button" className="grow timetable-open" onClick={() => onPick({ code })}>
           <i className={`dot ${hue(profile, code)}`} aria-hidden="true" /><span className="grow stack tight" style={{ gap: 0 }}><span className="code">{code}</span><span className="small soft">Continues from an earlier term</span></span></button></li>)}
       </ul> : <p className="soft">No courses yet.</p>}
-      {running.length > 0 && <div className="small stack tight"><Tag tone="warn">{both(running.map((a) => a.code))} {running.length > 1 ? 'run' : 'runs'} all year</Tag>
+      {running.length > 0 && <div className="small stack timetable-year"><Tag tone="warn">{both(running.map((a) => a.code))} {running.length > 1 ? 'run' : 'runs'} all year</Tag>
         {running.map(({ code, parts }) => parts.length ? parts.map(([comp, list]) => (
           <label key={code + comp} className="field"><span>{code} {(COMPONENTS[comp] ?? comp).toLowerCase()}</span>
             <select className="select" value="" onChange={(e) => { const s = list.find((x) => x.id === e.target.value)!; change((p) => ({ ...p, blocks: [...p.blocks, ...yearBlocks(s)] }), `${code} ${s.code} added to your commitments`) }}>

@@ -1,12 +1,13 @@
 'use client'
 import { ArrowUpRight, Check, ChevronRight, Circle, CircleCheck, CircleDashed, CircleHelp, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { countable, left, listed, specific, type Audit, type Item, type Line, type Stage, type Status } from '../domain/audit'
+import { countable, listed, specific, type Audit, type Item, type Line, type Stage, type Status } from '../domain/audit'
 import { NO_FILTERS, discover, encode, type Found } from '../domain/discover'
 import { chain } from '../domain/roadmap'
 import { nice } from './TimetableFacts'
 import { passed } from '../domain/rules'
 import { shared, uses } from './DegreeFacts'
+import { whole } from './OverviewFacts'
 import { CheckList, Empty, FitTag, Fold, Icon, Meter, MeterKey, Note, Tag } from './kit'
 import { AddCourse, Code } from './parts'
 import { courseOf, credits, hue, num, plural, useUni, usualCourse } from './store'
@@ -20,12 +21,14 @@ export function Requirements() {
   const { uni, profile, audit, ctx, open, go } = useUni()
   const [show, setShow] = useState('open')
   const [opened, setOpened] = useState<string[]>([])
-  if (!audit) return <Empty title="Choose a degree to see what it needs">
+  if (!audit) return <Empty title="Choose a Degree to See What It Needs">
     <button type="button" className="btn primary" onClick={() => open('setup')}>Choose your degree</button>
   </Empty>
 
   const have = audit.earned + audit.now + audit.planned
-  const todo = (l: Line) => l.status === 'outstanding'
+  const missing = audit.lines.filter((l) => l.status === 'outstanding')
+  // The credit total is on top of the page, so it only becomes a row once nothing else is missing.
+  const todo = (l: Line) => missing.includes(l) && (!whole(l) || missing.every(whole))
   const flip = (key: string) => setOpened(opened.includes(key) ? opened.filter((k) => k !== key) : [...opened, key])
   const twice = shared(audit)
   const used = uses(audit)
@@ -47,19 +50,19 @@ export function Requirements() {
           const met = g.lines.filter((l) => l.status === 'completed').length
           const { source, partial } = ctx.uni.programs.find((p) => p.id === g.id) ?? {}
           return <section key={g.id} className="section" aria-labelledby={g.id}>
-            <header><h2 id={g.id}>{g.name}</h2>{g.lines.some((l) => l.status !== 'needs verification') && <span className="soft small">{met} of {g.lines.length} complete</span>}</header>
+            <header><h2 id={g.id}>{g.name}</h2>{show !== 'open' && g.lines.some((l) => l.status !== 'needs verification') && <span className="soft small">{met} of {g.lines.length} complete</span>}</header>
             {lines.length > 0 && <div className="list">{lines.map((l) => <Row key={l.key} line={l} used={used} open={opened.includes(l.key)} flip={() => flip(l.key)} />)}</div>}
-            {source && <p className="small soft">{partial && 'Partly checked. '}<a className="link" href={source.url} target="_blank" rel="noreferrer">Official rules<span className="sr"> (opens in a new tab)</span></a>, read {nice(source.date)}</p>}
+            {source && (partial || show !== 'open') && <p className="small soft">{partial && 'Partly checked. '}<a className="link" href={source.url} target="_blank" rel="noreferrer">Official rules<span className="sr"> (opens in a new tab)</span></a>, read {nice(source.date)}</p>}
           </section>
         })}
         {show === 'open' && !audit.lines.some(todo) && <p className="soft">Nothing left to plan.</p>}
         <Fold summary="About this check"><div className="stack loose degree-about">
           <p>Pathway wrote these rules from {uni.source}, read on {nice(uni.dataAsOf)}. Only {uni.links.audit.name} can confirm your degree.</p>
           <Official />
-        {audit.groups.length > 2 && <section className="section"><h2>Counting toward two programs</h2>
+        {audit.groups.length > 2 && <section className="section"><h2>Counting Toward Two Programs</h2>
           {twice.length ? <ul className="stack">{twice.map((x) => <li key={x.code}><CourseLink code={x.code} /><span className="soft small degree-under">{listed(x.programs)}</span></li>)}</ul> : <p className="soft">None yet.</p>}
           {limit && <p className="soft small">{twice.length} of {limit.courses} allowed. {limit.text}</p>}</section>}
-        {!!audit.ignored.length && <section className="section"><h2>Not counted</h2>
+        {!!audit.ignored.length && <section className="section"><h2>Not Counted</h2>
           <ul className="stack">{audit.ignored.map((x) => <li key={x.code}><CourseLink code={x.code} /><span className="soft small degree-under">{x.why}</span></li>)}</ul></section>}
         </div></Fold>
     </div>
@@ -79,16 +82,12 @@ export function CourseLink({ code, children }: { code: string; children?: ReactN
     : <span className="code">{code}</span>
 }
 
-function remaining(uni: ReturnType<typeof useUni>['uni'], line: Line): string {
-  const { req, status, items } = line
+function remaining({ status, items }: Line): string {
   if (status === 'needs verification') return 'Check this yourself'
   if (status === 'completed') return 'Done'
   const waiting = (stage: Stage) => listed(items.filter((i) => i.stage === stage).map((i) => i.course.code).slice(0, 3))
   if (status === 'in progress') return items.filter((i) => i.stage === 'now').length > 3 ? 'In progress' : `Pass ${waiting('now')}`
-  if (status === 'planned') return 'Planned'
-  if (req.kind !== 'spread') return `${credits(uni, left(line))} left`
-  const n = left(line)
-  return `${n} ${n === 1 ? 'area' : 'areas'} left`
+  return 'Planned'
 }
 
 function Row({ line, used, open, flip }: { line: Line; used: Map<string, Line[]>; open: boolean; flip: () => void }) {
@@ -103,7 +102,7 @@ function Row({ line, used, open, flip }: { line: Line; used: Map<string, Line[]>
       <button type="button" className="degree-flip" aria-expanded={open} aria-controls={open ? body : undefined} onClick={flip}>
         <span className="degree-chev"><Icon as={ChevronRight} size={14} /></span>
         <span className={`tag ${tone}`}><Icon as={icon} /></span>
-        <span className="degree-name"><span className="strong">{req.label}</span><span className="sr">Status: {status}.</span><span className="soft small">{remaining(uni, line)}</span></span>
+        <span className="degree-name"><span className="strong">{req.label}</span><span className="sr">Status: {status}.</span>{status !== 'outstanding' && <span className="soft small">{remaining(line)}</span>}</span>
         {req.kind !== 'manual' && <span className="degree-progress"><Slots line={line} /><span className="nums small"><span className="sr">, </span>{show(Math.min(line.need, line.done + line.now + line.planned))} of {show(line.need)}{line.unit === 'credits' ? '' : ' areas'}</span></span>}
       </button>
       {status === 'outstanding' && <button type="button" className="btn degree-find" onClick={find}>Find<span className="sr"> courses for {req.label}, {line.group}</span></button>}
@@ -141,7 +140,7 @@ function Detail({ id, line, used, find }: { id: string; line: Line; used: Map<st
     })}</ul>}
     {stages.map(([stage, own]) => <Evidence key={stage} stage={stage} items={own} line={line} used={used} />)}
     {status === 'outstanding' && <section className="stack tight">
-      <h3>{options.length ? 'Courses that would count' : 'No course in Pathway fills this'}</h3>
+      <h3>{options.length ? 'Courses That Would Count' : 'No Course in Pathway Fills This'}</h3>
       {!!options.length && <div className="list">{options.slice(0, 3).map((x) => <Option key={x.course.code} found={x} />)}</div>}
       {options.length > 3 && <p><button type="button" className="link" onClick={find}>See all</button></p>}
     </section>}
@@ -185,10 +184,10 @@ function Option({ found: { course, fit, reasons } }: { found: Found }) {
 function ByCourse({ audit, used }: { audit: Audit; used: Map<string, Line[]> }) {
   const { uni, profile } = useUni()
   const { items } = countable(uni, profile.attempts, profile.plan)
-  if (!items.length) return <Empty title="No courses yet"></Empty>
+  if (!items.length) return <Empty title="No Courses Yet" />
   return <div className="stack loose">{(['done', 'now', 'planned'] as const).map((stage) => {
     const own = items.filter((i) => i.stage === stage)
-    return !!own.length && <section key={stage} className="section"><header><h2>{STAGE[stage][1]}</h2><span className="soft small">{credits(uni, own.reduce((t, i) => t + i.course.credits, 0))}</span></header>
+    return !!own.length && <section key={stage} className="section"><header><h2>{stage === 'now' ? 'In Progress' : STAGE[stage][1]}</h2><span className="soft small">{credits(uni, own.reduce((t, i) => t + i.course.credits, 0))}</span></header>
       <ul className="list">{own.map(({ course }) => {
         const lines = used.get(course.code) ?? []
         return <li key={course.code} className="degree-by"><CourseLink code={course.code} /><span className="soft small nums">{num(uni, course.credits)}</span>

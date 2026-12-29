@@ -59,7 +59,7 @@ export function SetupHistory({ onReview }: { /** Told when a pasted list is wait
     <div className="stack loose">
       {rows ? (
         <section className="section" aria-labelledby="setup-check">
-          <header><h2 id="setup-check" ref={review} tabIndex={-1}>{plural(rows.length, 'course')} found. Is this right?</h2></header>
+          <header><h2 id="setup-check" ref={review} tabIndex={-1}>{plural(rows.length, 'Course')} Found. Is This Right?</h2></header>
           {rows.some((r) => doubt(uni, r)) && <Note tone="warn">{plural(rows.filter((r) => doubt(uni, r)).length, 'line needs', 'lines need')} a look. You can still add them as they are.</Note>}
           <Rows uni={uni} rows={rows} check
             onEdit={(i, next) => setRows(rows.map((r, n) => (n === i ? { ...r, ...next, issue: undefined } : r)))}
@@ -73,7 +73,7 @@ export function SetupHistory({ onReview }: { /** Told when a pasted list is wait
             <label className="field"><span>Your courses, one on each line</span>
               <textarea className="textarea setup-paste" rows={7} value={text} aria-describedby="setup-how" placeholder={uni.sample.paste.split('\n').slice(0, 3).join('\n')} spellCheck={false}
                 onChange={(e) => setText(e.target.value)} /></label>
-            <p id="setup-how" className="small soft">Code first, then the grade or "in progress". A term such as {pastTerms(uni)[1]} is read too. {uni.gradeHint} Leave out your name and student number.</p>
+            <p id="setup-how" className="small soft">Write "in progress" for courses you are taking now. Leave out your name and student number.</p>
             <div className="row wrap"><button type="submit" className="btn primary" disabled={!text.trim()}>Read my courses</button>
               <button type="button" className="btn plain" onClick={() => { setText(uni.sample.paste); inspect(uni.sample.paste) }}>Try it with a sample record</button></div>
           </form> : <div className="stack">
@@ -81,18 +81,18 @@ export function SetupHistory({ onReview }: { /** Told when a pasted list is wait
             {open.length ? <ul className="list">{open.slice(0, 6).map((c) => (
               <li key={c.code} className="item setup-pick"><span className="grow"><span className="code">{c.code}</span> {c.title}<span className="small soft setup-sub">{credits(uni, c.credits)}, {c.dept}</span></span>
                 <button type="button" className="btn" onClick={() => add(c.code, 'done')}>Completed<span className="sr"> {c.code}</span></button><button type="button" className="btn" onClick={() => add(c.code, 'now')}>Taking it now<span className="sr"> {c.code}</span></button></li>
-            ))}</ul> : <Empty title="No course like that"><p>Check the code, or search by title. Pathway has {uni.courses.length} {uni.short} courses so far.</p></Empty>}
+            ))}</ul> : <Empty title="No Course Like That"><p>Check the code, or search by title. Pathway has {uni.courses.length} {uni.short} courses so far.</p></Empty>}
           </div>}
         </section>
       )}
 
       {!!profile.attempts.length && <section className="section" aria-labelledby="setup-record">
-        <header><h2 id="setup-record">On your record</h2><span className="count">{plural(profile.attempts.length, 'course')}</span></header>
+        <header><h2 id="setup-record">On Your Record</h2><span className="count">{plural(profile.attempts.length, 'course')}</span></header>
         <Rows uni={uni} rows={profile.attempts}
           onEdit={(i, next) => change((p) => ({ ...p, attempts: p.attempts.map((a, n) => (n === i ? toAttempt({ ...a, ...next }) : a)) }))}
           onRemove={(i) => change((p) => ({ ...p, attempts: p.attempts.filter((_, n) => n !== i) }), `${profile.attempts[i].code} removed from your record`)} />
-        <label className="check setup-full"><input type="checkbox" checked={profile.complete} aria-describedby="setup-full" onChange={(e) => { const complete = e.target.checked; change((p) => ({ ...p, complete })) }} />This is everything I have taken</label>
-        <p id="setup-full" className="small soft">When this is off, a prerequisite that is not listed shows as "check" instead of "missing".</p>
+        <label className="check setup-full"><input type="checkbox" checked={profile.complete} aria-describedby={profile.complete ? undefined : 'setup-full'} onChange={(e) => { const complete = e.target.checked; change((p) => ({ ...p, complete })) }} />This is everything I have taken</label>
+        {!profile.complete && <p id="setup-full" className="small soft">Prerequisites you have not listed show as "check", not "missing".</p>}
       </section>}
     </div>
   )
@@ -103,7 +103,7 @@ function Rows({ uni, rows, check, onEdit, onRemove }: { uni: University; rows: R
   const terms = [...new Set(rows.map((r) => r.term))].sort((a, b) => rank(b) - rank(a))
   return <div className="stack">{terms.map((t) => (
     <div key={t ?? 'none'}>
-      {(terms.length > 1 || t) && <h3 className="setup-term">{t ?? 'Term not given'}</h3>}
+      {(terms.length > 1 || t) && <h3 className="setup-term">{t ?? 'Term Not Given'}</h3>}
       <ul className="list">{rows.map((r, i) => {
         if (r.term !== t) return null
         const course = courseOf(uni, r.code)

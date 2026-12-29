@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { healthy, start, universities } from './helpers'
+import { healthy, login, start, universities } from './helpers'
 
 for (const uni of universities)
   for (const [width, scheme] of [[1440, 'light'], [390, 'dark']] as const)
@@ -34,7 +34,7 @@ for (const uni of universities) for (const [width, scheme] of [[1280, 'light'], 
     await page.emulateMedia({ colorScheme: scheme })
     await start(page, uni.id, 'view=overview')
     const nav = page.getByRole('navigation', { name: 'Main' }).locator('visible=true')
-    for (const name of ['Overview', 'My degree', 'Explore courses', 'Timetable', 'Professors', /^Saved/, 'Settings']) {
+    for (const name of ['Overview', 'My Degree', 'Explore Courses', 'Timetable', 'Professors', /^Saved/, 'Settings']) {
       await nav.getByRole('button', { name }).click()
       await healthy(page)
     }
@@ -55,15 +55,15 @@ test('the sidebar folds, stays folded, and gives each screen back as it was left
   await side.getByRole('button', { name: 'Timetable' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('timetable')
   expect(await page.evaluate(() => scrollY)).toBe(0)
-  await side.getByRole('button', { name: 'Explore courses' }).click()
+  await side.getByRole('button', { name: 'Explore Courses' }).click()
   await expect(page.getByRole('button', { name: 'Prerequisites met', exact: true })).toHaveAttribute('aria-pressed', 'true')
   expect(await page.evaluate(() => scrollY)).toBe(400)
   await page.getByRole('separator', { name: 'Width of your week' }).press('ArrowLeft')
-  await expect(page.getByRole('separator', { name: 'Width of your week' })).toHaveAttribute('aria-valuenow', '400')
+  await expect(page.getByRole('separator', { name: 'Width of your week' })).toHaveAttribute('aria-valuenow', '380')
   // Each university keeps its own plan and filters.
   await side.getByRole('button', { name: /Switch university/ }).click()
   await page.getByRole('menuitemradio', { name: 'New York University' }).click()
-  await side.getByRole('button', { name: 'Explore courses' }).click()
+  await side.getByRole('button', { name: 'Explore Courses' }).click()
   await expect(page.getByRole('button', { name: 'Prerequisites met', exact: true })).toHaveAttribute('aria-pressed', 'false')
 })
 
@@ -81,7 +81,7 @@ for (const [system, host] of [['dark', 'light'], ['light', 'dark'], ['dark', nul
       stamp()
       new MutationObserver(stamp).observe(root, { attributes: true })
     }, host)
-    const shows = (theme: string) => expect(page.locator('body')).toHaveCSS('background-color', theme === 'dark' ? 'rgb(18, 18, 20)' : 'rgb(250, 250, 252)')
+    const shows = (theme: string) => expect(page.locator('body')).toHaveCSS('background-color', theme === 'dark' ? 'rgb(14, 18, 32)' : 'rgb(248, 248, 246)')
     const first = host ?? system
     const other = first === 'dark' ? 'light' : 'dark'
     await shows(first)
@@ -90,6 +90,7 @@ for (const [system, host] of [['dark', 'light'], ['light', 'dark'], ['dark', nul
     await press.click()
     await shows(first)
     await page.getByRole('button', { name: 'Explore a demo plan' }).click()
+    await login(page)
     await expect(page.locator('.shell')).toBeVisible()
     await press.click()
     await shows(other)

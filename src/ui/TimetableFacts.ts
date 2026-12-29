@@ -1,7 +1,7 @@
 import type { Context } from '../domain/context'
 import { applySections, applyVariation } from '../domain/edit'
 import { carried } from '../domain/roadmap'
-import { check, clash, clock, components, hitsBlock, measure, missed, running, siblings, walkMinutes, type Metrics, type Schedule } from '../domain/timetable'
+import { check, clash, components, hitsBlock, measure, missed, running, siblings, walkMinutes, type Schedule } from '../domain/timetable'
 import type { Block, Day, Meeting, Planned, Profile, Section, University } from '../domain/types'
 
 export const minutes = (min: number) => {
@@ -91,30 +91,6 @@ export function options(ctx: Context, found: Schedule[]): Option[] {
       return { ...describe(ctx, running(uni, use(profile), term.id), v.plan), id: v.id, kind: 'saved', name: v.name, use }
     }),
   ]
-}
-
-type Measure = { value: (o: Option) => number | null; /** Smallest difference worth mentioning. */ step: number; good: (o: Option) => string; cost: (o: Option) => string }
-const time = (key: 'earliest' | 'latest') => ({ metrics }: Option) => clock((metrics as Metrics)[key]!)
-// Lower is better in all of them.
-const MEASURES: Measure[] = [
-  { value: (o) => o.metrics.days, step: 1, good: (o) => `Only ${o.metrics.days} ${o.metrics.days === 1 ? 'day' : 'days'} with classes`, cost: (o) => `Classes on ${o.metrics.days} days` },
-  { value: (o) => o.metrics.earliest && -o.metrics.earliest, step: 30, good: (o) => `Nothing before ${time('earliest')(o)}`, cost: (o) => `A ${time('earliest')(o)} start` },
-  { value: (o) => o.metrics.latest, step: 30, good: (o) => `Done by ${time('latest')(o)}`, cost: (o) => `Class until ${time('latest')(o)}` },
-  { value: (o) => o.metrics.gaps, step: 30, good: (o) => (o.metrics.gaps ? `Only ${minutes(o.metrics.gaps)} between classes all week` : 'No gaps between classes'), cost: (o) => `${minutes(o.metrics.gaps)} between classes over the week` },
-]
-/** What picking this one gains and costs next to the others. Says nothing about a measure they all share. */
-export function tradeoff(o: Option, all: Option[]): { good: string[]; cost: string[] } {
-  const [good, cost]: string[][] = [[], []]
-  for (const m of MEASURES) {
-    const mine = m.value(o)
-    const values = all.flatMap((x) => m.value(x) ?? [])
-    if (mine === null || values.length < 2) continue
-    const [low, high] = [Math.min(...values), Math.max(...values)]
-    if (high - low < m.step) continue
-    if (mine === low) good.push(m.good(o))
-    else if (mine === high) cost.push(m.cost(o))
-  }
-  return { good, cost }
 }
 
 /** Courses whose sections differ between two timetables. */

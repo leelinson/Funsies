@@ -11,8 +11,8 @@ import { num, useUni, type View } from './store'
 
 type Entry = { id: string; group: string; label: string; hint?: string; icon: LucideIcon; run: () => void }
 export const SCREENS: { view: View; label: string; icon: LucideIcon; key: string }[] = [
-  { view: 'overview', label: 'Overview', icon: House, key: 'O' }, { view: 'degree', label: 'My degree', icon: GraduationCap, key: 'D' },
-  { view: 'explore', label: 'Explore courses', icon: Compass, key: 'E' }, { view: 'timetable', label: 'Timetable', icon: CalendarDays, key: 'T' },
+  { view: 'overview', label: 'Overview', icon: House, key: 'O' }, { view: 'degree', label: 'My Degree', icon: GraduationCap, key: 'D' },
+  { view: 'explore', label: 'Explore Courses', icon: Compass, key: 'E' }, { view: 'timetable', label: 'Timetable', icon: CalendarDays, key: 'T' },
   { view: 'professors', label: 'Professors', icon: User, key: 'P' }, { view: 'saved', label: 'Saved', icon: Bookmark, key: 'S' },
 ]
 
@@ -36,10 +36,10 @@ export function Palette({ flipTheme }: { flipTheme: () => void }) {
       id: p.id, group: 'Professors', label: p.name, hint: p.dept, icon: User, run: () => go({ prof: p.id }),
     })) : []
     const reqs = (audit?.lines ?? []).filter((l) => specific(l) && l.status === 'outstanding' && (!q.trim() || hit(`${l.req.label} ${l.group} requirement`))).slice(0, q.trim() ? 4 : 3).map((l): Entry => ({
-      id: l.key, group: 'Requirements you still need', label: l.req.label, hint: `${l.unit === 'credits' ? num(uni, left(l)) : left(l)} ${l.unit} left`, icon: ListChecks,
+      id: l.key, group: 'Requirements You Still Need', label: l.req.label, hint: `${l.unit === 'credits' ? num(uni, left(l)) : left(l)} ${l.unit} left`, icon: ListChecks,
       run: () => open('explore', { f: encode({ ...NO_FILTERS, req: l.key }) }),
     }))
-    const screens = SCREENS.filter((s) => hit(s.label)).map((s): Entry => ({ id: s.view, group: 'Go to', label: s.label, icon: s.icon, hint: `G ${s.key}`, run: () => open(s.view) }))
+    const screens = SCREENS.filter((s) => hit(s.label)).map((s): Entry => ({ id: s.view, group: 'Go To', label: s.label, icon: s.icon, hint: `G ${s.key}`, run: () => open(s.view) }))
     const actions = [
       act('Generate timetable options', Sparkles, () => open('timetable', { tab: 'options' })),
       act('Compare plan scenarios', GraduationCap, () => open('degree', { tab: 'scenarios' })),

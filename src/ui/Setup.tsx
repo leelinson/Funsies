@@ -6,7 +6,7 @@ import { left, listed, specific } from '../domain/audit'
 import { suggest } from '../domain/discover'
 import { project } from '../domain/roadmap'
 import type { Program } from '../domain/types'
-import { Empty, Icon, Meter, MeterKey, Modal, Tabs, Tag } from './kit'
+import { Empty, Fold, Icon, Meter, MeterKey, Modal, Tabs, Tag } from './kit'
 import { AddCourse } from './parts'
 import { ProgramPicker } from './ProgramPicker'
 import { SetupHistory } from './SetupHistory'
@@ -14,10 +14,10 @@ import { blank, credits, num, plural, sampleProfile, unchecked, useUni, usualCou
 import './Setup.css'
 
 const STEPS = [
-  { id: 'degree', name: 'Degree', title: 'Which school are you in?', text: '' },
-  { id: 'programs', name: 'Programs', title: 'What are you studying?', text: '' },
-  { id: 'courses', name: 'Courses', title: 'What have you taken so far?', text: 'Include what you are taking now.' },
-  { id: 'pace', name: 'Your plan', title: 'Here is where you stand', text: '' },
+  { id: 'degree', name: 'Degree', title: 'Which School Are You In?' },
+  { id: 'programs', name: 'Programs', title: 'What Are You Studying?' },
+  { id: 'courses', name: 'Courses', title: 'What Have You Taken So Far?' },
+  { id: 'pace', name: 'Your Plan', title: 'Here Is Where You Stand' },
 ] as const
 
 /** New students get four short steps. After that the same pieces sit on one page as settings. */
@@ -41,14 +41,14 @@ function Guide({ at }: { at: number }) {
   const to = (by: 1 | -1) => at + by + (skip(at + by) ? by : 0)
   const blankStep = { degree: !profile.degree, programs: !profile.programs.length, courses: !profile.attempts.length, pace: false }[step.id]
   return (
-    <div className="page setup">
+    <div className="page setup setup-guide">
       <nav aria-label="Setup steps"><ol className="setup-steps">{STEPS.map((s, i) => (
         <li key={s.id}><button type="button" aria-current={i === at ? 'step' : undefined} disabled={skip(i)} onClick={() => go({ tab: s.id })}>
           <b aria-hidden="true">{i < at && !skip(i) ? <Icon as={CheckIcon} size={13} /> : i + 1}</b>{s.name}</button></li>
       ))}</ol></nav>
       <div className="columns setup-columns">
         <div className="stack loose">
-          <header className="setup-head"><h1 ref={title} tabIndex={-1}>{step.title}</h1>{step.text && <p className="soft">{step.text}</p>}</header>
+          <h1 ref={title} tabIndex={-1}>{step.title}</h1>
           {step.id === 'degree' && <DegreeChoice />}
           {step.id === 'programs' && <ProgramChoice />}
           {step.id === 'courses' && <SetupHistory onReview={setReviewing} />}
@@ -61,7 +61,7 @@ function Guide({ at }: { at: number }) {
             {at < 3 && <button type="button" className="btn plain big" onClick={() => open('explore')}>Browse courses</button>}
           </footer>}
         </div>
-        <aside className="setup-aside" aria-label="What Pathway knows so far"><Standing />
+        <aside className="setup-aside" aria-label="What Pathway knows so far"><Standing finish={step.id !== 'pace'} />
           <p className="small soft">Saved in this browser only. Never enter your {uni.short} password here.</p></aside>
       </div>
     </div>
@@ -69,7 +69,7 @@ function Guide({ at }: { at: number }) {
 }
 
 /** The payoff of each answer, updated as it is given. */
-function Standing() {
+function Standing({ finish }: { finish: boolean }) {
   const { uni, profile, audit, degree, ctx } = useUni()
   if (!audit || !degree) return null
   const open = audit.lines.filter((l) => specific(l) && l.status === 'outstanding')
@@ -78,10 +78,9 @@ function Standing() {
   return <div className="stack" role="status">
     <h2>{degree.name}</h2>
     {!!audit.total && <><p className="between"><span className="soft">Credits</span><span className="nums">{num(uni, audit.earned + audit.now + audit.planned)} of {credits(uni, audit.total)}</span></p><Meter line={line} /><MeterKey uni={uni} line={line} /></>}
-    <div><h3>{open.length ? `${plural(open.length, 'requirement')} still open` : degree.listed ? unchecked(degree.school) : 'Everything we can check is covered'}</h3>
-      <ul className="setup-open">{open.slice(0, 5).map((l) => <li key={l.key} className="between"><span>{l.req.label}<span className="small soft setup-sub">{l.group}</span></span><span className="small soft nums">{l.unit === 'credits' ? credits(uni, left(l)) : plural(left(l), 'area')} left</span></li>)}</ul>
-      {open.length > 5 && <p className="small soft">And {open.length - 5} more.</p>}</div>
-    {plan && !!profile.attempts.length && <p>{plan.text}</p>}
+    {open.length ? <Fold summary={`${plural(open.length, 'requirement')} still open`}>
+      <ul className="setup-open">{open.map((l) => <li key={l.key} className="between"><span>{l.req.label}<span className="small soft setup-sub">{l.group}</span></span><span className="small soft nums">{l.unit === 'credits' ? credits(uni, left(l)) : plural(left(l), 'area')} left</span></li>)}</ul></Fold> : <p>{degree.listed ? unchecked(degree.school) : 'Everything we can check is covered'}</p>}
+    {finish && plan && !!profile.attempts.length && <p>{plan.text}</p>}
   </div>
 }
 
@@ -111,17 +110,16 @@ function DegreeChoice() {
 }
 
 function ProgramChoice() {
-  const { uni, profile, degree, audit, change } = useUni()
-  if (!degree) return <Empty title="Choose a school first"></Empty>
+  const { profile, degree, audit, change } = useUni()
+  if (!degree) return <Empty title="Choose a School First" />
   const flip = (p: Program) => {
     const on = profile.programs.includes(p.id)
     change((x) => ({ ...x, programs: on ? x.programs.filter((id) => id !== p.id) : [...x.programs, p.id] }))
   }
   const mix = audit?.warnings.find((w) => w.id.startsWith('mix:'))
   return <div className="stack loose">
-    <div className="stack tight" role="status">
-      {degree.listed ? <p>Pathway does not check the rules of {degree.school}.</p> : <><p><span className="strong">{degree.school} accepts</span> {degree.combinations.map((c) => c.label.toLowerCase()).join(', or ')}.</p>
-      {!profile.programs.length ? null : mix ? <Tag tone={mix.id === 'mix:short' ? 'info' : 'warn'}>{mix.text}</Tag> : <Tag tone="good">That makes a full degree</Tag>}</>}
+    <div role="status">
+      {degree.listed ? <p>Pathway does not check the rules of {degree.school}.</p> : !profile.programs.length ? <p>{degree.school} accepts {degree.combinations.map((c) => c.label.toLowerCase()).join(', or ')}.</p> : mix ? <Tag tone={mix.id === 'mix:short' ? 'info' : 'warn'}>{mix.text}</Tag> : <Tag tone="good">That makes a full degree</Tag>}
     </div>
     <ProgramPicker degree={degree.id} value={profile.programs} onFlip={flip} />
   </div>
@@ -134,7 +132,7 @@ function Pace() {
   const plan = project(ctx)
   const set = (pace: number) => change((p) => ({ ...p, pace }))
   return <section className="section" aria-labelledby="setup-pace">
-    <header><h2 id="setup-pace">Credits in a usual term</h2><output className="nums strong" htmlFor="setup-range">{credits(uni, profile.pace)}, about {plural(Math.round(profile.pace / size), 'course')}</output></header>
+    <header><h2 id="setup-pace">Credits in a Usual Term</h2><output className="nums strong" htmlFor="setup-range">{credits(uni, profile.pace)}, about {plural(Math.round(profile.pace / size), 'course')}</output></header>
     <input id="setup-range" type="range" aria-labelledby="setup-pace" aria-valuetext={credits(uni, profile.pace)} min={min} max={uni.load.max} step={step} value={profile.pace} onChange={(e) => set(Number(e.target.value))} />
     <div className="between small soft"><span>{credits(uni, min)}</span><span>Most without permission: {credits(uni, uni.load.max)}</span></div>
     {plan ? <p className="strong" role="status">{plan.text}</p> : <p className="soft">Choose a school to see your finish.</p>}
@@ -143,16 +141,15 @@ function Pace() {
 
 /** Something useful to do before leaving setup. */
 function Next() {
-  const { uni, ctx, term, go } = useUni()
+  const { ctx, term, go } = useUni()
   const found = suggest(ctx, 3)
   // Added courses drop out of the suggestions, so keep the ones first shown.
   const [codes] = useState(() => found.map((f) => ({ course: f.course, why: f.reasons })))
   return !!codes.length && <section className="section" aria-labelledby="setup-next">
-    <header><h2 id="setup-next">Good next courses for {term.name}</h2></header>
+    <header><h2 id="setup-next">Good Next Courses for {term.name}</h2></header>
     <ul className="list">{codes.map(({ course, why }) => <li key={course.code} className="item setup-next">
       <span className="grow"><button type="button" className="link" onClick={() => go({ course: course.code })}>{course.code} {course.title}</button><span className="small soft setup-sub">{why[0]}</span></span>
       <AddCourse course={course} /></li>)}</ul>
-    <p className="small soft">This is a plan, not registration.</p>
   </section>
 }
 
@@ -163,10 +160,10 @@ function Details() {
   const had = listed([plural(profile.attempts.length, 'course') + ' on your record', plural(profile.plan.length, 'planned course'), plural(profile.saved.length, 'saved course')])
   return (
     <div className="page setup">
-      <header className="page-head"><div><h1>Your details</h1></div></header>
+      <header className="page-head"><div><h1>Your Details</h1></div></header>
       <Tabs label="Your details" value={tab} onChange={setTab} options={[{ value: 'degree', label: 'School' }, { value: 'programs', label: 'Programs' }, { value: 'courses', label: 'Courses' }, { value: 'pace', label: 'Pace' }, { value: 'data', label: 'Data' }]} />
       <div className="setup-part">
-        {tab === 'degree' && <div className="stack loose"><fieldset className="stack tight"><legend>University</legend>{universities.map((u) => <label key={u.id} className="check"><input type="radio" name="setup-uni" checked={u.id === uni.id} onChange={() => { enter(u.id); open('setup') }} />{u.name}</label>)}</fieldset><DegreeChoice /></div>}
+        {tab === 'degree' && <div className="stack loose"><fieldset className="setup-uni"><legend>University</legend>{universities.map((u) => <label key={u.id} className="check"><input type="radio" name="setup-uni" checked={u.id === uni.id} onChange={() => { enter(u.id); open('setup') }} />{u.name}</label>)}</fieldset><DegreeChoice /></div>}
         {tab === 'programs' && <ProgramChoice />}
         {tab === 'courses' && <SetupHistory />}
         {tab === 'pace' && <Pace />}
@@ -174,7 +171,7 @@ function Details() {
           <button type="button" className="btn" onClick={() => setAsk('sample')}>Load the sample student</button>
           <button type="button" className="btn danger" onClick={() => setAsk('clear')}>Start over</button></div></div>}
       </div>
-      {ask && <Modal width={460} label={ask === 'clear' ? 'Start over' : 'Load the sample student'} title={ask === 'clear' ? `Start over at ${uni.short}?` : 'Replace your details with the sample?'} onClose={() => setAsk(null)}
+      {ask && <Modal width={460} label={ask === 'clear' ? 'Start over' : 'Load the sample student'} title={ask === 'clear' ? `Start Over at ${uni.short}?` : 'Replace Your Details With the Sample?'} onClose={() => setAsk(null)}
         footer={<><button type="button" className="btn danger" onClick={() => {
           change(() => (ask === 'clear' ? blank(uni) : sampleProfile(uni)), ask === 'clear' ? `${uni.short} details cleared` : 'Sample student loaded')
           setAsk(null)

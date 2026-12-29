@@ -1,15 +1,15 @@
 'use client'
 import { ArrowUpDown, ChevronDown, GitCompareArrows, LayoutGrid, List, ListFilter, Search, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
-import { NO_FILTERS, decode, discover, encode, type Filters, type Found } from '../domain/discover'
+import { decode, discover, encode, type Filters, type Found } from '../domain/discover'
 import { planCourse } from '../domain/edit'
 import { DAYS, DAY_NAMES, check, clashes, clock, running } from '../domain/timetable'
 import type { Day } from '../domain/types'
 import { CourseRow, CourseTile } from './CourseTile'
-import { Count, Empty, Icon, IconButton, Menu, Meter, MeterKey, MiniWeek, Modal, Segmented, Tabs, usePhone, useSetting } from './kit'
+import { Empty, Icon, IconButton, Menu, Meter, MiniWeek, Modal, Segmented, Tabs, usePhone, useSetting } from './kit'
 import { SORTS, chips, grouped, hasWorkload, levelText, lineName, needs, progress, sorted, timesOf, understand, type Group, type Sort } from './exploreFacts'
 import { SectionOptions, firstLook } from './SectionOptions'
-import { credits, num, plural, sectionsOf, useUni, usualCourse } from './store'
+import { credits, plural, sectionsOf, useUni, usualCourse } from './store'
 import { Week } from './Week'
 import './Explore.css'
 
@@ -19,7 +19,7 @@ const MOST = 4
 type Look = { code: string; ids: string[] }
 
 export function Explore() {
-  const { uni, profile, term, audit, degree, ctx, route, go, open } = useUni()
+  const { uni, term, audit, ctx, route, go, open } = useUni()
   const phone = usePhone()
   const f = route.f ?? ''
   const filters = useMemo(() => decode(f), [f])
@@ -31,7 +31,7 @@ export function Explore() {
   const [sheet, setSheet] = useState(false)
   const [tab, setTab] = useState('')
   const [view, setView] = useSetting('courses', 'list')
-  const [wide, setWide] = useSetting('week', '380')
+  const [wide, setWide] = useSetting('week', '360')
   const [look, setLook] = useState<Look | null>(null)
   // Whatever changes the list, the term or the school also ends the look, so the calendar never shows a course nobody is choosing.
   useEffect(() => setLook(null), [f, tab, term.id, uni.id, view])
@@ -62,7 +62,7 @@ export function Explore() {
   const flip = (code: string) => setPicked((p) => (p.includes(code) ? p.filter((c) => c !== code) : [...p, code].slice(-MOST)))
 
   return <div className="page explore">
-    <header className="explore-head"><h1>Explore courses</h1>
+    <header className="explore-head"><h1>Explore Courses</h1>
       <Segmented label="Show courses as" value={view as 'list' | 'cards'} onChange={setView} options={[{ value: 'list', label: <><Icon as={List} />List</> }, { value: 'cards', label: <><Icon as={LayoutGrid} />Cards</> }]} /></header>
 
     <search className="explore-ask">
@@ -93,9 +93,9 @@ export function Explore() {
         </div>}
       <div className="explore-count">
         <p role="status" className="strong">{plural(results.length, 'course')}</p>
-        {left > 0 && results.length > 0 && <Menu className="btn plain" trigger={<>{left} hidden<Icon as={ChevronDown} size={14} /></>}><h3>Hidden because</h3>{lift}</Menu>}
+        {left > 0 && results.length > 0 && <Menu className="btn plain" trigger={<>{left} hidden<Icon as={ChevronDown} size={14} /></>}><h3>Hidden Because</h3>{lift}</Menu>}
         <Menu className="btn plain" label={`Sorted by: ${SORTS[sort]}. Change`} trigger={<><Icon as={ArrowUpDown} size={14} /><span className="explore-sort">{SORTS[sort]}</span></>}>
-          <h3>Sort by</h3>
+          <h3>Sort By</h3>
           {(Object.keys(SORTS) as Sort[]).filter((s) => s !== 'light' || hasWorkload(uni)).map((s) => <button key={s} type="button" role="menuitemradio" aria-checked={s === sort} onClick={() => go({ tab: s === 'useful' ? undefined : s })}>{SORTS[s]}</button>)}
         </Menu>
       </div>
@@ -104,22 +104,18 @@ export function Explore() {
     <div className={`explore-split${audit && !outstanding.length ? ' no-needs' : ''}`} style={{ '--week': `${wide}px` } as React.CSSProperties}>
     {!audit ? <p className="explore-needs"><button type="button" className="btn" onClick={() => open('setup')}>Add your degree</button></p>
       : outstanding.length > 0 && <section className="explore-needs" aria-label="You still need">
-        <h2>Still needed</h2>
+        <h2>Still Needed</h2>
         <div className="explore-strip">{outstanding.map((l) => (
           <button key={l.key} type="button" className="explore-need" aria-pressed={filters.req === l.key} onClick={() => set({ req: filters.req === l.key ? null : l.key, group: [] })}>
-            <span>{lineName(outstanding, l)}</span><Meter line={l} unit={l.unit === 'credits' ? usualCourse(uni) : 1} /><small>{progress(ctx, l)}</small>
+            <span>{lineName(outstanding, l)}</span><Meter line={l} unit={l.unit === 'credits' ? usualCourse(uni) : 1} /><small className="nums">{progress(ctx, l).replace(l.unit, '')}<span className="sr">{l.unit}</span></small>
           </button>))}</div>
-        {!degree?.listed && <div className="explore-total small">
-          <p className="between"><span className="strong">Whole degree</span><span className="soft nums">{num(uni, audit.earned + audit.now + audit.planned)} of {num(uni, audit.total)}</span></p>
-          <Meter line={{ need: audit.total, done: audit.earned, now: audit.now, planned: audit.planned }} />
-          <MeterKey uni={uni} line={{ done: audit.earned, now: audit.now, planned: audit.planned }} /></div>}
       </section>}
     <section className="explore-results" aria-label="Courses">
       {line?.groups && line.status === 'outstanding' && <div className="pills" role="group" aria-label="Areas you still need">{line.groups.filter((g) => g.all < g.each).map((g) => (
         <button key={g.name} type="button" className="pill" aria-pressed={filters.group.includes(g.name)} onClick={() => set({ group: filters.group.includes(g.name) ? [] : [g.name] })}><span className="clip">{g.name}</span></button>))}</div>}
-      {groups.length > 1 && <Tabs label="Courses by what you can do with them" value={group.id} options={groups.map((g) => ({ value: g.id, label: <>{g.title} <Count n={g.items.length} /></> }))} onChange={setTab} />}
-      {group?.items.length > 0 && <Results key={group.id} items={group.items} cards={view === 'cards'} picked={picked} flip={flip} see={setSeen} look={look} setLook={setLook} />}
-      {!results.length && <Empty title="No matches">
+      {groups.length > 1 && <Tabs label="Courses by what you can do with them" value={group.id} options={groups.map((g) => ({ value: g.id, label: g.title }))} onChange={setTab} />}
+      {group?.items.length > 0 && <Results key={group.id} items={group.items} req={filters.req} cards={view === 'cards'} picked={picked} flip={flip} see={setSeen} look={look} setLook={setLook} />}
+      {!results.length && <Empty title="No Matches">
         {hidden.length ? <><p>Lift a filter to see more.</p><div className="explore-lift">{lift}</div></>
           : <p>{active.length || !filters.text ? 'Remove a filter, or say it another way.' : 'Try a topic, a course code or a professor.'}</p>}
         <button type="button" className="btn" onClick={clear}>Show all courses</button>
@@ -146,7 +142,7 @@ export function Explore() {
   </div>
 }
 
-function Results({ items, cards, picked, flip, see, look, setLook }: { items: Found[]; cards: boolean; picked: string[]; flip: (code: string) => void; see: (x: Found | null) => void; look: Look | null; setLook: (l: Look | null) => void }) {
+function Results({ items, req, cards, picked, flip, see, look, setLook }: { items: Found[]; req: string | null; cards: boolean; picked: string[]; flip: (code: string) => void; see: (x: Found | null) => void; look: Look | null; setLook: (l: Look | null) => void }) {
   const { ctx } = useUni()
   const [all, setAll] = useState(false)
   const shown = all ? items : items.slice(0, FIRST)
@@ -156,7 +152,7 @@ function Results({ items, cards, picked, flip, see, look, setLook }: { items: Fo
       const { code } = x.course
       const on = picked.includes(code)
       const open = look?.code === code
-      return <Course key={code} found={x} className="explore-row" onMouseEnter={() => see(x)} onMouseLeave={() => see(null)} onFocus={() => see(x)} onBlur={() => see(null)}
+      return <Course key={code} found={x} forReq={req} className="explore-row" onMouseEnter={() => see(x)} onMouseLeave={() => see(null)} onFocus={() => see(x)} onBlur={() => see(null)}
         actions={<IconButton icon={GitCompareArrows} label={on ? `Take ${code} out of the comparison` : `Compare ${code}`} aria-pressed={on} onClick={() => flip(code)} />}
         {...(cards ? {} : { look: { open, flip: () => setLook(open ? null : { code, ids: firstLook(ctx, code, x.fitTimes.sets) }) } })}>
         {open && !cards && <Looking look={look} setLook={setLook} />}
@@ -203,7 +199,7 @@ function Beside({ found, look }: { found: Found | null; look: Look | null }) {
   const all = [...own, ...(look ? ghost : [])]
   const bad = all.filter((s) => clashes(check(ctx, s, all.filter((x) => x !== s)))).map((s) => s.id)
   return <aside className="explore-week" aria-label={`Your ${term.name} week`}>
-    <header className="between"><h2>{term.name}</h2><button type="button" className="btn plain" onClick={() => open('timetable')}>Timetable</button></header>
+    <header className="between"><h2>Your Week</h2><button type="button" className="btn plain" onClick={() => open('timetable')}>Timetable</button></header>
     <Week profile={profile} sections={own} ghost={ghost} blocks={profile.blocks} bad={bad} onPick={(s) => go({ course: s.course, prof: undefined })} />
     <p className="soft small" role={look ? 'status' : undefined}>{look ? ghost.length > 0 && `Trying ${look.code} ${names(sectionsOf(uni, look.ids))}.` : !found || mine ? '' : ghost.length ? `${found.course.code} would go here.` : `${found.course.code}: ${found.fitTimes.text}.`}</p>
   </aside>
@@ -227,7 +223,7 @@ function Subject({ filters, set }: PartProps) {
   const { uni } = useUni()
   const here = filters.school.length ? uni.courses.filter((c) => filters.school.includes(c.school)) : uni.courses
   return <><h3>Department</h3><div className="explore-two"><Checks values={unique([...here.map((c) => c.dept), ...filters.dept]).sort()} on={filters.dept} say={String} change={(dept) => set({ dept })} /></div>
-    <h3>{uni.groupLabel === 'Breadth' ? 'Breadth category' : uni.groupLabel}</h3><Checks values={unique(uni.courses.map((c) => c.group)).sort()} on={filters.group} say={String} change={(group) => set({ group })} /></>
+    <h3>{uni.groupLabel === 'Breadth' ? 'Breadth Category' : uni.groupLabel}</h3><Checks values={unique(uni.courses.map((c) => c.group)).sort()} on={filters.group} say={String} change={(group) => set({ group })} /></>
 }
 function School({ filters, set }: PartProps) {
   const { uni } = useUni()
@@ -237,15 +233,15 @@ function School({ filters, set }: PartProps) {
 function Level({ filters, set }: PartProps) {
   const { uni } = useUni()
   const up = (a: number, b: number) => a - b
-  return <><h3>Year level</h3><Checks values={unique(uni.courses.map((c) => c.level)).sort(up)} on={filters.level} say={levelText} change={(level) => set({ level: level.sort(up) })} />
+  return <><h3>Year Level</h3><Checks values={unique(uni.courses.map((c) => c.level)).sort(up)} on={filters.level} say={levelText} change={(level) => set({ level: level.sort(up) })} />
     <h3>Credits</h3><Checks values={unique(uni.courses.map((c) => c.credits)).sort(up)} on={filters.credits} say={(v) => credits(uni, v)} change={(list) => set({ credits: list.sort(up) })} />
     <h3>Prerequisites</h3><label className="check"><input type="checkbox" checked={filters.noPrereq} onChange={(e) => set({ noPrereq: e.target.checked })} />No prerequisites</label></>
 }
 function Schedule({ filters, set }: PartProps) {
-  const { uni, term } = useUni()
+  const { term } = useUni()
   const offered = <label className="check"><input type="checkbox" checked={filters.offered} onChange={(e) => set({ offered: e.target.checked })} />Offered in {term.name}</label>
   const span = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => (from + i) * 60)
-  return <><h3>Keep free</h3><div className="explore-days">{([1, 2, 3, 4, 5] as Day[]).map((d) => (
+  return <><h3>Keep Free</h3><div className="explore-days">{([1, 2, 3, 4, 5] as Day[]).map((d) => (
     <button key={d} type="button" className="pill" aria-pressed={filters.daysOff.includes(d)} onClick={() => set({ daysOff: filters.daysOff.includes(d) ? filters.daysOff.filter((x) => x !== d) : [...filters.daysOff, d].sort() })}><span>{DAYS[d]}<span className="sr">{DAY_NAMES[d].slice(3)}</span></span></button>))}</div>
     <Pick label="Earliest start" value={filters.notBefore} options={span(9, 17)} say={clock} change={(notBefore) => set({ notBefore })} />
     <Pick label="Latest finish" value={filters.notAfter} options={span(12, 21)} say={clock} change={(notAfter) => set({ notAfter })} />

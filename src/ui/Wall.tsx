@@ -64,7 +64,7 @@ export function WallPicture({ ctx, projection, short, onCourse, onGap }: { ctx: 
         {c.bricks.toReversed().map((b) => <button key={b.code} type="button" className={`wall-brick ${hue(profile, b.code)} ${b.stage}`} style={size(b.credits)} title={courseOf(uni, b.code)?.title}
           aria-label={`${b.code} ${courseOf(uni, b.code)?.title ?? ''}, ${{ done: 'completed', now: 'in progress', planned: 'planned' }[b.stage]}`} disabled={!onCourse} onClick={() => onCourse?.(b.code)}><span>{b.code}</span></button>)}
       </div>
-      <p><span className="wall-name">{c.name}</span><span className="wall-short" aria-hidden="true">{c.name.replace(/^(\w)\w* \d\d(\d\d)$/, '$1$2')}</span><span className="soft nums wall-sum">{total(c) ? credits(uni, total(c)) : 'Open'}</span></p>
+      <p><span className="wall-name">{c.name}</span><span className="wall-short" aria-hidden="true">{c.name.replace(/^(\w)\w* \d\d(\d\d)$/, '$1$2')}</span><span className="sr">{total(c) ? credits(uni, total(c)) : 'Open'}</span></p>
     </li>)}</ol>
     <figcaption className="wall-key">
       {([['done', 'Earned', audit!.earned], ['now', 'In progress', audit!.now], ['planned', 'Planned', audit!.planned], ['open', 'Still to plan', projection.remaining]] as const).map(([k, label, n]) => n > 0 && <span key={k}><i className={k} aria-hidden="true" />{label} <b>{num(uni, n)}</b></span>)}

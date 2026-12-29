@@ -48,7 +48,7 @@ export function Roadmap() {
 
   return <>
     <Finish projection={projection} />
-    {!!issues.length && <Fold open={!phone} summary={<h2>{real.length ? `${plural(real.length, 'problem')} to sort out` : 'Worth checking'}</h2>}>
+    {!!issues.length && <Fold open={!phone} summary={<h2>{real.length ? `${plural(real.length, 'Problem')} to Sort Out` : 'Worth Checking'}</h2>}>
       <ul className="list">{list.map((p) => <li key={p.id} className="degree-issue">
         <Tag tone={p.tone} icon={p.tone === 'info' ? Info : TriangleAlert}><span className="sr">{p.issues.map((i) => SHORT[i.kind]).join(', ')}: </span></Tag>
         <p className="grow">{p.issues.map((i) => i.text).join(' ').length > 220 ? <>{p.issues.map((i) => `${i.text.split('. ')[0].replace(/\.$/, '')}.`).join(' ')} <button type="button" className="link" onClick={() => go({ course: p.code, prof: undefined })}>See why</button></> : p.issues.map((i) => i.text).join(' ')}</p>
@@ -60,23 +60,23 @@ export function Roadmap() {
     </div>}
     <div className="degree-road">
       {at !== 'tray' && <div className="degree-years">
-        {!!board.undated.length && (!phone || at === shown[0].from) && <section className="degree-year"><header><h2>Earlier courses</h2><span className="soft small">Term not recorded</span></header>
+        {!!board.undated.length && (!phone || at === shown[0].from) && <section className="degree-year"><header><h2>Earlier Courses</h2><span className="soft small">Term not recorded</span></header>
           <ul className="degree-past degree-undated">{board.undated.map((a) => <PastCourse key={a.code} of={a} />)}</ul></section>}
         {shown.filter((y) => !phone || y.from === at).map((y) => {
           const body = <div className="degree-terms">{y.columns.map((col, i) => <div key={i} className="degree-col">{col.map(cell)}</div>)}</div>
           const total = y.columns.flat().reduce((t, c) => t + c.attempts.reduce((n, a) => n + (a.status === 'now' || passed(uni, a) ? courseOf(uni, a.code)?.credits ?? 0 : 0), 0) + (c.term ? inTerm(uni, profile.plan, c.term.id).credits : 0), 0)
           const name = `${y.from} to ${y.from + 1}`
           return <section key={y.from} className="degree-year" aria-label={name}>
-            <header><h2>{name}</h2><span className="soft small nums">{credits(uni, total)}</span></header>{body}
+            <header><h2>{name}</h2>{total > 0 && <span className="soft small nums">{credits(uni, total)}</span>}</header>{body}
           </section>
         })}
         {board.years.at(-1)!.from > end && <button type="button" className="btn plain degree-later" onClick={() => setLater(!later)}>{later ? 'Hide later years' : 'Show later years'}</button>}
       </div>}
       {(!phone || at === 'tray') && <aside className="stack loose degree-tray" aria-label="Not in your roadmap yet">
-        {audit && <section className="section"><h2>Still to plan</h2>
-          {todo.length ? <ul className="list">{todo.map((l) => <li key={l.key}><Need label={l.req.label} group={l.group} req={l.key} amount={l.unit === 'credits' ? credits(uni, left(l)) : plural(left(l), 'area')} /></li>)}</ul>
+        {audit && <section className="section"><h2>Still to Plan</h2>
+          {todo.length ? <ul className="list">{todo.map((l) => <li key={l.key}><Need label={l.req.label} group={l.group} twin={todo.some((o) => o !== l && o.req.label === l.req.label)} req={l.key} amount={l.unit === 'credits' ? credits(uni, left(l)) : plural(left(l), 'area')} /></li>)}</ul>
             : <p className="soft">{degree?.listed ? unchecked(degree.school) : 'All planned.'}</p>}</section>}
-        <section className="section"><h2>Saved courses</h2>
+        <section className="section"><h2>Saved Courses</h2>
           {saved.length ? <ul className="list">{saved.map((code) => <li key={code} className="degree-saved" draggable onDragStart={(e) => lift(e, code, setDrag)} onDragEnd={() => setDrag(null)}>
             <span className="degree-grip"><Icon as={GripVertical} size={14} /></span><CourseLink code={code} /><AddCourse course={courseOf(uni, code)!} /></li>)}</ul>
             : <p className="soft">None yet.</p>}</section>
@@ -105,10 +105,10 @@ function lift(e: DragEvent, code: string, setDrag: Dispatch<SetStateAction<Drag 
   setTimeout(() => setDrag({ code }))
 }
 
-function Need({ label, group, req, amount }: { label: string; group: string; req: string; amount: string }) {
+function Need({ label, group, twin, req, amount }: { label: string; group: string; /** Two programs can ask for the same thing. */ twin: boolean; req: string; amount: string }) {
   const { open } = useUni()
-  return <button type="button" className="item degree-need" onClick={() => open('explore', { f: encode({ ...NO_FILTERS, req }) })}>
-    <span className="grow"><span className="strong">{label}</span><span className="soft small degree-under">{group}</span></span><span className="small nums soft">{amount}</span><span className="sr">, find courses</span>
+  return <button type="button" className="item degree-need" title={group} onClick={() => open('explore', { f: encode({ ...NO_FILTERS, req }) })}>
+    <span className="grow"><span className="strong">{label}</span><span className={twin ? 'soft small degree-under' : 'sr'}> {group}</span></span><span className="small nums soft">{amount}</span><span className="sr">, find courses</span>
   </button>
 }
 
@@ -118,7 +118,7 @@ function Finish({ projection }: { projection: ReturnType<typeof project> }) {
   const pace = (n: number) => change((p) => ({ ...p, pace: n }))
   if (!projection) return <div className="degree-finish"><p className="grow soft">No degree yet.</p><button type="button" className="btn" onClick={() => open('setup')}>Choose your degree</button></div>
   return <section className="degree-finish" aria-label="Graduation estimate">
-    <div className="grow stack tight"><p aria-live="polite"><strong>{projection.text}</strong></p>
+    <div className="grow stack tight"><p aria-live="polite"><strong>{projection.term && projection.remaining ? `Estimated Finish: ${projection.term.name}` : projection.text}</strong></p>
       {!!projection.caveats.length && <Fold summary={<span className="small soft">About this estimate</span>}><ul className="degree-caveats small">{projection.caveats.map((c) => <li key={c}>{c}</li>)}</ul></Fold>}</div>
     <div className="degree-pace" role="group" aria-label="Credits you plan to take each term">
       <span className="small soft">Your pace</span>
@@ -156,6 +156,7 @@ function TermCell({ cell, term, issues, finish, drag, setDrag, trouble, move, ad
   const runs = lifted && offeringText(uni, lifted, term)
   const home = profile.plan.find((p) => p.code === drag?.code)?.term === term.id
   const enter = (e: DragEvent) => { if (!drag) return; e.preventDefault(); if (!over) setDrag({ code: drag.code, over: term.id }) }
+  const flip = () => change(toggleAway(term.id), away ? `${term.name} is open again` : `${term.name} marked as time away`)
   const heavy = load > max && term.season !== 'january'
   return <section aria-label={term.name} className={`degree-term${over && !home ? ' over-it' : ''}${over && trouble ? ' trouble' : ''}`}
     onDragEnter={enter} onDragOver={enter}
@@ -176,7 +177,7 @@ function TermCell({ cell, term, issues, finish, drag, setDrag, trouble, move, ad
         <span className="small nums soft degree-cr">{num(uni, course.credits / span.length)}<span className="sr"> credits this term</span></span>
         {!continues && <Menu className="icon-btn" label={`Move or remove ${course.code}`} trigger={<Icon as={Ellipsis} />}>
           {!!comps.length && <><button type="button" onClick={times}><Icon as={CalendarDays} />Choose times</button><hr /></>}
-          <h3>Move to</h3>
+          <h3>Move To</h3>
           {elsewhere.map((t) => <button key={t.id} type="button" onClick={() => move(course.code, t.id)}><span className="grow">{t.name}</span><span className="soft tiny">{offeringText(uni, course, t)}</span></button>)}
           <hr /><button type="button" onClick={() => change(dropCourse(course.code), `${course.code} removed from your plan`)}><Icon as={Trash2} />Remove from plan</button>
         </Menu>}
@@ -189,7 +190,7 @@ function TermCell({ cell, term, issues, finish, drag, setDrag, trouble, move, ad
     {drag && !home ? <p className={`degree-drop small${over ? ' on' : ''}`}>{over ? trouble ?? `Drop to ${profile.plan.some((p) => p.code === drag.code) ? 'move' : 'add'} ${drag.code} here`
       : runs}</p>
       : <div className="between">{away ? <Tag icon={Plane}>Time away</Tag> : <button type="button" className="degree-add" onClick={add}><Icon as={Plus} size={14} />Add course<span className="sr"> to {term.name}</span></button>}
-        {!load && <button type="button" className="btn plain degree-away" onClick={() => change(toggleAway(term.id), away ? `${term.name} is open again` : `${term.name} marked as time away`)}>{away ? 'Undo' : 'Time away'}<span className="sr"> in {term.name}</span></button>}</div>}
+        {!load && (away ? <button type="button" className="btn plain" onClick={flip}>Undo<span className="sr"> time away in {term.name}</span></button> : <IconButton icon={Plane} size={15} label={`Time away in ${term.name}`} onClick={flip} />)}</div>}
     {finish && <p className="degree-flag"><Tag tone="good" icon={Flag}>Estimated finish</Tag></p>}
   </section>
 }

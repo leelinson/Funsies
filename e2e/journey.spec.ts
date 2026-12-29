@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { healthy, tab, universities } from './helpers'
+import { healthy, login, tab, universities } from './helpers'
 
 const PLAN = {
   uoft: { need: 'Upper-level economics', code: 'ECO375H1', other: 'ECO364H1', first: 'Max Tabord-Meehan', second: 'Yuanyuan Wan' },
@@ -25,10 +25,11 @@ for (const uni of universities) for (const [width, scheme] of [[1440, 'light'], 
     await page.goto('/')
     await page.getByRole('button', { name: uni.name, exact: true }).first().click()
     await page.getByRole('button', { name: 'Explore a demo plan' }).first().click()
+    await login(page)
 
     // Dashboard: an outstanding requirement leads to courses for it.
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('You could finish in')
-    await tab(page, 'Overview', /^Still need/)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('You Could Finish in')
+    await tab(page, 'Overview', /^Still Needed/)
     await page.getByRole('button', { name: new RegExp(`^${need}`) }).first().click()
     await expect(page.getByRole('button', { name: `Remove filter: Counts toward ${need}` })).toBeVisible()
 
@@ -69,7 +70,7 @@ for (const uni of universities) for (const [width, scheme] of [[1440, 'light'], 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${term} timetable`)
     await expect(page.locator('#main')).toContainText(code)
     await healthy(page)
-    await nav(wide ? 'My degree' : 'Degree')
+    await nav(wide ? 'My Degree' : 'Degree')
     await page.getByRole('button', { name: 'By course' }).click()
     await expect(page.locator('#main')).toContainText(code)
     await healthy(page)

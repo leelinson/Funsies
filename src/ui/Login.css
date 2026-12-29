@@ -1,0 +1,12 @@
+.login { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); min-height: 100vh; background: var(--page); }
+.login main { display: grid; grid-template-rows: auto 1fr; padding: 24px 32px 88px; }
+.login-back { justify-self: start; }
+.login-box { display: grid; gap: 20px; align-content: center; justify-self: center; width: min(100%, 360px); }
+.login-box h1 { font-size: 36px; margin-bottom: 8px; } .login-box .input { min-height: 48px; font-size: 16px; } .login-box .error { margin-top: -12px; }
+.login-art { display: flex; align-items: flex-end; gap: 12px; padding: 0 48px; overflow: hidden; background: #1f2f6b; }
+.login-art div { flex: 1; display: flex; flex-direction: column; gap: 12px; height: 78%; } .login-art div:nth-child(2) { height: 62%; } .login-art div:nth-child(3) { height: 84%; } .login-art div:nth-child(4) { height: 70%; } .login-art div:nth-child(5) { height: 46%; } .login-art div:nth-child(6) { height: 30%; }
+.login-art i { border-radius: 10px; background: var(--b); } .login-art div > i:last-child { border-end-start-radius: 0; border-end-end-radius: 0; }
+@media (max-width: 899px) {
+  .login { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr 160px; } .login main { padding: 12px 16px 40px; } .login-box h1 { font-size: 30px; }
+  .login-art { gap: 6px; padding-inline: 16px; } .login-art div { gap: 6px; } .login-art i { border-radius: 6px; }
+}

@@ -35,12 +35,12 @@ export function Professors() {
     <header className="page-head">
       <div><h1>Professors</h1>{uni.sectionsFrom && <p>Computer science and journalism only</p>}</div>
     </header>
-    {!!list.length && <Tabs label="Professors" value={everyone ? 'all' : 'you'} options={[{ value: 'you', label: 'Your choices' }, { value: 'all', label: 'Everyone' }]}
+    {!!list.length && <Tabs label="Professors" value={everyone ? 'all' : 'you'} options={[{ value: 'you', label: 'Your Choices' }, { value: 'all', label: 'Everyone' }]}
       onChange={(t) => { setAll(t === 'all'); if (filtered) go({ f: undefined }, true) }} />}
 
     {!everyone && <Choices list={list} compare={compare} />}
 
-    {everyone &&     <section className="section" aria-label="All professors">
+    {everyone && <section className="section" aria-label="All professors">
       <div className="prof-search">
         <Icon as={Search} />
         <input type="search" className="input" aria-label="Search professors" placeholder="Name, course or department" value={f.text} onChange={(e) => set({ text: e.target.value })} />
@@ -64,10 +64,10 @@ export function Professors() {
         </Menu>
       </div>
 
-      {!!total && <div className="prof-row prof-heads" aria-hidden="true"><span /><span /><span>Professor</span><span>In {term.name}</span><span>Ratings</span></div>}
+      {!!total && <div className="prof-row prof-heads" aria-hidden="true"><span /><span /><span>Professor</span><span>In {term.name}</span></div>}
       {!!total && <ul className="list" aria-label="Professors">{rows.slice(0, size).map((r) => <ProfRow key={r.who.id} row={r} picked={picked.includes(r.who.id)} full={picked.length >= MOST} flip={() => flip(r.who.id)} />)}</ul>}
       {total > size && <p><button type="button" className="btn" onClick={() => setSize(size + STEP)}>Show more professors</button></p>}
-      {!total && <Empty title={f.text.trim() ? `No professor matches "${f.text.trim()}"${narrowed ? ' with these filters' : ''}` : 'No professor passes every filter'}>
+      {!total && <Empty title={f.text.trim() ? `No Professor Matches "${f.text.trim()}"${narrowed ? ' With These Filters' : ''}` : 'No Professor Passes Every Filter'}>
         <p>{hidden.length ? 'Lift a filter to see more.' : narrowed ? 'Clear the filters to see everyone.' : 'Try a surname, a course code or a department.'}</p>
         {!hidden.length && <button type="button" className="btn" onClick={() => go({ f: undefined }, true)}>Show all professors</button>}
       </Empty>}

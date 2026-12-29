@@ -130,7 +130,7 @@ export function LandingWeeks({ demo }: { demo: Demo }) {
             {s.misses.length ? s.misses.slice(0, 2).map((m) => <Tag key={m} tone="warn">{m}</Tag>) : <Tag tone="good">{wishes.length ? 'Meets everything you asked' : 'No conflicts'}</Tag>}
             <button type="button" className="btn" aria-pressed={mine} onClick={() => demo.edit((p) => applySections(term.id, ids, uni)({ ...p, plan: profile.plan }), 'New week chosen')}>{mine ? 'Chosen' : 'Use this week'}<span className="sr">, {title(s.name)}</span></button>
           </li>
-        })}</ul> : <div className="empty"><h3>No week fits all of that</h3>{result.problems.map((p) => <p key={p}>{p}</p>)}</div>}
+        })}</ul> : <div className="empty"><h3>No Week Fits All of That</h3>{result.problems.map((p) => <p key={p}>{p}</p>)}</div>}
       </div>
     </section>
   )

@@ -37,7 +37,7 @@
 .prof-compare-top { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-start; } .prof-compare-top label.field { flex: 1 1 220px; max-width: 340px; }
 .prof-table { width: 100%; border-collapse: collapse; table-layout: fixed; } .prof-table th, .prof-table td { text-align: start; vertical-align: top; padding: 10px 20px 10px 0; border-bottom: 1px solid var(--hair); font-weight: inherit; } .prof-table tr > :last-child { padding-inline-end: 0; }
 .prof-table thead th { position: sticky; top: -18px; z-index: 2; background: var(--raised); border-bottom-color: var(--line); } .prof-table thead .icon-btn { margin-block: -4px; }
-.prof-table tbody th, .prof-corner { width: 148px; color: var(--soft); }
+.prof-table tbody th, .prof-table .prof-corner { width: 0; padding: 0; } .prof-table thead th > .soft { display: block; }
 .prof-week { max-width: 260px; display: grid; gap: 4px; }
 
 @media (max-width: 767px) {
@@ -47,7 +47,7 @@
   .prof-tray { bottom: calc(68px + env(safe-area-inset-bottom)); width: 100%; } .prof-tray p { flex: 1; margin: 0; font-size: 13px; }
   /* Each topic becomes a line of its own above its values, so nothing scrolls sideways. */
   .prof-table, .prof-table thead, .prof-table tbody { display: block; } .prof-table tr { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--hair); }
-  .prof-table th, .prof-table td { padding: 0; border: 0; } .prof-table tbody th { grid-column: 1 / -1; width: auto; font-size: 13px; } .prof-corner { display: none; }
+  .prof-table th, .prof-table td { padding: 0; border: 0; } .prof-table tbody th, .prof-corner { display: none; }
   .prof-table thead { position: sticky; top: -18px; z-index: 2; background: var(--raised); } .prof-table thead th { position: static; } .prof-table thead th > .soft { display: none; } .prof-table thead .between { gap: 0; }
   .prof-table .prof-choice { flex-direction: column; align-items: stretch; padding: 10px; }
 

@@ -96,7 +96,7 @@ for (const uni of universities) for (const [width, scheme] of SIZES) {
 for (const uni of universities) for (const width of [1440, 390])
   test(`${uni.id} ${width}: sections are tried in the week and added once`, async ({ page }) => {
     const errors = await setup(page, width, 'light')
-    const [code, first, second] = { uoft: ['ECO375H1', '', 'LEC0201'], nyu: ['PSYCH-UA 32', 'Section 001 and Section 002', 'Section 003'], purdue: ['MA 35100', '', '127'] }[uni.id]
+    const [code, first, second] = { uoft: ['ECO375H1', '', 'LEC0201'], nyu: ['PSYCH-UA 32', 'Section 001 and Section 002', 'Section 003'], purdue: ['MA 35100', '', '083'] }[uni.id]
     await start(page, uni.id, 'view=explore', { saved: [] })
     await field(page).fill(code)
     const row = rows(page).filter({ hasText: code }).first()
@@ -144,7 +144,7 @@ for (const uni of universities) {
     await page.getByRole('button', { name: 'Show all courses' }).click()
     await expect(field(page)).toHaveValue('')
     await expect(rows(page).first()).toBeVisible()
-    await tab(page, 'Courses by what you can do with them', /^Not this term/)
+    await tab(page, 'Courses by what you can do with them', 'Not This Term')
     await expect(rows(page).first()).toBeVisible()
     await healthy(page)
   })

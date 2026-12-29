@@ -5,9 +5,9 @@ import { applyVariation, choose, saveVariation, setSections } from '../domain/ed
 import { around, DAYS, DAY_NAMES, check, clashes, clock, explain, running, siblings, swaps, when } from '../domain/timetable'
 import type { Day, Section } from '../domain/types'
 import { Icon, Menu, Modal, Note, Segmented, Tabs, Tag, usePhone } from './kit'
-import { courseOf, credits, hue, plural, profOf, sectionsOf, useUni } from './store'
+import { courseOf, credits, hue, profOf, useUni } from './store'
 import { TimetableChecklist } from './TimetableChecklist'
-import { agenda, both, codes, conflicts, minutes, nice, type Conflict } from './TimetableFacts'
+import { agenda, both, codes, conflicts, minutes, type Conflict } from './TimetableFacts'
 import { TimetableImport } from './TimetableImport'
 import { TimetableInspector, type Picked } from './TimetableInspector'
 import { TimetableOptions } from './TimetableOptions'
@@ -61,21 +61,21 @@ export function Timetable() {
   return <div className="page wide timetable">
     <header className="page-head">
       <div><h1>{term.name}<span className="sr"> timetable</span></h1>
-        <p>{mine.length ? `${plural(mine.length, 'course')}, ${credits(uni, total)}` : 'Nothing planned yet'}</p></div>
+        {mine.length > 0 && <p>{credits(uni, total)}</p>}</div>
       <div className="row wrap">
-        <Menu trigger={<><Icon as={Layers} />Saved<span className="sr"> timetables, </span><span className="count">{variations.length}</span><Icon as={ChevronDown} size={14} /></>}>
+        {(mine.length > 0 || variations.length > 0) && <Menu trigger={<><Icon as={Layers} />Saved<span className="sr"> timetables</span>{variations.length > 0 && <span className="count">{variations.length}</span>}<Icon as={ChevronDown} size={14} /></>}>
           <button type="button" disabled={!mine.length} onClick={() => setNaming(true)}><Icon as={BookmarkPlus} />Save this timetable</button>
-          {variations.length > 0 && <><hr /><h3>Switch to</h3>{variations.map((v) => {
+          {variations.length > 0 && <><hr /><h3>Switch To</h3>{variations.map((v) => {
             const on = saved(v.plan.flatMap((p) => p.sections)) === current && v.plan.length === mine.length && v.plan.every((p) => mine.some((x) => x.code === p.code))
             return <button key={v.id} type="button" onClick={() => change(applyVariation(v.id), `Switched to ${v.name}`)}><span className="grow">{v.name}</span>{on && <><Icon as={Check} /><span className="sr">In use</span></>}</button>
           })}<hr /><button type="button" onClick={() => go({ tab: 'options' })}>Compare them</button></>}
-        </Menu>
-        <button type="button" className="btn" onClick={() => go({ checklist: '1' })}><Icon as={ClipboardCheck} />Export</button>
+        </Menu>}
+        {mine.length > 0 && <button type="button" className="btn" onClick={() => go({ checklist: '1' })}><Icon as={ClipboardCheck} />Export</button>}
         {uni.sectionsFrom && <button type="button" className="btn" onClick={() => go({ tab: 'add' })}><Icon as={CalendarPlus} />Add class times</button>}
       </div>
     </header>
     <Tabs label="Timetable views" value={options ? 'options' : 'week'} onChange={(t) => { setPicked(null); go({ tab: t === 'options' ? t : undefined }) }}
-      options={[{ value: 'week', label: 'My week' }, { value: 'options', label: 'Compare timetables' }]} />
+      options={[{ value: 'week', label: 'My Week' }, { value: 'options', label: 'Compare Timetables' }]} />
 
     {options ? <TimetableOptions key={term.id} onEdit={setDraft} /> : <div className={`timetable-work${mine.length ? '' : ' empty-week'}`}>
       <div className="stack timetable-cal">
@@ -92,7 +92,7 @@ export function Timetable() {
         {weekend.length > 0 && <div className="pills"><span className="small soft">On the weekend</span>{weekend.map((s) => (
           <button key={s.id} type="button" className="pill" onClick={() => pick({ code: s.course, comp: s.comp })}><i className={`dot ${hue(profile, s.course)}`} aria-hidden="true" /><span className="timetable-wrap">{s.course} {s.code}, {when(s)}</span></button>))}</div>}
         {look === 'list' ? <List sections={shown} troubles={troubles} onPick={pick} onEdit={setDraft} /> : <Week {...calendar} days={look === 'day' ? [today] : WEEK} />}
-        <p className="tiny soft">{uni.sectionsFrom ? `Not a booking. Check times in ${uni.registrar.name}.` : `Not a booking. ${uni.links.sections.name}, read ${nice(uni.dataAsOf)}.`}</p>
+        <p className="tiny soft">Not a booking. Check times in {uni.registrar.name}.</p>
       </div>
       <TimetableRail shown={shown} onPick={pick} onEdit={setDraft} preview={setGhost} />
     </div>}
@@ -153,16 +153,14 @@ function List({ sections, troubles, onPick, onEdit }: { sections: Section[]; tro
 }
 
 function SaveForm({ taken, onClose }: { taken: number; onClose: () => void }) {
-  const { uni, profile, term, change } = useUni()
+  const { term, change } = useUni()
   const [name, setName] = useState(`${term.name} ${String.fromCharCode(65 + (taken % 26))}`)
   const input = useRef<HTMLInputElement>(null)
   useEffect(() => { input.current?.select() }, [])
-  const list = profile.plan.filter((p) => p.term === term.id)
-  return <Modal title="Save this timetable" label="Save this timetable" width={420} onClose={onClose}
+  return <Modal title="Save This Timetable" label="Save This Timetable" width={420} onClose={onClose}
     footer={<><button type="submit" form="timetable-save" className="btn primary" disabled={!name.trim()}>Save timetable</button><button type="button" className="btn plain" onClick={onClose}>Cancel</button></>}>
     <form id="timetable-save" className="stack" onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; change(saveVariation(name.trim()), `${name.trim()} saved`); onClose() }}>
       <label className="field"><span>Name</span><input ref={input} className="input" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} /></label>
-      <p className="small soft">Keeps {list.map((p) => `${p.code}${p.sections.length ? ` (${sectionsOf(uni, p.sections).map((s) => s.code).join(', ')})` : ''}`).join(', ')}.</p>
     </form>
   </Modal>
 }

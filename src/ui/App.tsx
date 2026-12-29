@@ -1,5 +1,5 @@
 'use client'
-import { ArrowLeftRight, Bookmark, CalendarDays, Check, ChevronDown, ChevronsUpDown, Compass, Ellipsis, GraduationCap, House, Keyboard, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, User } from 'lucide-react'
+import { ArrowLeftRight, Bookmark, CalendarDays, Check, ChevronDown, ChevronsUpDown, Compass, Ellipsis, GraduationCap, House, Keyboard, LogOut, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, User } from 'lucide-react'
 import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { universities } from '../data'
@@ -12,6 +12,7 @@ import { Degree } from './Degree'
 import { Explore } from './Explore'
 import { Empty, Icon, IconButton, Kbd, Logo, Menu, Modal, useSetting } from './kit'
 import { Landing } from './Landing'
+import { Login } from './Login'
 import { Overview } from './Overview'
 import { Palette, SCREENS } from './Palette'
 import { ProfPanel } from './ProfPanel'
@@ -36,7 +37,7 @@ export default function App() {
 }
 
 function Root() {
-  const { uni, route, toast, dismiss, scroll } = useStore()
+  const { user, uni, route, toast, dismiss, scroll } = useStore()
   const [theme, setTheme] = useSetting('theme', 'auto')
   // A page showing this one may set data-theme at any time, so the student's own choice has its own attribute, which wins over it in app.css.
   useEffect(() => { if (theme === 'auto') delete document.documentElement.dataset.look; else document.documentElement.dataset.look = theme }, [theme])
@@ -52,14 +53,14 @@ function Root() {
     view.current = route.view
   }, [route.view, route.view === 'overview' ? '' : route.tab, scroll])
   return <>
-    {uni && route.view !== 'home' ? <Shell flip={flip} /> : <Landing flipTheme={flip} />}
+    {route.view !== 'home' && !user ? <Login /> : uni && route.view !== 'home' ? <Shell flip={flip} /> : <Landing flipTheme={flip} />}
     {toast && <ToastBar key={toast.id} toast={toast} dismiss={dismiss} />}
   </>
 }
 
 function Shell({ flip }: { flip: () => void }) {
   const s = useUni()
-  const { uni, profile, term, degree, route, open, visit, change, enter, palette, setPalette, saveFailed } = s
+  const { user, logout, uni, profile, term, degree, route, open, visit, change, enter, palette, setPalette, saveFailed } = s
   const [side, setSide] = useSetting('side', 'wide')
   const narrow = side === 'narrow'
   const [keys, setKeys] = useSetting('keys', 'on')
@@ -96,6 +97,7 @@ function Shell({ flip }: { flip: () => void }) {
     {universities.map((u) => <button key={u.id} type="button" aria-checked={u.id === uni.id} role="menuitemradio" onClick={() => { enter(u.id); open('overview') }}><Icon as={u.id === uni.id ? GraduationCap : ArrowLeftRight} /><span className="grow">{u.name}</span></button>)}
     <hr /><button type="button" onClick={() => open('setup')}><Icon as={Settings} />Your details</button>
     <button type="button" onClick={() => open('home')}><Icon as={House} />About Pathway</button>
+    <hr /><p className="small soft clip who">{user}</p><button type="button" onClick={logout}><Icon as={LogOut} />Log out</button>
   </>
   const planned = profile.plan.filter((p) => p.term === term.id)
   return (
@@ -116,7 +118,7 @@ function Shell({ flip }: { flip: () => void }) {
         <IconButton icon={Moon} size={18} label="Switch light or dark" onClick={flip} />
         <Menu className="btn term-pick" label={`Planning ${term.name}. Change term`} trigger={<>{term.name}{planned.length > 0 && <span className="dots" aria-hidden="true">{planned.map((p) => <i key={p.code} className={`dot ${hue(profile, p.code)}`} />)}</span>}<Icon as={ChevronDown} size={14} /></>}>
           <TermPlan />
-          <hr /><h3>Plan another term</h3>
+          <hr /><h3>Plan Another Term</h3>
           {openTerms(uni).map((t) => <button key={t.id} type="button" role="menuitemradio" aria-checked={t.id === term.id} onClick={() => change((p) => ({ ...p, term: t.id }))}><span className="grow">{t.name}</span>{t.id === term.id && <Icon as={Check} />}</button>)}
           <button type="button" onClick={() => open('degree', { tab: 'roadmap' })}>Later terms, in the roadmap</button>
         </Menu>
@@ -137,7 +139,7 @@ function Shell({ flip }: { flip: () => void }) {
       {kind === 'courses' && <CompareCourses codes={list.split(',')} />}
       {kind === 'profs' && <CompareProfs ids={list.split(',')} />}
       {palette && <Palette flipTheme={flip} />}
-      {help && <Modal title="Keyboard shortcuts" label="Keyboard shortcuts" width={440} onClose={() => setHelp(false)}>
+      {help && <Modal title="Keyboard Shortcuts" label="Keyboard shortcuts" width={440} onClose={() => setHelp(false)}>
         <dl className="shortcuts">
           {[['Search everything', ['Ctrl', 'K']], ['Search everything', ['/']], ...SCREENS.map((x) => [x.label, ['G', x.key]]), ['Close a panel', ['Esc']], ['This list', ['?']]].map(([label, k], i) => (
             <div key={i} className="between"><dt>{label as string}</dt><dd className="row" style={{ gap: 4 }}>{(k as string[]).map((x) => <Kbd key={x}>{x}</Kbd>)}</dd></div>
@@ -156,7 +158,7 @@ function TermPlan() {
   const all = running(uni, profile, term.id)
   const total = list.reduce((t, p) => t + (courseOf(uni, p.code)?.credits ?? 0), 0)
   return <section className="term-plan" aria-label={`Planned for ${term.name}`}>
-    <h3>{list.length ? `${credits(uni, total)} planned for ${term.name}` : `Nothing planned for ${term.name} yet`}</h3>
+    <h3>{list.length ? `${credits(uni, total)} Planned for ${term.name}` : `Nothing Planned for ${term.name} Yet`}</h3>
     {list.map((p) => {
       const own = all.filter((s) => s.course === p.code)
       const clash = own.some((s) => clashes(check(ctx, s, all.filter((x) => x.course !== p.code))))

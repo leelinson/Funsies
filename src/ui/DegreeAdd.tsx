@@ -27,7 +27,7 @@ export function AddToTerm({ term, onClose }: { term: Term; onClose: () => void }
     <label className="degree-search"><Icon as={Search} /><span className="sr">Search courses for {term.name}</span>
       <input className="input" type="search" placeholder="Search by code, title or topic" value={q} onChange={(e) => setQ(e.target.value)} /></label>
     <section className="stack tight" aria-live="polite">
-      <h3>{q.trim() ? (codes.length ? 'Matching courses' : 'No course matches that') : codes.length ? 'Good fits for this term' : 'No suggestions for this term'}</h3>
+      <h3>{q.trim() ? (codes.length ? 'Matching Courses' : 'No Course Matches That') : codes.length ? 'Good Fits for This Term' : 'No Suggestions for This Term'}</h3>
       {!codes.length && <p className="soft">{q.trim() ? 'Try a subject such as history, or part of a course code.' : `Nothing with its prerequisites met usually runs in ${term.name}. Search to see every course.`}</p>}
       <ul className="list">{codes.map((code) => {
         const x = facts(here, courseOf(uni, code)!)
@@ -40,7 +40,7 @@ export function AddToTerm({ term, onClose }: { term: Term; onClose: () => void }
             <p><span className="code">{code}</span> {course.title} <span className="soft small nums">{credits(uni, course.credits)}</span></p>
             <p className="row wrap degree-facts"><FitTag fit={x.fit} /><span className="soft small">{[
               offeringText(uni, course, term),
-              ...(planned && !on ? [`Planned for ${uni.terms.find((t) => t.id === planned.term)!.name}`] : []), ...x.reasons.filter((r) => /^(Counts|Unlocks)/.test(r)),
+              ...(planned && !on ? [`Planned for ${uni.terms.find((t) => t.id === planned.term)!.name}`] : []), ...x.reasons.filter((r) => /^Counts/.test(r)),
             ].join('. ')}</span></p>
           </div>
           <button type="button" className="btn" aria-pressed={on} onClick={add}><Icon as={on ? Check : Plus} />{on ? 'Added' : planned ? 'Move here' : 'Add'}<span className="sr"> {code}</span></button>

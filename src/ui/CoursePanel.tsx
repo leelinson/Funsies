@@ -5,7 +5,7 @@ import { listed } from '../domain/audit'
 import { NO_FILTERS, encode, facts } from '../domain/discover'
 import { setSections } from '../domain/edit'
 import { chain, runsIn } from '../domain/roadmap'
-import { check, clashes, running, swaps, when } from '../domain/timetable'
+import { check, clashes, running, swaps } from '../domain/timetable'
 import type { Course } from '../domain/types'
 import { CheckList, FitTag, Fold, Icon, IconButton, MiniWeek, Panel, Tabs } from './kit'
 import { AddCourse, Face, RatingsLink, SaveCourse, SectionPicker } from './parts'
@@ -54,7 +54,7 @@ const Answer = ({ icon, tone, children }: { icon: LucideIcon; tone: 'good' | 'wa
 )
 
 function Body({ course, tab, pick }: { course: Course; tab: string; pick: (tab: string) => void }) {
-  const { uni, profile, term, audit, ctx, go, open, change } = useUni()
+  const { uni, profile, term, audit, ctx, open, change } = useUni()
   const x = facts(ctx, course)
   const { code } = course
   const work = hours(x)
@@ -83,8 +83,7 @@ function Body({ course, tab, pick }: { course: Course; tab: string; pick: (tab: 
       <ul className="course-answers">
         <li><FitTag fit={x.fit} />
           {x.fit.notes.map((n) => <p key={n} className="course-note">{n}</p>)}
-          {x.fit.check ? <Fold open={x.fit.status === 'blocked' || x.fit.status === 'unknown'} summary="Prerequisites"><CheckList check={x.fit.check} /></Fold> : !course.graduate && <p className="soft course-note">{course.noPrereq ? 'The official page lists no prerequisites.' : 'No official page gives its prerequisites. Check with the department.'}</p>}
-          {!!course.exclusions?.length && <p className="soft course-note">No credit with {listed(barred, 'or')}{others > 0 && `${barred.length ? ', or ' : ''}${plural(others, 'course')} not in Pathway`}.</p>}
+          {x.fit.check ? <Fold open={x.fit.status === 'blocked' || x.fit.status === 'unknown'} summary="Prerequisites"><CheckList check={x.fit.check} /></Fold> : !course.graduate && !course.noPrereq && <p className="soft course-note">No official page gives its prerequisites. Check with the department.</p>}
         </li>
         {!audit ? <Answer icon={CircleHelp} tone="none"><p><button type="button" className="link" onClick={() => open('setup')}>Add your degree</button> to see what it counts toward</p></Answer>
           : counted.length ? <Answer icon={GraduationCap} tone="good"><p className="strong">Counted in your degree</p>{counted.map((l) => <p key={l.key} className="between"><span>{l.req.label}</span><span className="soft nums small">{progress(ctx, l)}</span></p>)}</Answer>
@@ -93,12 +92,11 @@ function Body({ course, tab, pick }: { course: Course; tab: string; pick: (tab: 
           : <Answer icon={GraduationCap} tone="none">{course.graduate ? <p>Doesn't count toward an undergraduate degree</p> : <p>Elective credit only</p>}</Answer>}
         <Answer icon={bad.length ? CalendarX : { fits: CalendarCheck, clash: CalendarX, unknown: CircleHelp, none: CalendarDays }[x.fitTimes.state]} tone={bad.length ? 'bad' : ({ fits: 'good', clash: 'bad', unknown: 'warn', none: 'none' } as const)[x.fitTimes.state]}>
           <p className="strong">{bad.length ? `${bad.map((s) => s.code).join(' and ')} overlaps your timetable` : planned.length ? `In your ${term.name} timetable` : x.fitTimes.text}</p>
-          <p className="soft small">{runsIn(uni, course)}.</p></Answer>
+          {x.fitTimes.state !== 'fits' && <p className="soft small">{runsIn(uni, course)}.</p>}</Answer>
         {work && <Answer icon={Clock} tone="none"><p><span className="strong">{work.text} hours a week</span> <span className="soft small">from {work.from}</span></p></Answer>}
       </ul>
     </section>
 
-    {course.url && <p className="small"><a className="link ratings-out" href={course.url} target="_blank" rel="noreferrer">Official page<Icon as={ArrowUpRight} size={13} /><span className="sr"> (opens in a new tab)</span></a> <span className="soft">{(sourced && sourced.url === course.url ? sourced : uni.links.catalogue).name}, read {nice(course.date!)}</span></p>}
     </>}
 
     {tab === 'times' && <section className="section" aria-label={`${term.name} times`}>
@@ -109,6 +107,7 @@ function Body({ course, tab, pick }: { course: Course; tab: string; pick: (tab: 
         <button key={o.sections.map((s) => s.id).join()} type="button" className="course-swap" onClick={() => change(setSections(code, o.sections.map((s) => s.id)), `${code} moved to ${o.sections.map((s) => s.code).join(' and ')}`)}>
           <span className="strong">{o.sections.map((s) => s.code).join(' and ')}</span><span className="small">{o.why}</span></button>))}</div></div>}
       <SectionPicker course={course} />
+      <p className="soft small">{runsIn(uni, course)}.</p>
       <p className="soft small">{uni.sectionsFrom ? sourced && <a className="link" href={sourced.url} target="_blank" rel="noreferrer">{sourced.code ? `${sourced.name}, read ${nice(sourced.date)}` : `Check in ${sourced.name}`}<span className="sr"> (opens in a new tab)</span></a> : `Read ${nice(uni.dataAsOf)}`}</p>
     </section>}
 
@@ -122,9 +121,13 @@ function Body({ course, tab, pick }: { course: Course; tab: string; pick: (tab: 
       </> : <p className="soft">Grading and workload unknown.</p>}
     </section>
 
+    {!!course.exclusions?.length && <section className="section"><h2>No Credit With</h2>
+      <p>{listed(barred, 'or')}{others > 0 && `${barred.length ? ', or ' : ''}${plural(others, 'course')} not in Pathway`}.</p></section>}
+
     <Leads code={code} />
 
-    <section className="section"><h2>Official pages</h2>
+    <section className="section"><h2>Official Pages</h2>
+      {course.url && <p><a className="link ratings-out" href={course.url} target="_blank" rel="noreferrer">{code}<Icon as={ArrowUpRight} size={13} /><span className="sr"> official page (opens in a new tab)</span></a> <span className="soft small">{(sourced && sourced.url === course.url ? sourced : uni.links.catalogue).name}, read {nice(course.date!)}</span></p>}
       <ul className="course-links">{[uni.links.catalogue, uni.links.sections, { name: uni.registrar.name, url: uni.registrar.url }].map((l) => (
         <li key={l.name}><a href={l.url} target="_blank" rel="noreferrer">{l.name}<Icon as={ArrowUpRight} size={13} /><span className="sr"> opens in a new tab</span></a></li>))}</ul>
       <p className="soft small">You register in {uni.registrar.name}, not here.</p>
@@ -153,8 +156,8 @@ function Leads({ code }: { code: string }) {
     return course && <li key={c}><button type="button" className="item" onClick={() => go({ course: c })}><span className="grow"><span className="code">{c}</span> <span>{course.title}</span></span><FitTag fit={facts(ctx, course).fit} /></button></li>
   }
   if (!needs.length && !unlocks.length) return null
-  return <section className="section"><h2>Before and after</h2>
-    {needs.length > 0 && <><h3 className="soft small">Take before</h3><ul className="list">{needs.map(row)}</ul></>}
-    {unlocks.length > 0 && <><h3 className="soft small">Opens up</h3><ul className="list">{unlocks.map(row)}</ul></>}
+  return <section className="section"><h2>Before and After</h2>
+    {needs.length > 0 && <><h3 className="soft small">Take Before</h3><ul className="list">{needs.map(row)}</ul></>}
+    {unlocks.length > 0 && <><h3 className="soft small">Opens Up</h3><ul className="list">{unlocks.map(row)}</ul></>}
   </section>
 }

@@ -3,7 +3,7 @@ import { Pencil, Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { DAYS, clock, siblings } from '../domain/timetable'
 import type { Block, Day, Prefs } from '../domain/types'
-import { Icon, IconButton, Modal } from './kit'
+import { Icon, Modal } from './kit'
 import { profOf, useUni } from './store'
 import { minutes } from './TimetableFacts'
 
@@ -35,7 +35,7 @@ export function BlockForm({ draft, onClose }: { draft: Draft; onClose: () => voi
         {[...new Set([...steps(420, 1380), b[key]])].sort((x, y) => x - y).map((t) => <option key={t} value={t}>{clock(t)}</option>)}
       </select></label>
   )
-  return <Modal title={b.id ? 'Edit commitment' : 'Block off time'} label={b.id ? 'Edit commitment' : 'Block off time'} width={440} onClose={onClose}
+  return <Modal title={b.id ? 'Edit Commitment' : 'Block Off Time'} label={b.id ? 'Edit Commitment' : 'Block Off Time'} width={440} onClose={onClose}
     footer={<><button type="submit" form="timetable-block" className="btn primary">{b.id ? 'Save changes' : 'Block this time'}</button>
       <button type="button" className="btn plain" onClick={onClose}>Cancel</button>
       {b.id && <button type="button" className="btn plain danger" style={{ marginInlineStart: 'auto' }} onClick={() => {
@@ -64,15 +64,14 @@ const DayPills = ({ value, onChange }: { value: Day[]; onChange: (d: Day[]) => v
 export function Commitments({ onEdit }: { onEdit: (d: Draft) => void }) {
   const { profile } = useUni()
   return <section className="section" aria-labelledby="timetable-busy">
-    <header><h2 id="timetable-busy">Commitments</h2><IconButton icon={Plus} label="Block off time" onClick={() => onEdit(NEW_BLOCK)} /></header>
-    {profile.blocks.length
-      ? <ul className="list">{profile.blocks.map((b) => (
+    <header><h2 id="timetable-busy">Commitments</h2></header>
+    {profile.blocks.length > 0 && <ul className="list">{profile.blocks.map((b) => (
         <li key={b.id}><button type="button" className="item timetable-row" onClick={() => onEdit(b)}>
           <i className="timetable-hatch" aria-hidden="true" />
           <span className="grow stack tight" style={{ gap: 0 }}><span className="strong clip"><span className="sr">Edit </span>{b.label}</span><span className="small soft">{days(b.days)}, {clock(b.start)} to {clock(b.end)}</span></span>
           <Icon as={Pencil} size={14} />
-        </button></li>))}</ul>
-      : <p className="soft small">Block off work, practice or a commute.</p>}
+        </button></li>))}</ul>}
+    <button type="button" className="btn timetable-more" onClick={() => onEdit(NEW_BLOCK)}><Icon as={Plus} />Block off time</button>
   </section>
 }
 
@@ -107,7 +106,7 @@ export function Preferences() {
   return <div className="stack" style={{ gap: 18 }}>
     <fieldset className="field"><legend>Days off</legend><DayPills value={prefs.daysOff} onChange={(daysOff) => set({ daysOff })} /></fieldset>
     <div className="timetable-pair">
-      {choice('notBefore', 'Start no earlier than', 'Any time', steps(510, 780), clock)}
+      {choice('notBefore', 'Start from', 'Any time', steps(510, 780), clock)}
       {choice('notAfter', 'Finish by', 'Any time', steps(840, 1260, 60), clock)}
     </div>
     {choice('maxGap', 'Longest break between classes', 'Any length', [30, 60, 90, 120, 180, 240], minutes)}
