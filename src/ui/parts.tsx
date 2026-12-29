@@ -7,7 +7,7 @@ import { ratingsUrl } from '../domain/ratings'
 import { offering, offeringText, runsIn } from '../domain/roadmap'
 import { around, check, clashes, components, explain, seatText, when } from '../domain/timetable'
 import type { Course, Section, University } from '../domain/types'
-import { Icon, IconButton, Menu, Tag } from './kit'
+import { Icon, IconButton, Menu, SectionFit, Tag } from './kit'
 import { hue, profOf, useUni } from './store'
 
 export const COMPONENTS: Record<string, string> = { LEC: 'Lecture', TUT: 'Tutorial', PRA: 'Practical', RCT: 'Recitation', LAB: 'Lab', SEM: 'Seminar', STU: 'Studio', CLASS: 'Class', MAIN: 'Class', SHORT: 'Shorter class, often a recitation', LONG: 'Lab or long session' }
@@ -108,7 +108,7 @@ export function SectionPicker({ course, only }: { course: Course; /** One compon
     return <fieldset key={comp} className="picker">
       <legend className="sr">{COMPONENTS[comp] ?? comp} for {course.code}</legend>
       <div className="between"><h3 aria-hidden="true">{COMPONENTS[comp] ?? comp}</h3>
-        {profs.length > 1 && <button type="button" className="btn plain" onClick={() => go({ compare: `profs:${profs.slice(0, 3)}` })}><Icon as={GitCompareArrows} />Compare<span className="sr"> professors</span></button>}</div>
+        {profs.length > 1 && <button type="button" className="btn plain" onClick={() => go({ compare: `profs:${profs.slice(0, 4)}` })}><Icon as={GitCompareArrows} />Compare<span className="sr"> professors</span></button>}</div>
       {list.map((s) => {
         const on = !!planned?.sections.includes(s.id)
         const fit = check(ctx, s, around(ctx, s))
@@ -119,7 +119,7 @@ export function SectionPicker({ course, only }: { course: Course; /** One compon
             <input type="radio" name={`${course.code} ${comp}`} checked={on} disabled={s.status === 'cancelled'} onChange={() => pick(s)} />
             <span className="grow stack tight">
               <span className="between"><span className="strong">{s.code}{s.topic && `, ${s.topic}`}</span>
-                {s.status === 'cancelled' ? <Tag tone="bad">Cancelled</Tag> : clashes(fit) ? <Tag tone="bad">Conflict</Tag> : fit.unknown ? <Tag tone="warn">Time not set</Tag> : fit.tight.length ? <Tag tone="warn">Rushed walk</Tag> : <Tag tone="good">Fits</Tag>}</span>
+                {s.status === 'cancelled' ? <Tag tone="bad">Cancelled</Tag> : <SectionFit fit={fit} />}</span>
               <span className="meta"><Icon as={Clock} size={13} />{when(s)}</span>
               {where && <span className="meta"><Icon as={MapPin} size={13} />{where.name}</span>}
               {(clashes(fit) || !!fit.tight.length) && <span className="small">{explain(uni, fit)}</span>}

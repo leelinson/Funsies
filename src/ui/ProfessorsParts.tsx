@@ -3,7 +3,7 @@ import { Check, Clock, MapPin } from 'lucide-react'
 import { facts } from '../domain/discover'
 import { check, clashes, explain, when } from '../domain/timetable'
 import type { Section } from '../domain/types'
-import { FitTag, Icon, Tag } from './kit'
+import { FitTag, Icon, SectionFit, Tag } from './kit'
 import { AddCourse, Code } from './parts'
 import { teaches } from './ProfessorsFind'
 import { choose } from '../domain/edit'
@@ -21,7 +21,7 @@ export function SectionChoice({ section: s }: { section: Section }) {
   return <div className={`option prof-choice${on ? ' on' : ''}`}>
     <div className="stack tight grow">
       <span className="row wrap"><span className="strong">{s.code}</span>
-        {clashes(fit) ? <Tag tone="bad">Conflict</Tag> : fit.unknown ? <Tag tone="warn">Time not set</Tag> : fit.tight.length ? <Tag tone="warn">Rushed walk</Tag> : <Tag tone="good">Fits</Tag>}
+        <SectionFit fit={fit} />
         {s.status === 'full' && <Tag tone="warn">Full</Tag>}</span>
       <span className="meta"><Icon as={Clock} size={13} />{when(s)}</span>
       {where && <span className="meta"><Icon as={MapPin} size={13} />{where.name}</span>}

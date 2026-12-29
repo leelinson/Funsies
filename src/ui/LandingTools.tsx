@@ -3,13 +3,13 @@ import { Check as CheckIcon, Search } from 'lucide-react'
 import { useDeferredValue, useMemo, useState } from 'react'
 import { listed } from '../domain/audit'
 import { discover, parseIntent } from '../domain/discover'
-import { applySections, planCourse } from '../domain/edit'
-import { check, clashes, clock, generate, running, siblings, when } from '../domain/timetable'
+import { applySections, choose, planCourse } from '../domain/edit'
+import { check, clock, generate, running, siblings, when } from '../domain/timetable'
 import type { Filters } from '../domain/discover'
 import type { Day, Prefs } from '../domain/types'
 import { Cover } from './CourseTile'
-import { FitTag, Icon, MiniWeek, Tag } from './kit'
-import { fullSet, type Demo } from './LandingDemo'
+import { FitTag, Icon, MiniWeek, SectionFit, Tag } from './kit'
+import { type Demo } from './LandingDemo'
 import { RatingsLink } from './parts'
 import { credits, hue, plural, profOf } from './store'
 
@@ -67,6 +67,7 @@ export function LandingProfs({ demo }: { demo: Demo }) {
     <section aria-labelledby="landing-profs">
       <h2 id="landing-profs" className="sr">Compare professors</h2>
       <div>
+        {uni.sectionsFrom && <p className="soft landing-note">Computer science and journalism only. NYU names no professors for other classes on its public pages.</p>}
         <div className="landing-versus-top">
           <label className="field"><span>Course</span><select className="select" value={course.code} onChange={(e) => setCode(e.target.value)}>{options.map((o) => <option key={o.course.code} value={o.course.code}>{o.course.code} {o.course.title}</option>)}</select></label>
         </div>
@@ -78,8 +79,8 @@ export function LandingProfs({ demo }: { demo: Demo }) {
               const fit = check(ctx, s, running(uni, profile, term.id, course.code))
               const on = !!planned?.sections.includes(s.id)
               return <div key={s.id} className="landing-slot"><p className="small"><span className="strong">{s.code}</span> {when(s)}</p>
-                {clashes(fit) ? <Tag tone="bad">Conflict</Tag> : fit.unknown ? <Tag tone="warn">Time not set</Tag> : fit.tight.length ? <Tag tone="warn">Rushed walk</Tag> : <Tag tone="good">Fits</Tag>}
-                <button type="button" className="btn" aria-pressed={on} onClick={() => { const set = fullSet(ctx, s); demo.edit(planCourse(course.code, term.id, set.map((x) => x.id)), `${course.code} planned with ${set.map((x) => x.code).join(' and ')}`) }}>{on ? 'In the plan' : 'Choose'}<span className="sr"> {s.code} with {profOf(uni, id)!.name}</span></button></div>
+                <SectionFit fit={fit} />
+                <button type="button" className="btn" aria-pressed={on} onClick={() => { const { edit, say } = choose(ctx, s); demo.edit(edit, say) }}>{on ? 'In the plan' : 'Choose'}<span className="sr"> {s.code} with {profOf(uni, id)!.name}</span></button></div>
             })}</div></td>)}</tr>
           </tbody>
         </table>

@@ -8,6 +8,8 @@ import type { Course, Day, Planned, Section } from './types'
 
 export type Filters = {
   text: string
+  /** Ids of the schools or campuses teaching it. */
+  school: string[]
   dept: string[]
   group: string[]
   level: number[]
@@ -21,6 +23,8 @@ export type Filters = {
   eligible: boolean
   fits: boolean
   open: boolean
+  /** Has no set time, which is how both universities list online classes students do on their own. */
+  online: boolean
   offered: boolean
   counts: boolean
   /** Key of a requirement line. */
@@ -28,8 +32,8 @@ export type Filters = {
   instructor: string | null
 }
 export const NO_FILTERS: Filters = {
-  text: '', dept: [], group: [], level: [], credits: [], daysOff: [], notBefore: null, notAfter: null, maxHours: null,
-  noPrereq: false, eligible: false, fits: false, open: false, offered: false, counts: false, req: null, instructor: null,
+  text: '', school: [], dept: [], group: [], level: [], credits: [], daysOff: [], notBefore: null, notAfter: null, maxHours: null,
+  noPrereq: false, eligible: false, fits: false, open: false, online: false, offered: false, counts: false, req: null, instructor: null,
 }
 const WEEK: Day[] = [1, 2, 3, 4, 5]
 
@@ -366,6 +370,7 @@ export function discover(ctx: Context, filters: Filters): { results: Found[]; hi
   const matched = f.text.trim() ? search(uni, f.text, term.id) : uni.courses
   const place = new Map(matched.map((c, i) => [c.code, i]))
 
+  if (f.school.length) byCourse.push({ off: { school: [] }, fails: (x) => !f.school.includes(x.course.school) && 'At another school' })
   if (f.dept.length) byCourse.push({ off: { dept: [] }, fails: (x) => !f.dept.includes(x.course.dept) && 'In other departments' })
   if (f.group.length) byCourse.push({ off: { group: [] }, fails: (x) => !f.group.includes(x.course.group ?? '') && `In another ${plain(uni.groupLabel)} area`.replace('area area', 'area') })
   if (f.level.length) byCourse.push({ off: { level: [] }, fails: (x) => !f.level.includes(x.course.level) && 'At another level' })
@@ -393,6 +398,7 @@ export function discover(ctx: Context, filters: Filters): { results: Found[]; hi
   if (f.notBefore !== null) bySection.push({ off: { notBefore: null }, why: `Starts before ${clock(f.notBefore)}`, ...timed((m) => m.start >= f.notBefore!) })
   if (f.notAfter !== null) bySection.push({ off: { notAfter: null }, why: `Ends after ${clock(f.notAfter)}`, ...timed((m) => m.end <= f.notAfter!) })
   if (f.open) bySection.push({ off: { open: false }, why: 'No open sections', ok: (s) => s.status === 'open', unsure: (s) => s.status === 'unknown', unknown: 'Seats not known' })
+  if (f.online) bySection.push({ off: { online: false }, some: true, why: 'Has set class times', ok: (s) => s.meetings === 'async', unsure: (s) => s.meetings === 'tba', unknown: 'Times not announced yet' })
   if (f.fits) bySection.push({ off: { fits: false }, why: 'Overlaps your timetable', ok: (s) => s.meetings !== 'tba' && free(ctx, s), unsure: (s) => s.meetings === 'tba', unknown: 'Times not announced yet' })
   // An unnamed tutorial says nothing when the lecture names its professor.
   const unnamed = (s: Section) => siblings(uni, s.course, s.term).every((x) => !x.instructor)

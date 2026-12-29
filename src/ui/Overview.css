@@ -1,7 +1,6 @@
 .overview-begin { align-items: center; }
 .overview-wrap { flex-wrap: wrap; }
 .overview-track { display: grid; gap: 22px; }
-.overview-track h1 { font-size: 40px; font-weight: 720; font-stretch: 112%; letter-spacing: -.03em; }
 .overview-pace { display: flex; flex-wrap: wrap; align-items: center; gap: 0 5px; margin-top: 8px; font-size: 16px; color: var(--soft); }
 .overview-pick { display: inline-flex; align-items: center; gap: 3px; text-decoration: none; }
 .overview-pick:hover { text-decoration: underline; }
@@ -34,7 +33,6 @@
 .overview-issue > .row { margin-inline-start: 19px; } .overview-issue .btn { white-space: normal; text-align: start; }
 
 @media (max-width: 767px) {
-  .overview-track h1 { font-size: 30px; }
   .overview-track .page-head .btn.primary { flex: 1 0 auto; }
   .overview-track .page-head > .row { width: 100%; flex-wrap: wrap; }
   .overview-pick { min-height: 44px; }

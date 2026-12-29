@@ -259,3 +259,11 @@ test('quick enough to run on each keystroke', () => {
   })
   for (const ms of times) expect(ms).toBeLessThan(50)
 })
+
+test('school and online are filters that explain what they hide', () => {
+  const other = course('ARX100H1', 'Drawing', 'Art', { school: 'elsewhere' })
+  const c = context({}, { courses: [...courses, other], sections: [...sections, section('CSX108H1 LEC9', 'async')] })
+  expect(discover(c, { ...NO_FILTERS, school: ['elsewhere'] })).toMatchObject({ results: [{ course: { code: 'ARX100H1' } }], hidden: [{ why: 'At another school', count: courses.length }] })
+  expect(discover(c, { ...NO_FILTERS, online: true }).results.every((x) => c.uni.sections.some((s) => s.course === x.course.code && s.meetings === 'async'))).toBe(true)
+  expect(decode(encode({ ...NO_FILTERS, school: ['elsewhere'], online: true }))).toMatchObject({ school: ['elsewhere'], online: true })
+})

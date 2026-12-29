@@ -16,7 +16,7 @@
     "preview:page": "node scripts/preview-page.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/mona-sans": "^6.0.1",
+    "@fontsource-variable/geist": "^6.0.1",
     "lucide-react": "^1.96.0",
     "next": "^16.5.3",
     "react": "^19.3.1",

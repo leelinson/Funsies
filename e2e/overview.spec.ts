@@ -63,7 +63,7 @@ for (const uni of universities)
         await start(page, uni.id, 'view=overview', { degree: null, programs: [], attempts: [], saved: [], complete: false })
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('What do you study?')
         await healthy(page)
-        await page.getByRole('button', { name: 'Try a sample student' }).click()
+        await page.getByRole('button', { name: 'Explore a demo plan' }).click()
         await expect(page.getByRole('heading', { level: 1 })).toContainText('You could finish in')
       })
 

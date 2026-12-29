@@ -73,7 +73,7 @@ for (const uni of universities) for (const [width, scheme] of SIZES) {
     await expect(chip(page, 'No prerequisites')).toHaveCount(0)
 
     for (const i of [0, 1]) await rows(page).nth(i).getByRole('button', { name: /^Compare / }).click()
-    await healthy(page, '.tile-do')
+    await healthy(page, '.row-do')
     await page.locator('.explore-tray').getByRole('button', { name: 'Compare', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'Compare courses' })
     await expect(dialog.locator('.versus').first().getByRole('columnheader')).toHaveCount(2)
@@ -91,6 +91,45 @@ for (const uni of universities) for (const [width, scheme] of SIZES) {
     expect(errors).toEqual([])
   })
 }
+
+for (const uni of universities) for (const width of [1440, 390])
+  test(`${uni.id} ${width}: sections are tried in the week and added once`, async ({ page }) => {
+    const errors = await setup(page, width, 'light')
+    const [code, first, second] = uni.id === 'nyu' ? ['PSYCH-UA 32', 'Section 001 and Section 002', 'Section 003'] : ['ECO375H1', '', 'LEC0201']
+    await start(page, uni.id, 'view=explore', { saved: [] })
+    await field(page).fill(code)
+    const row = rows(page).filter({ hasText: code }).first()
+    const plan = () => page.evaluate((id) => JSON.parse(localStorage.getItem('pathway:v2')!).profiles[id].plan, uni.id)
+    const ghost = page.locator('.explore-week .wk-class.ghost')
+    await row.getByRole('button', { name: `of ${code}` }).click()
+    await healthy(page)
+    if (width > 1000 && first) await expect(page.locator('.explore-week')).toContainText(`Trying ${code} ${first}`)
+    if (uni.id === 'nyu') await row.getByLabel(/^Also needs a/).selectOption({ index: 1 })
+    else await row.getByRole('radio', { name: new RegExp(second) }).check()
+    if (width > 1000) await expect(ghost.filter({ hasText: second })).not.toHaveCount(0)
+    expect(await plan()).toEqual([])
+    await row.getByRole('button', { name: 'Cancel' }).click()
+    await expect(row.locator('.looking')).toHaveCount(0)
+    await page.mouse.move(0, 0)
+    // Typing something else ends the trial too.
+    await row.getByRole('button', { name: `of ${code}` }).click()
+    await field(page).fill(code.slice(0, -1))
+    await expect(page.locator('.looking')).toHaveCount(0)
+    await field(page).fill(code)
+    await row.getByRole('button', { name: `of ${code}` }).click()
+    await row.getByRole('button', { name: `Add to ${uni.terms[0].name}`, exact: true }).click()
+    await expect(page.locator('.toast')).toContainText(`${code} added`)
+    const [entry, ...more] = await plan()
+    expect(more).toEqual([])
+    expect(entry).toMatchObject({ code })
+    expect(entry.sections).toHaveLength(uni.id === 'nyu' ? 2 : 1)
+    if (width > 1000) await expect(page.locator('.explore-week .wk-class:not(.ghost)', { hasText: code })).not.toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Cards' }).click()
+    await expect(page.locator('.tile').first()).toBeVisible()
+    await healthy(page)
+    expect(errors).toEqual([])
+  })
 
 for (const uni of universities) {
   test(`${uni.id}: new student, nothing found, and 320px`, async ({ page }) => {

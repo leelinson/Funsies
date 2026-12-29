@@ -1,21 +1,25 @@
 'use client'
-import { ArrowUpDown, ChevronDown, GitCompareArrows, ListFilter, Search, X } from 'lucide-react'
-import { useId, useMemo, useState, type ReactNode } from 'react'
+import { ArrowUpDown, ChevronDown, GitCompareArrows, LayoutGrid, List, ListFilter, Search, X } from 'lucide-react'
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { NO_FILTERS, decode, discover, encode, type Filters, type Found } from '../domain/discover'
+import { planCourse } from '../domain/edit'
 import { DAYS, DAY_NAMES, check, clashes, clock, running } from '../domain/timetable'
 import type { Day } from '../domain/types'
-import { CourseTile } from './CourseTile'
-import { Count, Empty, Icon, IconButton, Menu, Meter, Modal, Tabs, usePhone } from './kit'
+import { CourseRow, CourseTile } from './CourseTile'
+import { Count, Empty, Icon, IconButton, Menu, Meter, MeterKey, MiniWeek, Modal, Segmented, Tabs, usePhone, useSetting } from './kit'
 import { SORTS, chips, grouped, hasWorkload, levelText, lineName, needs, progress, sorted, timesOf, understand, type Group, type Sort } from './exploreFacts'
-import { credits, plural, useUni } from './store'
+import { SectionOptions, firstLook } from './SectionOptions'
+import { credits, num, plural, sectionsOf, useUni } from './store'
 import { Week } from './Week'
 import './Explore.css'
 
 const FIRST = 12
 const MOST = 4
+/** Sections of one course on the calendar but not in the plan. */
+type Look = { code: string; ids: string[] }
 
 export function Explore() {
-  const { uni, profile, term, audit, ctx, route, go, open } = useUni()
+  const { uni, profile, term, audit, degree, ctx, route, go, open } = useUni()
   const phone = usePhone()
   const f = route.f ?? ''
   const filters = useMemo(() => decode(f), [f])
@@ -26,6 +30,11 @@ export function Explore() {
   const [seen, setSeen] = useState<Found | null>(null)
   const [sheet, setSheet] = useState(false)
   const [tab, setTab] = useState('')
+  const [view, setView] = useSetting('courses', 'list')
+  const [wide, setWide] = useSetting('week', '380')
+  const [look, setLook] = useState<Look | null>(null)
+  // Whatever changes the list, the term or the school also ends the look, so the calendar never shows a course nobody is choosing.
+  useEffect(() => setLook(null), [f, tab, term.id, uni.id, view])
 
   const set = (to: Partial<Filters>) => go({ f: encode({ ...filters, ...to }) })
   const ask = (text: string, replace: boolean) => {
@@ -53,8 +62,8 @@ export function Explore() {
   const flip = (code: string) => setPicked((p) => (p.includes(code) ? p.filter((c) => c !== code) : [...p, code].slice(-MOST)))
 
   return <div className="page explore">
-    <header><h1>Explore courses</h1>
-      <p className="sr">{audit ? `Matched to your degree, your record and your ${term.name} timetable.` : `${uni.courses.length} courses from ${uni.links.catalogue.name}, with times for ${term.name}.`}</p></header>
+    <header className="explore-head"><h1>Explore courses</h1>
+      <Segmented label="Show courses as" value={view as 'list' | 'cards'} onChange={setView} options={[{ value: 'list', label: <><Icon as={List} />List</> }, { value: 'cards', label: <><Icon as={LayoutGrid} />Cards</> }]} /></header>
 
     <search className="explore-ask">
       <label className="explore-field">
@@ -70,48 +79,54 @@ export function Explore() {
       {typed?.lost && <p className="soft small">Ignored {typed.lost}, which matches nothing.</p>}
     </search>
 
-    {!audit ? <p><button type="button" className="btn" onClick={() => open('setup')}>Add your degree</button></p>
-      : outstanding.length > 0 && <section aria-label="You still need">
+    <div className="explore-bar">
+      {phone ? <button type="button" className="btn" onClick={() => setSheet(true)}><Icon as={ListFilter} />Filters{active.length > 0 && <span className="count">{active.length}</span>}</button>
+        : <div className="pills" role="group" aria-label="Filters">
+          <button type="button" className="pill" aria-pressed={filters.eligible} onClick={() => set({ eligible: !filters.eligible })}>Can take now</button>
+          <button type="button" className="pill" aria-pressed={filters.fits} onClick={() => set({ fits: !filters.fits })}>Fits my week</button>
+          {parts.map((p) => {
+            const n = p.count(filters)
+            return <Menu key={p.name} keep className={`pill${n ? ' on' : ''}`} trigger={<>{p.name}{n > 0 && <span className="count">{n}<span className="sr"> active</span></span>}<Icon as={ChevronDown} size={13} /></>}>
+              <div className="explore-menu"><p.Body filters={filters} set={set} /></div>
+            </Menu>
+          })}
+        </div>}
+      <div className="explore-count">
+        <p role="status" className="strong">{plural(results.length, 'course')}</p>
+        {left > 0 && results.length > 0 && <Menu className="btn plain" trigger={<>{left} hidden<Icon as={ChevronDown} size={14} /></>}><h3>Hidden because</h3>{lift}</Menu>}
+        <Menu className="btn plain" label={`Sorted by: ${SORTS[sort]}. Change`} trigger={<><Icon as={ArrowUpDown} size={14} /><span className="explore-sort">{SORTS[sort]}</span></>}>
+          <h3>Sort by</h3>
+          {(Object.keys(SORTS) as Sort[]).filter((s) => s !== 'light' || hasWorkload(uni)).map((s) => <button key={s} type="button" role="menuitemradio" aria-checked={s === sort} onClick={() => go({ tab: s === 'useful' ? undefined : s })}>{SORTS[s]}</button>)}
+        </Menu>
+      </div>
+    </div>
+
+    <div className={`explore-split${outstanding.length ? '' : ' no-needs'}`} style={{ '--week': `${wide}px` } as React.CSSProperties}>
+    {!audit ? <p className="explore-needs"><button type="button" className="btn" onClick={() => open('setup')}>Add your degree</button></p>
+      : outstanding.length > 0 && <section className="explore-needs" aria-label="You still need">
+        <h2>Still needed</h2>
         <div className="explore-strip">{outstanding.map((l) => (
           <button key={l.key} type="button" className="explore-need" aria-pressed={filters.req === l.key} onClick={() => set({ req: filters.req === l.key ? null : l.key, group: [] })}>
             <span>{lineName(outstanding, l)}</span><Meter line={l} unit={l.unit === 'credits' ? (uni.creditStep === '0.5' ? 0.5 : 4) : 1} /><small>{progress(ctx, l)}</small>
           </button>))}</div>
+        {!degree?.listed && <div className="explore-total small">
+          <p className="between"><span className="strong">Whole degree</span><span className="soft nums">{num(uni, audit.earned + audit.now + audit.planned)} of {num(uni, audit.total)}</span></p>
+          <Meter line={{ need: audit.total, done: audit.earned, now: audit.now, planned: audit.planned }} />
+          <MeterKey uni={uni} line={{ done: audit.earned, now: audit.now, planned: audit.planned }} /></div>}
       </section>}
-    {line?.groups && line.status === 'outstanding' && <div className="pills" role="group" aria-label="Areas you still need">{line.groups.filter((g) => g.all < g.each).map((g) => (
-      <button key={g.name} type="button" className="pill" aria-pressed={filters.group.includes(g.name)} onClick={() => set({ group: filters.group.includes(g.name) ? [] : [g.name] })}><span className="clip">{g.name}</span></button>))}</div>}
-
-    <div className="explore-split"><section className="explore-results" aria-label="Courses">
-      <div className="explore-bar">
-        {phone ? <button type="button" className="btn" onClick={() => setSheet(true)}><Icon as={ListFilter} />Filters{active.length > 0 && <span className="count">{active.length}</span>}</button>
-          : <div className="pills" role="group" aria-label="Filters">
-            <button type="button" className="pill" aria-pressed={filters.eligible} onClick={() => set({ eligible: !filters.eligible })}>Can take now</button>
-            <button type="button" className="pill" aria-pressed={filters.fits} onClick={() => set({ fits: !filters.fits })}>Fits my week</button>
-            {parts.map((p) => {
-              const n = p.count(filters)
-              return <Menu key={p.name} keep className={`pill${n ? ' on' : ''}`} trigger={<>{p.name}{n > 0 && <span className="count">{n}<span className="sr"> active</span></span>}<Icon as={ChevronDown} size={13} /></>}>
-                <div className="explore-menu"><p.Body filters={filters} set={set} /></div>
-              </Menu>
-            })}
-          </div>}
-        <div className="explore-count">
-          <p role="status" className="strong">{plural(results.length, 'course')}</p>
-          {left > 0 && results.length > 0 && <Menu className="btn plain" trigger={<>{left} hidden<Icon as={ChevronDown} size={14} /></>}><h3>Hidden because</h3>{lift}</Menu>}
-          <Menu className="btn plain" label={`Sorted by: ${SORTS[sort]}. Change`} trigger={<><Icon as={ArrowUpDown} size={14} /><span className="explore-sort">{SORTS[sort]}</span></>}>
-            <h3>Sort by</h3>
-            {(Object.keys(SORTS) as Sort[]).filter((s) => s !== 'light' || hasWorkload(uni)).map((s) => <button key={s} type="button" role="menuitemradio" aria-checked={s === sort} onClick={() => go({ tab: s === 'useful' ? undefined : s })}>{SORTS[s]}</button>)}
-          </Menu>
-        </div>
-      </div>
-
+    <section className="explore-results" aria-label="Courses">
+      {line?.groups && line.status === 'outstanding' && <div className="pills" role="group" aria-label="Areas you still need">{line.groups.filter((g) => g.all < g.each).map((g) => (
+        <button key={g.name} type="button" className="pill" aria-pressed={filters.group.includes(g.name)} onClick={() => set({ group: filters.group.includes(g.name) ? [] : [g.name] })}><span className="clip">{g.name}</span></button>))}</div>}
       {groups.length > 1 && <Tabs label="Courses by what you can do with them" value={group.id} options={groups.map((g) => ({ value: g.id, label: <>{g.title} <Count n={g.items.length} /></> }))} onChange={setTab} />}
-      {group?.items.length > 0 && <Results key={group.id} items={group.items} picked={picked} flip={flip} look={setSeen} />}
+      {group?.items.length > 0 && <Results key={group.id} items={group.items} cards={view === 'cards'} picked={picked} flip={flip} see={setSeen} look={look} setLook={setLook} />}
       {!results.length && <Empty title="No matches">
         {hidden.length ? <><p>Lift a filter to see more.</p><div className="explore-lift">{lift}</div></>
           : <p>{active.length || !filters.text ? 'Remove a filter, or say it another way.' : 'Try a topic, a course code or a professor.'}</p>}
         <button type="button" className="btn" onClick={clear}>Show all courses</button>
       </Empty>}
     </section>
-    <Beside found={seen} /></div>
+    <Divider value={Number(wide)} set={(n) => setWide(String(n))} />
+    <Beside found={seen} look={look} /></div>
 
     {picked.length > 0 && !route.compare && <div className="explore-tray" role="region" aria-label="Courses to compare">
       <ul>{picked.map((c) => <li key={c}><span className="code">{c}</span><IconButton icon={X} size={14} label={`Take ${c} out of the comparison`} onClick={() => flip(c)} /></li>)}</ul>
@@ -131,31 +146,66 @@ export function Explore() {
   </div>
 }
 
-function Results({ items, picked, flip, look }: { items: Found[]; picked: string[]; flip: (code: string) => void; look: (x: Found | null) => void }) {
+function Results({ items, cards, picked, flip, see, look, setLook }: { items: Found[]; cards: boolean; picked: string[]; flip: (code: string) => void; see: (x: Found | null) => void; look: Look | null; setLook: (l: Look | null) => void }) {
+  const { ctx } = useUni()
   const [all, setAll] = useState(false)
   const shown = all ? items : items.slice(0, FIRST)
+  const Course = cards ? CourseTile : CourseRow
   return <>
-    <ul className="tiles">{shown.map((x) => {
+    <ul className={cards ? 'tiles' : 'rows'}>{shown.map((x) => {
       const { code } = x.course
       const on = picked.includes(code)
-      return <CourseTile key={code} found={x} className="explore-row" onMouseEnter={() => look(x)} onMouseLeave={() => look(null)} onFocus={() => look(x)} onBlur={() => look(null)}
-        actions={<IconButton icon={GitCompareArrows} label={on ? `Take ${code} out of the comparison` : `Compare ${code}`} aria-pressed={on} onClick={() => flip(code)} />} />
+      const open = look?.code === code
+      return <Course key={code} found={x} className="explore-row" onMouseEnter={() => see(x)} onMouseLeave={() => see(null)} onFocus={() => see(x)} onBlur={() => see(null)}
+        actions={<IconButton icon={GitCompareArrows} label={on ? `Take ${code} out of the comparison` : `Compare ${code}`} aria-pressed={on} onClick={() => flip(code)} />}
+        {...(cards ? {} : { look: { open, flip: () => setLook(open ? null : { code, ids: firstLook(ctx, code, x.fitTimes.sets) }) } })}>
+        {open && !cards && <Looking look={look} setLook={setLook} />}
+      </Course>
     })}</ul>
     {shown.length < items.length && <button type="button" className="btn explore-more" onClick={() => setAll(true)}>Show {items.length - shown.length} more</button>}
   </>
 }
 
-/** The student's own week stays beside the results, and the course being looked at shows up in it. */
-function Beside({ found }: { found: Found | null }) {
+const names = (list: { code: string }[]) => list.map((s) => s.code).join(' and ')
+/** Tries sections on the calendar. The plan changes once, on the button. */
+function Looking({ look: { code, ids }, setLook }: { look: Look; setLook: (l: Look | null) => void }) {
+  const { uni, profile, term, ctx, change } = useUni()
+  const now = sectionsOf(uni, ids)
+  const planned = profile.plan.find((p) => p.code === code)
+  const same = planned?.term === term.id && planned.sections.length === ids.length && ids.every((id) => planned.sections.includes(id))
+  return <div className="looking">
+    <SectionOptions ctx={ctx} code={code} ids={ids} onPick={(next) => setLook({ code, ids: next })} />
+    <div className="looking-week"><MiniWeek profile={profile} sections={running(uni, profile, term.id, code)} ghost={now} blocks={profile.blocks} tall={120} /></div>
+    <div className="row wrap">
+      <button type="button" className="btn primary" disabled={same || !ids.length} onClick={() => { change(planCourse(code, term.id, ids), `${code} added to ${term.name} with ${names(now)}`); setLook(null) }}>{same ? 'In your week' : planned?.term === term.id ? 'Use these times' : `Add to ${term.name}`}</button>
+      <button type="button" className="btn plain" onClick={() => setLook(null)}>Cancel</button>
+    </div>
+  </div>
+}
+
+const NARROW = 320
+const WIDE = 620
+/** Drags or arrows change how much room the week gets. */
+function Divider({ value, set }: { value: number; set: (n: number) => void }) {
+  const to = (n: number) => set(Math.max(NARROW, Math.min(WIDE, Math.round(n))))
+  return <div className="explore-divider" role="separator" tabIndex={0} aria-orientation="vertical" aria-label="Width of your week" aria-valuemin={NARROW} aria-valuemax={WIDE} aria-valuenow={value}
+    onKeyDown={(e) => { const step = { ArrowLeft: 20, ArrowRight: -20 }[e.key]; if (step) { e.preventDefault(); to(value + step) } }}
+    onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+    onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) to(e.currentTarget.parentElement!.getBoundingClientRect().right - e.clientX - 12) }} />
+}
+
+/** The student's own week stays beside the results. Sections being tried show in it, or else the course under the pointer. */
+function Beside({ found, look }: { found: Found | null; look: Look | null }) {
   const { uni, profile, term, ctx, open, go } = useUni()
-  const own = running(uni, profile, term.id)
+  const own = running(uni, profile, term.id).filter((s) => s.course !== look?.code || look.ids.includes(s.id))
   const { mine, set } = found ? timesOf(ctx, found) : { mine: false, set: [] }
-  const ghost = mine ? [] : set
-  const bad = own.filter((s) => clashes(check(ctx, s))).map((s) => s.id)
+  const ghost = look ? sectionsOf(uni, look.ids).filter((s) => !own.includes(s)) : mine ? [] : set
+  const all = [...own, ...(look ? ghost : [])]
+  const bad = all.filter((s) => clashes(check(ctx, s, all.filter((x) => x !== s)))).map((s) => s.id)
   return <aside className="explore-week" aria-label={`Your ${term.name} week`}>
     <header className="between"><h2>{term.name}</h2><button type="button" className="btn plain" onClick={() => open('timetable')}>Timetable</button></header>
     <Week profile={profile} sections={own} ghost={ghost} blocks={profile.blocks} bad={bad} onPick={(s) => go({ course: s.course, prof: undefined })} />
-    <p className="soft small">{!found || mine ? '' : ghost.length ? `${found.course.code} would go here.` : `${found.course.code}: ${found.fitTimes.text}.`}</p>
+    <p className="soft small" role={look ? 'status' : undefined}>{look ? ghost.length > 0 && `Trying ${look.code} ${names(sectionsOf(uni, look.ids))}.` : !found || mine ? '' : ghost.length ? `${found.course.code} would go here.` : `${found.course.code}: ${found.fitTimes.text}.`}</p>
   </aside>
 }
 
@@ -175,8 +225,14 @@ function Pick({ label, value, options, say, change }: { label: string; value: nu
 
 function Subject({ filters, set }: PartProps) {
   const { uni } = useUni()
-  return <><h3>Department</h3><div className="explore-two"><Checks values={unique(uni.courses.map((c) => c.dept)).sort()} on={filters.dept} say={String} change={(dept) => set({ dept })} /></div>
+  const here = filters.school.length ? uni.courses.filter((c) => filters.school.includes(c.school)) : uni.courses
+  return <><h3>Department</h3><div className="explore-two"><Checks values={unique([...here.map((c) => c.dept), ...filters.dept]).sort()} on={filters.dept} say={String} change={(dept) => set({ dept })} /></div>
     <h3>{uni.groupLabel === 'Breadth' ? 'Breadth category' : uni.groupLabel}</h3><Checks values={unique(uni.courses.map((c) => c.group)).sort()} on={filters.group} say={String} change={(group) => set({ group })} /></>
+}
+function School({ filters, set }: PartProps) {
+  const { uni } = useUni()
+  const taught = new Set(uni.courses.map((c) => c.school))
+  return <Checks values={uni.degrees.filter((d) => taught.has(d.id)).map((d) => d.id)} on={filters.school} say={(id) => uni.degrees.find((d) => d.id === id)!.school} change={(school) => set({ school })} />
 }
 function Level({ filters, set }: PartProps) {
   const { uni } = useUni()
@@ -195,7 +251,8 @@ function Schedule({ filters, set }: PartProps) {
     <Pick label="Latest finish" value={filters.notAfter} options={span(12, 21)} say={clock} change={(notAfter) => set({ notAfter })} />
     <h3>Availability</h3>
     {offered}
-    <label className="check"><input type="checkbox" checked={filters.open} onChange={(e) => set({ open: e.target.checked })} />Has open sections</label></>
+    <label className="check"><input type="checkbox" checked={filters.open} onChange={(e) => set({ open: e.target.checked })} />Has open sections</label>
+    <label className="check"><input type="checkbox" checked={filters.online} onChange={(e) => set({ online: e.target.checked })} />Online, no set time</label></>
 }
 function Teaching({ filters, set }: PartProps) {
   const { uni, term } = useUni()
@@ -211,9 +268,10 @@ function Workload({ filters, set }: PartProps) {
     <p className="soft small explore-hint">From one past syllabus.</p></>
 }
 const PARTS: { name: string; count: (f: Filters) => number; Body: (p: PartProps) => ReactNode }[] = [
+  { name: 'School', count: (f) => f.school.length, Body: School },
   { name: 'Subject', count: (f) => f.dept.length + f.group.length, Body: Subject },
   { name: 'Level', count: (f) => f.level.length + f.credits.length + Number(f.noPrereq), Body: Level },
-  { name: 'Schedule', count: (f) => Number(f.daysOff.length > 0) + Number(f.notBefore !== null) + Number(f.notAfter !== null) + Number(f.offered) + Number(f.open), Body: Schedule },
+  { name: 'Schedule', count: (f) => Number(f.daysOff.length > 0) + Number(f.notBefore !== null) + Number(f.notAfter !== null) + Number(f.offered) + Number(f.open) + Number(f.online), Body: Schedule },
   { name: 'Professor', count: (f) => Number(!!f.instructor), Body: Teaching },
   { name: 'Workload', count: (f) => Number(f.maxHours !== null), Body: Workload },
 ]

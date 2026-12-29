@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import '@fontsource-variable/mona-sans/wdth.css'
+import '@fontsource-variable/geist/wght.css'
 import '../src/ui/app.css'
 
 export const metadata: Metadata = {

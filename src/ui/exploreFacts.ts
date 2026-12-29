@@ -23,15 +23,15 @@ export function understand(ctx: Context, base: Filters, text: string) {
 export type Chip = { id: string; label: string; off: Partial<Filters> }
 /** Each active filter in words, with the change that removes it. The search text is left to the search field. */
 export function chips({ uni, term, audit }: Context, f: Filters): Chip[] {
-  const each = <K extends 'dept' | 'group' | 'level' | 'credits'>(key: K, say: (v: Filters[K][number]) => string): Chip[] =>
+  const each = <K extends 'school' | 'dept' | 'group' | 'level' | 'credits'>(key: K, say: (v: Filters[K][number]) => string): Chip[] =>
     (f[key] as Filters[K][number][]).map((v) => ({ id: `${key}${v}`, label: say(v), off: { [key]: (f[key] as unknown[]).filter((x) => x !== v) } }))
   const one = (key: keyof Filters, label: string): Chip[] => (f[key] === NO_FILTERS[key] ? [] : [{ id: key, label, off: { [key]: NO_FILTERS[key] } }])
   const only = ([1, 2, 3, 4, 5] as Day[]).filter((d) => !f.daysOff.includes(d))
   return [
     ...one('req', `Counts toward ${audit?.lines.find((l) => l.key === f.req)?.req.label ?? 'a requirement not in your plan'}`),
     ...one('counts', 'Counts toward something you need'), ...one('eligible', 'You can take it'), ...one('noPrereq', 'No prerequisites'),
-    ...each('dept', String), ...each('group', String), ...each('level', levelText), ...each('credits', (v) => `${num(uni, v)} ${v === 1 ? 'credit' : 'credits'}`),
-    ...one('fits', 'Fits your timetable'), ...one('open', 'Open sections'), ...one('offered', `Offered in ${term.name}`),
+    ...each('school', (id) => uni.degrees.find((d) => d.id === id)?.school ?? id), ...each('dept', String), ...each('group', String), ...each('level', levelText), ...each('credits', (v) => `${num(uni, v)} ${v === 1 ? 'credit' : 'credits'}`),
+    ...one('fits', 'Fits your timetable'), ...one('open', 'Open sections'), ...one('online', 'No set time'), ...one('offered', `Offered in ${term.name}`),
     ...(f.daysOff.length > 2 && only.length
       ? [{ id: 'days', label: `Only ${only.map((d) => DAY_NAMES[d]).join(' and ')}`, off: { daysOff: [] } }]
       : f.daysOff.map((d) => ({ id: `day${d}`, label: `No ${DAY_NAMES[d]} classes`, off: { daysOff: f.daysOff.filter((x) => x !== d) } }))),

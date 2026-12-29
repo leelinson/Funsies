@@ -4,6 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalSto
 import { flushSync } from 'react-dom'
 import type { Line, Status } from '../domain/audit'
 import type { Check, Eligibility } from '../domain/rules'
+import { clashes, clock, type Fit } from '../domain/timetable'
 import type { Block, Day, Profile, Section, University } from '../domain/types'
 import { hue, num } from './store'
 
@@ -29,6 +30,8 @@ const FIT: Record<Eligibility['status'], [Tone, LucideIcon]> = {
   eligible: ['good', CircleCheck], taken: ['none', CheckIcon], conditional: ['warn', CircleDashed], unknown: ['warn', CircleHelp], blocked: ['bad', CircleX],
 }
 export const FitTag = ({ fit }: { fit: Eligibility }) => <Tag tone={FIT[fit.status][0]} icon={FIT[fit.status][1]}>{fit.label}</Tag>
+/** Whether one section works with the rest of the week. */
+export const SectionFit = ({ fit }: { fit: Fit }) => clashes(fit) ? <Tag tone="bad">Conflict</Tag> : fit.unknown ? <Tag tone="warn">Time not set</Tag> : fit.tight.length ? <Tag tone="warn">Rushed walk</Tag> : <Tag tone="good">Fits</Tag>
 const STATUS: Record<Status, [Tone, LucideIcon]> = {
   completed: ['good', CircleCheck], 'in progress': ['info', CircleDashed], planned: ['info', CircleDashed], outstanding: ['none', Circle], 'needs verification': ['warn', CircleHelp],
 }
@@ -68,6 +71,9 @@ export const MeterKey = ({ uni, line, unit = 'credits' }: { uni: University; lin
 }
 
 /** A week at a glance. Decorative, so say the same thing in words beside it. `ghost` is what is being considered. */
+/** Three times of day beside a small week, so its blocks can be read. */
+export const Hours = ({ from, to }: { from: number; to: number }) => <div className="hours">{[0, 1, 2].map((i) => from + Math.round(((to - from) * i) / 120) * 60).map((h) => <span key={h}>{clock(h).replace(':00', '')}</span>)}</div>
+
 export function MiniWeek({ profile, sections, ghost = [], blocks = [], bad = [], tall }: {
   profile: Profile; sections: Section[]; ghost?: Section[]; blocks?: Block[]; bad?: string[]; tall?: number
 }) {
@@ -77,6 +83,7 @@ export function MiniWeek({ profile, sections, ghost = [], blocks = [], bad = [],
   const to = Math.max(1080, ...times.map((m) => m.end))
   const box = (a: number, b: number) => ({ top: `${((Math.max(a, from) - from) / (to - from)) * 100}%`, height: `${((Math.min(b, to) - Math.max(a, from)) / (to - from)) * 100}%` })
   return <div className="mini-week" aria-hidden="true" style={{ '--tall': tall ? `${tall}px` : undefined } as React.CSSProperties}>
+    <Hours from={from} to={to} />
     {([1, 2, 3, 4, 5] as Day[]).map((day) => <div key={day}>
       <h4>{'MTWTF'[day - 1]}</h4>
       <div className="lane">
@@ -108,6 +115,12 @@ export const Fold = ({ summary, open, children }: { summary: ReactNode; open?: b
 )
 export const Empty = ({ title, children }: { title: string; children?: ReactNode }) => <div className="empty"><h2>{title}</h2>{children}</div>
 export const Kbd = ({ children }: { children: ReactNode }) => <kbd>{children}</kbd>
+
+/** A choice about the app itself, one per browser. Private browsing may refuse storage. */
+export function useSetting(key: string, or: string) {
+  const [value, set] = useState(() => { try { return localStorage.getItem(`pathway:${key}`) ?? or } catch { return or } })
+  return [value, (v: string) => { set(v); try { localStorage.setItem(`pathway:${key}`, v) } catch { /* lasts for this visit */ } }] as const
+}
 
 function useMedia(query: string) {
   return useSyncExternalStore((cb) => {

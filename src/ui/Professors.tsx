@@ -8,7 +8,7 @@ import { SORTS, choices, findProfs, surname, type Row, type Sort } from './Profe
 import { courseOf, hue, plural, profOf, useUni } from './store'
 import './Professors.css'
 
-const MOST = 3
+const MOST = 4
 const STEP = 60
 
 export function Professors() {

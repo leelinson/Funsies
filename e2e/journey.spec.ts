@@ -23,7 +23,7 @@ for (const uni of universities) for (const [width, scheme] of [[1440, 'light'], 
 
     await page.goto('/')
     await page.getByRole('button', { name: uni.name, exact: true }).first().click()
-    await page.getByRole('button', { name: 'Try a sample student' }).first().click()
+    await page.getByRole('button', { name: 'Explore a demo plan' }).first().click()
 
     // Dashboard: an outstanding requirement leads to courses for it.
     await expect(page.getByRole('heading', { level: 1 })).toContainText('You could finish in')

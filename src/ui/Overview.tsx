@@ -5,8 +5,8 @@ import { helps, left, type Line } from '../domain/audit'
 import { NO_FILTERS, discover, encode, facts, suggest } from '../domain/discover'
 import { offering, project, type Projection } from '../domain/roadmap'
 import { check, clashes, running, when } from '../domain/timetable'
-import { CourseTile } from './CourseTile'
-import { Count, Empty, Icon, Menu, Meter, MiniWeek, Tabs, Tag, usePhone } from './kit'
+import { CourseRow } from './CourseTile'
+import { Count, Empty, Icon, Menu, Meter, MiniWeek, Tabs, Tag } from './kit'
 import { issuesOf, needs, pathOf, type Issue } from './OverviewFacts'
 import { Code } from './parts'
 import { courseOf, credits, plural, sampleProfile, unchecked, useUni } from './store'
@@ -54,7 +54,7 @@ function Begin() {
     </div>
     <div className="row wrap">
       <button type="button" className="btn primary" onClick={() => open('setup')}>Add your degree</button>
-      <button type="button" className="btn" onClick={() => change(() => sampleProfile(uni), 'Sample student loaded')}>Try a sample student</button>
+      <button type="button" className="btn" onClick={() => change(() => sampleProfile(uni), 'Sample student loaded')}>Explore a demo plan</button>
     </div>
   </header>
 }
@@ -114,16 +114,15 @@ function Needs({ list }: { list: Line[] }) {
 }
 
 function NextCourses() {
-  const phone = usePhone()
   const { uni, profile, term, ctx, audit, open } = useUni()
   // The list holds still while courses are added from it, so nothing jumps under the pointer and a choice can be changed in place.
   const latest = useRef(ctx)
   latest.current = ctx
-  const codes = useMemo(() => suggest(latest.current, phone ? 6 : 10).map((x) => x.course.code), [uni.id, term.id, profile.degree, profile.programs, profile.attempts, phone])
+  const codes = useMemo(() => suggest(latest.current, SHOWN).map((x) => x.course.code), [uni.id, term.id, profile.degree, profile.programs, profile.attempts])
   const total = useMemo(() => discover(ctx, { ...NO_FILTERS, counts: !!audit, offered: true, eligible: true }).results.length, [ctx, audit])
   return <section className="section" aria-labelledby="overview-next">
     <h2 id="overview-next" className="sr">Good courses for {term.name}</h2>
-    {codes.length ? <ul className="tiles">{codes.map((c) => <CourseTile key={c} className="overview-course" found={facts(ctx, courseOf(uni, c)!)} />)}</ul>
+    {codes.length ? <ul className="rows">{codes.map((c) => <CourseRow key={c} className="overview-course" found={facts(ctx, courseOf(uni, c)!)} />)}</ul>
       : <Empty title={`Nothing to suggest for ${term.name}`}><p>Try another term, or browse everything.</p><button type="button" className="btn" onClick={() => open('explore')}>Browse courses</button></Empty>}
     {total > codes.length && <button type="button" className="btn overview-more" onClick={() => open('explore', { f: encode({ ...NO_FILTERS, counts: !!audit, offered: true, eligible: true }) })}>See all {total}</button>}
   </section>

@@ -11,7 +11,7 @@ import { SectionChoice } from './ProfessorsParts'
 import { courseOf, profOf, useUni } from './store'
 import './Professors.css'
 
-const MOST = 3
+const MOST = 4
 
 export function CompareProfs({ ids }: { ids: string[] }) {
   const { uni, profile, term, ctx, go } = useUni()

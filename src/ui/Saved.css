@@ -1,5 +1,5 @@
 .saved-title:focus:not(:focus-visible) { outline: 0; }
-.saved-bar { position: sticky; top: var(--bar); z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 58px; margin-bottom: 16px; background: var(--page); }
+.saved-bar { position: sticky; top: var(--bar); z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 58px; margin-bottom: 16px; background: var(--ground); }
 .saved-pick { padding-inline: 10px; font-weight: 580; }
 .saved-on .tile-cover { box-shadow: 0 0 0 3px var(--page), 0 0 0 6px var(--accent); }
 @media (max-width: 767px) { .saved-bar { flex-wrap: wrap; padding-block: 6px; gap: 4px 12px; } }

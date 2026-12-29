@@ -3,7 +3,7 @@ import { universities } from '../src/data'
 import type { Context } from '../src/domain/context'
 import { NO_FILTERS } from '../src/domain/discover'
 import type { Profile } from '../src/domain/types'
-import { choose } from '../src/domain/edit'
+import { choose, consider } from '../src/domain/edit'
 import { choices, findProfs } from '../src/ui/ProfessorsFind'
 import { auditOf, blank, sampleProfile } from '../src/ui/store'
 
@@ -43,4 +43,14 @@ test('choosing a lecture brings a practical that goes with it, and swapping keep
   expect(first.plan.map((p) => [...p.sections].sort())).toEqual([[at('LEC0101').id, at('PRA5101').id]])
   const second = choose(ctxOf(uoft, first), at('LEC0201')).edit(first)
   expect(second.plan.map((p) => [...p.sections].sort())).toEqual([[at('LEC0201').id, at('PRA5201').id]])
+})
+
+test('looking at a class brings its recitation, swaps one part at a time, and plans nothing', () => {
+  const at = (code: string) => nyu.sections.find((s) => s.id === `PSYCH-UA-32-s27-${code}`)!
+  const ctx = ctxOf(nyu, blank(nyu))
+  const first = consider(ctx, at('001'))
+  expect(first).toHaveLength(2)
+  expect(first).toContain(at('001').id)
+  expect(consider(ctx, at('003'), first).sort()).toEqual([at('001').id, at('003').id])
+  expect(ctx.profile.plan).toEqual([])
 })

@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 
 const { outputFiles } = await build({
   stdin: {
-    contents: `import '@fontsource-variable/mona-sans/wdth.css'; import './src/ui/app.css'
+    contents: `import '@fontsource-variable/geist/wght.css'; import './src/ui/app.css'
       import { createRoot } from 'react-dom/client'; import App from './src/ui/App'
       createRoot(document.getElementById('root')).render(<App />)`,
     loader: 'tsx', resolveDir: process.cwd(),

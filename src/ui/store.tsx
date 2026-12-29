@@ -139,6 +139,10 @@ type Store = {
   go: (to: Partial<Route>, replace?: boolean) => void
   /** Opens a screen from a clean state: panels, filters and tabs are dropped unless given. */
   open: (view: View, to?: Partial<Route>) => void
+  /** Opens a screen where the student left it, for the main navigation. The screen already open starts over. */
+  visit: (view: View) => void
+  /** How far down the screen being opened was scrolled. */
+  scroll: { current: number }
   dismiss: () => void
 }
 const Ctx = createContext<Store | null>(null)
@@ -156,6 +160,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [palette, setPalette] = useState(false)
   const latest = useRef(doc)
   const routeRef = useRef(route)
+  const places = useRef<Partial<Record<View, { route: Route; y: number }>>>({})
+  const scroll = useRef(0)
+  const leave = useCallback(() => {
+    const { view, tab, f } = routeRef.current
+    places.current[view] = { route: { view, tab, f }, y: window.scrollY }
+  }, [])
 
   const commit = useCallback((next: Doc) => {
     latest.current = next
@@ -170,12 +180,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const back = (e: PopStateEvent) => {
+      const from = routeRef.current.view
+      leave()
       routeRef.current = e.state?.route ?? readRoute(latest.current.uni)
+      if (routeRef.current.view !== from) scroll.current = places.current[routeRef.current.view]?.y ?? 0
       setRoute(routeRef.current)
     }
     addEventListener('popstate', back)
     return () => removeEventListener('popstate', back)
-  }, [])
+  }, [leave])
 
   const show = useCallback((replace: boolean, next: Route) => {
     const query = new URLSearchParams(Object.entries(next).filter((e): e is [string, string] => !!e[1]))
@@ -190,7 +203,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setRoute(next)
   }, [])
   const go = useCallback<Store['go']>((to, replace = false) => show(replace, { ...routeRef.current, ...to }), [show])
-  const open = useCallback<Store['open']>((view, to) => show(false, { view, ...to }), [show])
+  const open = useCallback<Store['open']>((view, to) => { leave(); scroll.current = 0; show(false, { view, ...to }) }, [show, leave])
+  const visit = useCallback<Store['visit']>((view) => {
+    // Setup is a flow when it has a tab, so it is never resumed halfway.
+    const place = view === routeRef.current.view || view === 'setup' ? undefined : places.current[view]
+    leave()
+    scroll.current = place?.y ?? 0
+    show(false, place?.route ?? { view })
+  }, [show, leave])
 
   const change = useCallback<Store['change']>((fn, say) => {
     const before = latest.current
@@ -212,6 +232,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const dismiss = useCallback(() => setToast(null), [])
   const enter = useCallback<Store['enter']>((id, profile) => {
     const now = latest.current
+    // Filters and places belong to one university, including the screen being left right now.
+    if (now.uni !== id) { places.current = {}; routeRef.current = { view: 'home' } }
     commit({ ...now, uni: id, profiles: profile ? { ...now.profiles, [id]: profile } : now.profiles })
     setToast(null)
   }, [commit])
@@ -222,14 +244,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const from = uni ?? universities[0]
     const profile = (uni && doc.profiles[uni.id]) ?? blank(from)
     return {
-      uni, profile, route, toast, saveFailed, palette, setPalette, enter, change, go, open,
+      uni, profile, route, toast, saveFailed, palette, setPalette, enter, change, go, open, visit, scroll,
       term: from.terms.find((t) => t.id === profile.term) ?? from.terms[0],
       degree: from.degrees.find((d) => d.id === profile.degree) ?? null,
       programs: from.programs.filter((p) => profile.programs.includes(p.id)),
       audit: uni ? auditOf(uni, profile) : null,
       dismiss,
     }
-  }, [doc, uni, route, toast, saveFailed, palette, enter, change, go, open, dismiss])
+  }, [doc, uni, route, toast, saveFailed, palette, enter, change, go, open, visit, dismiss])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

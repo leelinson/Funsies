@@ -1,5 +1,5 @@
 'use client'
-import { ArrowLeftRight, Bookmark, CalendarDays, Check, ChevronDown, Compass, Ellipsis, GraduationCap, House, Keyboard, Moon, Search, Settings, User } from 'lucide-react'
+import { ArrowLeftRight, Bookmark, CalendarDays, Check, ChevronDown, ChevronsUpDown, Compass, Ellipsis, GraduationCap, House, Keyboard, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings, User } from 'lucide-react'
 import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { universities } from '../data'
@@ -10,7 +10,7 @@ import { CompareProfs } from './CompareProfs'
 import { CoursePanel } from './CoursePanel'
 import { Degree } from './Degree'
 import { Explore } from './Explore'
-import { Empty, Icon, IconButton, Kbd, Logo, Menu, Modal } from './kit'
+import { Empty, Icon, Kbd, Logo, Menu, Modal, useSetting } from './kit'
 import { Landing } from './Landing'
 import { Overview } from './Overview'
 import { Palette, SCREENS } from './Palette'
@@ -27,12 +27,6 @@ const PAGES: Record<Exclude<View, 'home'>, () => ReactNode> = {
 }
 const title = (view: View) => SCREENS.find((s) => s.view === view)?.label ?? 'Settings'
 
-/** One theme per browser. Private browsing may refuse storage. */
-function useSetting(key: string, or: string) {
-  const [value, set] = useState(() => { try { return localStorage.getItem(`pathway:${key}`) ?? or } catch { return or } })
-  return [value, (v: string) => { set(v); try { localStorage.setItem(`pathway:${key}`, v) } catch { /* lasts for this visit */ } }] as const
-}
-
 export default function App() {
   // The plan lives in this browser, so the workspace renders only on the client.
   const [ready, setReady] = useState(false)
@@ -42,13 +36,17 @@ export default function App() {
 }
 
 function Root() {
-  const { uni, route, toast, dismiss } = useStore()
+  const { uni, route, toast, dismiss, scroll } = useStore()
   const [theme, setTheme] = useSetting('theme', 'auto')
   useEffect(() => { if (theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme }, [theme])
   const flip = () => setTheme(theme === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'light' : 'dark') : theme === 'dark' ? 'light' : 'dark')
   useEffect(() => { if (uni) document.documentElement.dataset.uni = uni.id }, [uni])
-  // The overview's tabs sit below the degree, so switching one stays put.
-  useEffect(() => { window.scrollTo(0, 0) }, [route.view, route.view === 'overview' ? '' : route.tab])
+  const view = useRef(route.view)
+  useLayoutEffect(() => {
+    // Another screen opens where it was left, and so does Back. A tab inside one starts at its top, except where the tabs sit below something.
+    window.scrollTo(0, view.current === route.view ? 0 : scroll.current)
+    view.current = route.view
+  }, [route.view, route.view === 'overview' ? '' : route.tab, scroll])
   return <>
     {uni && route.view !== 'home' ? <Shell flip={flip} /> : <Landing flipTheme={flip} />}
     {toast && <ToastBar key={toast.id} toast={toast} dismiss={dismiss} />}
@@ -57,7 +55,9 @@ function Root() {
 
 function Shell({ flip }: { flip: () => void }) {
   const s = useUni()
-  const { uni, profile, term, route, go, open, change, enter, palette, setPalette, saveFailed } = s
+  const { uni, profile, term, degree, route, open, visit, change, enter, palette, setPalette, saveFailed } = s
+  const [side, setSide] = useSetting('side', 'wide')
+  const narrow = side === 'narrow'
   const [keys, setKeys] = useSetting('keys', 'on')
   const [help, setHelp] = useState(false)
   const main = useRef<HTMLElement>(null)
@@ -89,40 +89,46 @@ function Shell({ flip }: { flip: () => void }) {
   const [kind, list] = route.compare?.split(':') ?? []
   const more = <>
     <h3>University</h3>
-    {universities.map((u) => <button key={u.id} type="button" aria-checked={u.id === uni.id} role="menuitemradio" onClick={() => { enter(u.id); open('overview') }}><Icon as={u.id === uni.id ? GraduationCap : ArrowLeftRight} />{u.name}</button>)}
+    {universities.map((u) => <button key={u.id} type="button" aria-checked={u.id === uni.id} role="menuitemradio" onClick={() => { enter(u.id); open('overview') }}><Icon as={u.id === uni.id ? GraduationCap : ArrowLeftRight} /><span className="grow">{u.name}</span></button>)}
     <hr /><button type="button" onClick={() => open('setup')}><Icon as={Settings} />Your details</button>
     <button type="button" onClick={() => open('home')}><Icon as={House} />About Pathway</button>
   </>
   const theme = <button type="button" onClick={flip}><Icon as={Moon} />Switch light or dark</button>
   const planned = profile.plan.filter((p) => p.term === term.id)
   return (
-    <div className={`shell${guided ? ' guided' : ''}`}>
+    <div className={`shell${guided ? ' guided' : ''}${narrow ? ' narrow' : ''}`}>
       <a className="skip btn" href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus() }}>Skip to content</a>
+      <aside className="side">
+        <button type="button" className="brand" aria-label="Pathway, overview" onClick={() => open('overview')}><Logo size={22} /><span>Pathway</span></button>
+        <Menu className="side-school" trigger={<><b className="crest">{uni.short}</b> <span className="side-word">{degree?.school ?? uni.name}</span><span className="sr">. Switch university and settings</span><Icon as={ChevronsUpDown} size={14} /></>}>{more}{theme}
+          <button type="button" onClick={() => setHelp(true)}><Icon as={Keyboard} />Keyboard shortcuts</button></Menu>
+        <nav aria-label="Main">{[...SCREENS, { view: 'setup' as const, label: 'Settings', icon: Settings }].map((x) => <button key={x.view} type="button" title={x.label} aria-current={route.view === x.view ? 'page' : undefined} onClick={() => visit(x.view)}>
+          <Icon as={x.icon} size={18} /><span className="side-word">{x.label}</span>{x.view === 'saved' && profile.saved.length > 0 && <span className="count side-word" aria-hidden="true">{profile.saved.length}</span>}</button>)}</nav>
+        <button type="button" className="side-fold" aria-expanded={!narrow} onClick={() => setSide(narrow ? 'wide' : 'narrow')}><Icon as={narrow ? PanelLeftOpen : PanelLeftClose} size={18} /><span className="side-word">{narrow ? 'Expand sidebar' : 'Collapse'}<span className="sr">{narrow ? '' : ' sidebar'}</span></span></button>
+      </aside>
+      <div className="side-by">
       <header className="top">
         <button type="button" className="brand" aria-label="Pathway, overview" onClick={() => open('overview')}><Logo size={22} /><span>Pathway</span></button>
-        <nav aria-label="Main">{SCREENS.filter((x) => x.view !== 'saved').map((x) => <button key={x.view} type="button" aria-current={route.view === x.view ? 'page' : undefined} onClick={() => open(x.view)}>{x.label}</button>)}</nav>
-        <button type="button" className="finder" aria-keyshortcuts="Control+K Meta+K" onClick={() => setPalette(true)}><Icon as={Search} size={18} /><span className="sr">Search anything</span><span className="word" aria-hidden="true">Search</span><kbd aria-hidden="true">Ctrl K</kbd></button>
-        <span className="to-saved"><IconButton icon={Bookmark} size={18} label={`Saved courses, ${profile.saved.length}`} aria-current={route.view === 'saved' ? 'page' : undefined} onClick={() => open('saved')} />{profile.saved.length > 0 && <b className="badge" aria-hidden="true">{profile.saved.length}</b>}</span>
+        <button type="button" className="finder" aria-keyshortcuts="Control+K Meta+K" onClick={() => setPalette(true)}><Icon as={Search} size={18} /><span className="sr">Search anything</span><span className="word" aria-hidden="true">Search courses, professors, requirements</span><kbd aria-hidden="true">Ctrl K</kbd></button>
         <Menu className="btn term-pick" label={`Planning ${term.name}. Change term`} trigger={<>{term.name}{planned.length > 0 && <span className="dots" aria-hidden="true">{planned.map((p) => <i key={p.code} className={`dot ${hue(profile, p.code)}`} />)}</span>}<Icon as={ChevronDown} size={14} /></>}>
           <TermPlan />
           <hr /><h3>Plan another term</h3>
           {openTerms(uni).map((t) => <button key={t.id} type="button" role="menuitemradio" aria-checked={t.id === term.id} onClick={() => change((p) => ({ ...p, term: t.id }))}><span className="grow">{t.name}</span>{t.id === term.id && <Icon as={Check} />}</button>)}
           <button type="button" onClick={() => open('degree', { tab: 'roadmap' })}>Later terms, in the roadmap</button>
         </Menu>
-        <Menu className="me" label={`${uni.short}. Switch university and settings`} trigger={<b className="crest" aria-hidden="true">{uni.short}</b>}>{more}{theme}
-          <button type="button" onClick={() => setHelp(true)}><Icon as={Keyboard} />Keyboard shortcuts</button></Menu>
       </header>
       {saveFailed && <p className="note warn" role="alert" style={{ borderRadius: 0 }}>Your browser blocked saving, so changes last only until you close this page.</p>}
       <main id="main" className="main" ref={main} tabIndex={-1}><Guard key={route.view}><Page /></Guard></main>
       <footer className="foot"><p>Unofficial. Data read {nice(uni.dataAsOf)}. Check <a href={uni.links.catalogue.url} target="_blank" rel="noreferrer">{uni.links.catalogue.name}<span className="sr"> (opens in a new tab)</span></a></p></footer>
       <nav className="dock" aria-label="Main">
         {([['overview', 'Overview', House], ['degree', 'Degree', GraduationCap], ['explore', 'Explore', Compass], ['timetable', 'Timetable', CalendarDays]] as const).map(([v, label, icon]) => (
-          <button key={v} type="button" aria-current={route.view === v ? 'page' : undefined} onClick={() => open(v)}><Icon as={icon} size={20} />{label}</button>
+          <button key={v} type="button" aria-current={route.view === v ? 'page' : undefined} onClick={() => visit(v)}><Icon as={icon} size={20} />{label}</button>
         ))}
         <Menu className="" trigger={<><Icon as={Ellipsis} size={20} />More</>}>
-          <button type="button" onClick={() => open('professors')}><Icon as={User} />Professors</button><button type="button" onClick={() => open('saved')}><Icon as={Bookmark} />Saved</button><hr />{more}{theme}
+          <button type="button" onClick={() => visit('professors')}><Icon as={User} />Professors</button><button type="button" onClick={() => visit('saved')}><Icon as={Bookmark} />Saved</button><hr />{more}{theme}
         </Menu>
       </nav>
+      </div>
       {route.prof ? <ProfPanel key={route.prof} id={route.prof} /> : route.course && <CoursePanel key={route.course} code={route.course} />}
       {kind === 'courses' && <CompareCourses codes={list.split(',')} />}
       {kind === 'profs' && <CompareProfs ids={list.split(',')} />}

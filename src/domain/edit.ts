@@ -40,7 +40,8 @@ export function choose(ctx: Context, s: Section): { edit: (p: Profile) => Profil
   const missing = components(uni, s.course, s.term).filter((c) => !kept.some((x) => x.comp === c))
   const fill = (ok: (x: Section) => boolean): Section[] | undefined =>
     sets(uni, s.course, s.term, (x) => (missing.includes(x.comp) ? ok(x) : kept.includes(x))).next().value
-  const set = missing.length ? fill((x) => x.status === 'open' && check(ctx, x).ok) ?? fill((x) => x.status === 'open' && !clashes(check(ctx, x))) : undefined
+  // Some sources never say whether seats are left, so anything not known to be full is worth offering.
+  const set = missing.length ? fill((x) => x.status === 'open' && check(ctx, x).ok) ?? fill((x) => x.status !== 'full' && !clashes(check(ctx, x))) : undefined
   const extra = (set ?? []).filter((x) => missing.includes(x.comp))
   const who = uni.instructors.find((i) => i.id === s.instructor)
   const fit = check(ctx, s)
@@ -48,6 +49,12 @@ export function choose(ctx: Context, s: Section): { edit: (p: Profile) => Profil
     edit: (p) => extra.reduce((q, x) => swapSection(uni, s.course, x.id)(q), pick(p)),
     say: `${s.course} ${[s, ...extra].map((x) => x.code).join(' and ')} chosen${who ? ` with ${who.name}` : ''}${fit.ok ? '' : `. ${explain(uni, fit)}`}${missing.length && !set ? `. Still needs ${missing.join(' and ')}` : ''}`,
   }
+}
+
+/** Sections for a course the student is only looking at: `s` and what it must be taken with. The plan stays as it is until they add them. */
+export function consider(ctx: Context, s: Section, now: string[] = []): string[] {
+  const profile = planCourse(s.course, s.term, now)(ctx.profile)
+  return choose({ ...ctx, profile }, s).edit(profile).plan.find((p) => p.code === s.course)!.sections
 }
 
 /** Adds class times the student brought, replacing earlier ones for the same courses, and chooses every part that has a single section. */
