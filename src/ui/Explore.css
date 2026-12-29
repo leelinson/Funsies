@@ -28,7 +28,7 @@
 .explore-facts { display: grid; gap: 3px; justify-items: start; align-content: start; } .explore-facts > .small { padding-inline-start: 19px; line-height: 1.4; } .explore-rate { display: inline-flex; align-items: center; gap: 5px; }
 .explore-do { display: flex; align-items: center; justify-content: flex-end; gap: 2px; position: relative; z-index: 1; } .explore-do > :last-child:not(.icon-btn) { margin-inline-start: 4px; }
 
-.explore-do .icon-btn:first-child[aria-pressed='true'] { background: var(--tint); } .explore-do .icon-btn:first-child .icon { fill: none; }
+.explore-do .icon-btn:first-child[aria-pressed='true'] { background: var(--tint); }
 
 .explore-tray { position: sticky; z-index: 9; bottom: 16px; display: flex; align-items: center; gap: 10px; width: min(760px, 100%); margin-inline: auto; padding: 8px 8px 8px 16px; border-radius: 11px; background: var(--raised); box-shadow: var(--lift); animation: rise .18s var(--ease); }
 .explore-tray ul { display: flex; flex-wrap: wrap; gap: 2px 12px; } .explore-tray li { display: flex; align-items: center; } .explore-tray .icon-btn { width: 26px; height: 26px; }
