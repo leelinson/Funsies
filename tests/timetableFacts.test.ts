@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import { universities } from '../src/data'
 import { planCourse } from '../src/domain/edit'
-import { generate } from '../src/domain/timetable'
+import { around, generate } from '../src/domain/timetable'
 import type { Profile, Section } from '../src/domain/types'
-import { agenda, around, conflicts, continuing, differences, missingParts, options, tradeoff, type Option } from '../src/ui/TimetableFacts'
+import { agenda, conflicts, continuing, differences, missingParts, options, tradeoff, type Option } from '../src/ui/TimetableFacts'
 import { auditOf, sampleProfile } from '../src/ui/store'
 
 const [uoft, nyu] = universities

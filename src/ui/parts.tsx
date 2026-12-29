@@ -5,7 +5,7 @@ import { facts } from '../domain/discover'
 import { choose, dropCourse, moveCourse, planCourse, toggleSaved } from '../domain/edit'
 import { reviewsFor, summarise } from '../domain/reviews'
 import { offering } from '../domain/roadmap'
-import { check, clashes, components, explain, running, when } from '../domain/timetable'
+import { around, check, clashes, components, explain, when } from '../domain/timetable'
 import type { Course, Section } from '../domain/types'
 import { Icon, IconButton, Menu, Score, Tag } from './kit'
 import { hue, profOf, useUni } from './store'
@@ -37,14 +37,18 @@ export function AddCourse({ course, primary }: { course: Course; primary?: boole
   const { uni, profile, term, change, ctx } = useUni()
   const planned = profile.plan.find((p) => p.code === course.code)
   const had = profile.attempts.some((a) => a.code === course.code)
+  const offered = uni.sections.some((s) => s.course === course.code && s.term === term.id && s.status !== 'cancelled')
+  // A course that doesn't run in the term being planned leads with the next one it does run in.
+  const later = uni.terms.slice(uni.terms.indexOf(term) + 1)
+  const target = offered || !term.published ? term : later.find((t) => offering(uni, course, t) !== 'unusual') ?? term
   const add = () => {
+    if (target !== term) return change(planCourse(course.code, target.id), `${course.code} added to ${target.name}`)
     const sets = facts(ctx, course).fitTimes.sets
-    const offered = uni.sections.some((s) => s.course === course.code && s.term === term.id)
     change(planCourse(course.code, term.id, sets?.map((s) => s.id)), sets
       ? `${course.code} added to ${term.name} with ${sets.map((s) => s.code).join(' and ')}`
       : `${course.code} added to ${term.name}${offered ? '. No times fit yet' : ''}`)
   }
-  const elsewhere = uni.terms.filter((t) => t.id !== (planned?.term ?? term.id))
+  const elsewhere = uni.terms.filter((t) => t.id !== (planned?.term ?? target.id))
   const seasons = { confirmed: 'Sections published', usual: 'Usually offered', unusual: 'Not usually offered' }
   const terms = elsewhere.map((t) => (
     <button key={t.id} type="button" onClick={() => change(planned ? moveCourse(course.code, t.id) : planCourse(course.code, t.id), `${course.code} ${planned ? 'moved' : 'added'} to ${t.name}`)}>
@@ -64,15 +68,16 @@ export function AddCourse({ course, primary }: { course: Course; primary?: boole
   </Menu></span>
   if (had) return null
   return <span ref={shell} className="split">
-    <button type="button" className={`btn${primary ? ' primary' : ''}`} onClick={add}><Icon as={CalendarPlus} /><span>Add<span className="sr"> {course.code}</span>{primary ? ` to ${term.name}` : <span className="sr"> to {term.name}</span>}</span></button>
+    <button type="button" className={`btn${primary ? ' primary' : ''}`} onClick={add}><Icon as={CalendarPlus} /><span>Add<span className="sr"> {course.code}</span>{primary || target !== term ? ` to ${target.name}` : <span className="sr"> to {term.name}</span>}</span></button>
     <Menu className={`btn${primary ? ' primary' : ''}`} label={`Add ${course.code} to another term`} trigger={<Icon as={ChevronDown} size={14} />}><h3>Add to</h3>{terms}</Menu>
   </span>
 }
 
-/** Average teaching score of one instructor, for one course when there are reviews of it. */
+/** Average teaching score of one instructor, for one course when enough reviews are about it. */
 export function ProfScore({ id, course }: { id: string; course?: string }) {
   const { ctx } = useUni()
-  return <Score of={(course && summarise(reviewsFor(ctx, { instructor: id, course }))) || summarise(reviewsFor(ctx, { instructor: id }))} />
+  const own = course ? summarise(reviewsFor(ctx, { instructor: id, course })) : null
+  return <Score of={own && !own.few ? own : summarise(reviewsFor(ctx, { instructor: id }))} />
 }
 
 /**
@@ -82,7 +87,6 @@ export function ProfScore({ id, course }: { id: string; course?: string }) {
 export function SectionPicker({ course, only }: { course: Course; /** One component, such as LEC. */ only?: string }) {
   const { uni, profile, term, change, go, ctx } = useUni()
   const planned = profile.plan.find((p) => p.code === course.code && p.term === term.id)
-  const rest = running(uni, profile, term.id, course.code)
   const comps = components(uni, course.code, term.id).filter((c) => !only || c === only)
   if (!comps.length) return <p className="soft">No sections published for {term.name}{course.seasons.includes(term.season) ? ' yet' : `. It usually runs in ${course.seasons.join(' and ')}`}.</p>
   const pick = (s: Section) => { const { edit, say } = choose(ctx, s); change(edit, say) }
@@ -95,7 +99,7 @@ export function SectionPicker({ course, only }: { course: Course; /** One compon
         {profs.length > 1 && <button type="button" className="btn plain" onClick={() => go({ compare: `profs:${profs.slice(0, 3)}` })}><Icon as={GitCompareArrows} />Compare professors</button>}</div>
       {list.map((s) => {
         const on = !!planned?.sections.includes(s.id)
-        const fit = check(ctx, s, rest)
+        const fit = check(ctx, s, around(ctx, s))
         const who = profOf(uni, s.instructor)
         const where = uni.places.find((p) => p.id === s.place)
         return <div key={s.id} className={`option${on ? ' on' : ''}`}>

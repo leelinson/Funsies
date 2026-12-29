@@ -219,7 +219,7 @@ export function helps(line: Line, course: Course): boolean {
 }
 
 /** False for totals that almost any course adds to, such as total or upper-level credits. */
-export const specific = ({ req }: Line) => req.kind !== 'credits' || !!req.match.codes || !!req.match.dept
+export const specific = ({ req }: Line) => req.kind !== 'credits' || !!(req.match.codes || req.match.dept || req.match.school)
 
 const have = (l: Line) => l.done + l.now + l.planned
 export const left = (l: Line) => Math.max(0, l.need - have(l))

@@ -309,7 +309,7 @@ function timesFor(ctx: Context, course: Course): Found['fitTimes'] {
     const open = profile.plan.some((p) => p.term === term.id && p.code !== course.code && !p.sections.length) || mine.some((s) => s.meetings === 'tba')
     const text = full.length ? `Fits, but ${full.join(' and ')} ${full.length > 1 ? 'are' : 'is'} full`
       : open ? `Fits the ${term.name} times you have so far`
-      : mine.length || profile.blocks.length ? `Fits your ${term.name} timetable` : `Your ${term.name} timetable is empty so far`
+      : mine.length || profile.blocks.length ? `Fits your ${term.name} timetable` : `Has times in ${term.name}`
     return { state: 'fits', text, sets: set }
   }
   if (pick(ctx, course, (s) => free(ctx, s))) return { state: 'unknown', text: 'Times not announced yet', sets: null }

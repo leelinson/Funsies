@@ -508,5 +508,12 @@ export function when(s: Section): string {
   return [...by].map(([t, d]) => `${d.join(', ')} ${t}`).join('; ')
 }
 
+/** What a section has to fit around if it is chosen, including the parts of its own course that would stay. */
+export function around({ uni, profile, term }: Context, s: Section): Section[] {
+  const own = siblings(uni, s.course, s.term)
+  const kept = running(uni, profile, term.id).filter((x) => x.course === s.course && x.comp !== s.comp && linked(x, s, own))
+  return [...running(uni, profile, term.id, s.course), ...kept]
+}
+
 /** An overlap with a class or a commitment, as opposed to a rushed walk or an unknown time. */
 export const clashes = (fit: Fit) => fit.overlaps.length > 0 || !!fit.block

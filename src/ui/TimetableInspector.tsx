@@ -3,12 +3,12 @@ import { Clock, Lock, LockOpen, MapPin, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { dropCourse, setSections, toggleLock } from '../domain/edit'
 import { digest, reviewsFor, summarise } from '../domain/reviews'
-import { check, clashes, components, explain, swaps, when } from '../domain/timetable'
+import { around, check, clashes, components, explain, swaps, when } from '../domain/timetable'
 import type { Section } from '../domain/types'
 import { Demo, Icon, IconButton, Note, Panel, Scale, Segmented, Tag } from './kit'
 import { COMPONENTS, ProfScore, SectionPicker } from './parts'
 import { courseOf, plural, profOf, sectionsOf, useUni } from './store'
-import { around, codes } from './TimetableFacts'
+import { codes } from './TimetableFacts'
 
 export type Picked = { code: string; comp?: string }
 

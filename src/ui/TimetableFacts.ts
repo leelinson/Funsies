@@ -1,7 +1,7 @@
 import type { Context } from '../domain/context'
 import { applySections, applyVariation } from '../domain/edit'
 import { reviewsFor, summarise } from '../domain/reviews'
-import { check, clash, clock, components, hitsBlock, linked, measure, missed, running, siblings, walkMinutes, type Metrics, type Schedule } from '../domain/timetable'
+import { check, clash, clock, components, hitsBlock, measure, missed, running, siblings, walkMinutes, type Metrics, type Schedule } from '../domain/timetable'
 import type { Block, Day, Meeting, Planned, Profile, Section, University } from '../domain/types'
 
 export const minutes = (min: number) => {
@@ -17,13 +17,6 @@ const timed = (s: Section): Meeting[] => (Array.isArray(s.meetings) ? s.meetings
 /** Parts, such as a tutorial, that a planned course still has no section for. */
 export const missingParts = (uni: University, p: Planned) =>
   components(uni, p.code, p.term).filter((c) => !siblings(uni, p.code, p.term).some((s) => s.comp === c && p.sections.includes(s.id)))
-
-/** What a section has to fit around if it is chosen, including the parts of its own course that would stay. */
-export function around({ uni, profile, term }: Context, s: Section): Section[] {
-  const own = siblings(uni, s.course, s.term)
-  const kept = running(uni, profile, term.id).filter((x) => x.course === s.course && x.comp !== s.comp && linked(x, s, own))
-  return [...running(uni, profile, term.id, s.course), ...kept]
-}
 
 export type Conflict = { a: Section; b?: Section; block?: Block }
 /** Every overlap once. */
