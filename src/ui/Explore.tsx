@@ -1,6 +1,7 @@
 'use client'
 import { ArrowUpDown, CalendarCheck, CalendarX, ChevronDown, CircleHelp, GitCompareArrows, ListFilter, Search, X } from 'lucide-react'
 import { useId, useMemo, useState, type ReactNode } from 'react'
+import { hasReviews } from '../domain/reviews'
 import { NO_FILTERS, decode, discover, encode, type Filters, type Found } from '../domain/discover'
 import { DAYS, DAY_NAMES, clock, components, running, when } from '../domain/timetable'
 import type { Day } from '../domain/types'
@@ -43,7 +44,7 @@ export function Explore() {
   const outstanding = needs(ctx)
   const line = audit?.lines.find((l) => l.key === filters.req)
   const examples = [
-    'Electives without prerequisites', ...(audit ? [`My remaining ${uni.id === 'uoft' ? 'breadth' : 'core'} requirements`] : []), 'Finance with no Friday classes', 'Fits my timetable', 'Highly rated professors', 'Manageable workload',
+    'Electives without prerequisites', ...(audit ? [`My remaining ${uni.id === 'uoft' ? 'breadth' : 'core'} requirements`] : []), 'Finance with no Friday classes', 'Fits my timetable', ...(hasReviews(uni) ? ['Highly rated professors'] : []), 'Manageable workload',
   ]
   const lift = hidden.map((h) => <button key={h.why + Object.keys(h.off)} type="button" onClick={() => set(h.off)}>
     <span className="grow">{h.why}</span><span className="soft tiny">Show {h.count}</span>
@@ -52,7 +53,7 @@ export function Explore() {
 
   return <div className="page explore">
     <header className="page-head"><div><h1>Explore courses</h1>
-      <p>{audit ? `Matched to your degree, your record and your ${term.name} timetable.` : `Every course in the sample catalogue, with times for ${term.name}.`}</p></div><Demo>Demo ratings</Demo></header>
+      <p>{audit ? `Matched to your degree, your record and your ${term.name} timetable.` : `Every course in the sample catalogue, with times for ${term.name}.`}</p></div>{hasReviews(uni) && <Demo>Demo ratings</Demo>}</header>
 
     <search className="explore-ask">
       <label className="explore-field">
@@ -102,7 +103,7 @@ export function Explore() {
           {left > 0 && results.length > 0 && <Menu className="btn plain" trigger={<>{left} left out<Icon as={ChevronDown} size={14} /></>}><h3>Show the ones left out because</h3>{lift}</Menu>}
           <Menu className="btn plain" label={`Sorted by: ${SORTS[sort]}. Change`} trigger={<><Icon as={ArrowUpDown} size={14} />{SORTS[sort]}</>}>
             <h3>Sort by</h3>
-            {(Object.keys(SORTS) as Sort[]).map((s) => <button key={s} type="button" role="menuitemradio" aria-checked={s === sort} onClick={() => go({ tab: s === 'useful' ? undefined : s })}>{SORTS[s]}</button>)}
+            {(Object.keys(SORTS) as Sort[]).filter((s) => hasReviews(uni) || s !== 'rated').map((s) => <button key={s} type="button" role="menuitemradio" aria-checked={s === sort} onClick={() => go({ tab: s === 'useful' ? undefined : s })}>{SORTS[s]}</button>)}
           </Menu>
         </div>
       </div>
@@ -168,7 +169,7 @@ function Row({ found, on, flip }: { found: Found; on: boolean; flip: (code: stri
         : fitTimes.state === 'clash' ? <><Tag tone="bad" icon={CalendarX}>Conflict</Tag><span className="soft small">{fitTimes.text}</span></>
         : fitTimes.state === 'unknown' ? <Tag tone="warn" icon={CircleHelp}>Times not announced</Tag>
         : <><Tag tone="good" icon={CalendarCheck}>{mine ? 'In your timetable' : here.length || profile.blocks.length ? fitTimes.text.startsWith('Fits, but') ? 'Fits, but full' : 'Fits' : 'Times available'}</Tag>{main && <span className="soft small">{when(main)}</span>}</>}
-      <span className="explore-rate">{rating && <span className="soft small">Course </span>}<Score of={rating} /></span>
+      {hasReviews(uni) && <span className="explore-rate">{rating && <span className="soft small">Course </span>}<Score of={rating} /></span>}
     </div>
     <div className="explore-week">{set.length > 0 && <MiniWeek profile={profile} sections={mine ? [...here, ...set] : here} ghost={mine ? [] : set} blocks={profile.blocks} tall={52} />}</div>
     <div className="explore-do">
@@ -222,13 +223,14 @@ function Teaching({ filters, set }: PartProps) {
   const people = uni.instructors.filter((i) => here.has(i.id) || i.id === filters.instructor).sort((a, b) => a.name.localeCompare(b.name))
   return <><div className="explore-pick"><label htmlFor={id}>Taught by</label><select id={id} className="select" value={filters.instructor ?? ''} onChange={(e) => set({ instructor: e.target.value || null })}>
     <option value="">Anyone</option>{people.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</select></div>
-    <Pick label="Professor rating" value={filters.minRating} options={[3, 3.5, 4, 4.5]} say={(n) => `${n} or higher`} change={(minRating) => set({ minRating })} />
-    <p className="soft small explore-hint">Averages of invented demo reviews. Professors without reviews are left out and counted, not scored low.</p></>
+    {hasReviews(uni) && <><Pick label="Professor rating" value={filters.minRating} options={[3, 3.5, 4, 4.5]} say={(n) => `${n} or higher`} change={(minRating) => set({ minRating })} />
+    <p className="soft small explore-hint">Averages of invented demo reviews. Professors without reviews are left out and counted, not scored low.</p></>}</>
 }
 function Workload({ filters, set }: PartProps) {
+  const { uni } = useUni()
   return <><Pick label="Hours a week" value={filters.maxHours} options={[5, 7, 9, 12]} say={(n) => `Up to ${n}`} change={(maxHours) => set({ maxHours })} />
-    <Pick label="Difficulty out of 5" value={filters.maxDifficulty} options={[2, 2.5, 3, 3.5, 4]} say={(n) => `${n} or lower`} change={(maxDifficulty) => set({ maxDifficulty })} />
-    <p className="soft small explore-hint">Hours outside class, from one past sample syllabus or else demo reviews. Difficulty says nothing about teaching.</p></>
+    {hasReviews(uni) && <Pick label="Difficulty out of 5" value={filters.maxDifficulty} options={[2, 2.5, 3, 3.5, 4]} say={(n) => `${n} or lower`} change={(maxDifficulty) => set({ maxDifficulty })} />}
+    <p className="soft small explore-hint">Hours outside class, {hasReviews(uni) ? 'from one past sample syllabus or else demo reviews. Difficulty says nothing about teaching.' : 'from one past syllabus. Courses without one are left out and counted.'}</p></>
 }
 const PARTS: { name: string; count: (f: Filters) => number; Body: (p: PartProps) => ReactNode }[] = [
   { name: 'Subject', count: (f) => f.dept.length + f.group.length, Body: Subject },

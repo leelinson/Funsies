@@ -2,6 +2,7 @@
 import { Moon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { universities } from '../data'
+import { hasReviews } from '../domain/reviews'
 import { encode } from '../domain/discover'
 import type { Profile, University } from '../domain/types'
 import { listed } from '../domain/audit'
@@ -93,7 +94,7 @@ function Tabs({ uni }: { uni: University }) {
     ['What do I still need?', audit.name, 'Each requirement in plain words, with the courses that settle it'],
     ['Am I allowed to take it?', catalogue.name, 'Checked against the courses you have taken'],
     ['When does it run?', sections.name, 'Every section, marked fits or conflict against your week'],
-    ['Who is teaching, and how hard is it?', 'Rate My Professors', 'Teaching, difficulty and workload beside the section you are choosing'],
+    ['Who is teaching, and how hard is it?', 'Rate My Professors', hasReviews(uni) ? 'Teaching, difficulty and workload beside the section you are choosing' : 'A link to each professor there, beside the section you are choosing'],
     ['Does it all work together?', 'A spreadsheet, or your head', 'Your week and your degree update as you choose'],
     ['How do I enrol?', uni.registrar.name, `Still ${uni.registrar.name}. You leave here with the exact section codes`],
   ]

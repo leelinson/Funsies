@@ -2,7 +2,7 @@
 import { Clock, Lock, LockOpen, MapPin, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { dropCourse, setSections, toggleLock } from '../domain/edit'
-import { digest, reviewsFor, summarise } from '../domain/reviews'
+import { digest, hasReviews, reviewsFor, summarise } from '../domain/reviews'
 import { around, check, clashes, components, explain, swaps, when } from '../domain/timetable'
 import type { Section } from '../domain/types'
 import { Demo, Icon, IconButton, Note, Panel, Scale, Segmented, Tag } from './kit'
@@ -92,7 +92,7 @@ function Teacher({ id, code }: { id: string; code: string }) {
       <Scale rows={[['Clarity', sum.clarity], ['Organization', sum.organization], ['Fair grading', sum.fairness], ['Difficulty', sum.difficulty]]} />
       <p className="small soft"><Demo>Demo reviews</Demo> {own ? `Of ${code}` : 'Of their other courses'}, {sum.range}.{sum.hours !== null && ` About ${Math.round(sum.hours)} hours a week outside class.`}{sum.few && ` Only ${plural(sum.count, 'review')}, too few to show a pattern.`}</p>
       {themes.length > 0 && <ul className="small stack tight">{themes.slice(0, all ? undefined : 2).map((t) => <li key={t}>{t}</li>)}{themes.length > 2 && !all && <li><button type="button" className="link" onClick={() => setAll(true)}>{plural(themes.length - 2, 'more theme')}</button></li>}</ul>}
-    </> : <p className="small soft">Nobody has reviewed {who.name} yet, so there is nothing to go on here.</p>}
+    </> : hasReviews(uni) && <p className="small soft">Nobody has reviewed {who.name} yet, so there is nothing to go on here.</p>}
     <label className="check"><input type="checkbox" checked={liked} onChange={() => change((p) => ({ ...p, prefs: { ...p.prefs, instructors: liked ? p.prefs.instructors.filter((x) => x !== id) : [...p.prefs.instructors, id] } }))} />Prefer {who.name} when finding timetables</label>
   </section>
 }

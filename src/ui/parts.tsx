@@ -1,12 +1,12 @@
 'use client'
-import { Bookmark, CalendarPlus, Check, ChevronDown, Clock, GitCompareArrows, MapPin, Trash2 } from 'lucide-react'
+import { Bookmark, CalendarPlus, Check, ChevronDown, Clock, ExternalLink, GitCompareArrows, MapPin, Trash2 } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
 import { facts } from '../domain/discover'
 import { choose, dropCourse, moveCourse, planCourse, toggleSaved } from '../domain/edit'
-import { reviewsFor, summarise } from '../domain/reviews'
+import { externalSources, hasReviews, reviewsFor, summarise } from '../domain/reviews'
 import { offering } from '../domain/roadmap'
 import { around, check, clashes, components, explain, when } from '../domain/timetable'
-import type { Course, Section } from '../domain/types'
+import type { Course, Section, University } from '../domain/types'
 import { Icon, IconButton, Menu, Score, Tag } from './kit'
 import { hue, profOf, useUni } from './store'
 
@@ -73,9 +73,14 @@ export function AddCourse({ course, primary }: { course: Course; primary?: boole
   </span>
 }
 
-/** Average teaching score of one instructor, for one course when enough reviews are about it. */
+/** Ratings Pathway may not show, one click away. */
+export const RatingsLink = ({ uni, name }: { uni: University; name: string }) => externalSources(uni, name).map((x) => (
+  <a key={x.id} className="link small ratings-out" href={x.url} target="_blank" rel="noreferrer">{x.name}<Icon as={ExternalLink} size={13} /><span className="sr"> for {name} (opens in a new tab)</span></a>))
+
+/** Average teaching score of one instructor, for one course when enough reviews are about it, or where to find ratings when Pathway has none. */
 export function ProfScore({ id, course }: { id: string; course?: string }) {
-  const { ctx } = useUni()
+  const { uni, ctx } = useUni()
+  if (!hasReviews(uni)) return <RatingsLink uni={uni} name={profOf(uni, id)!.name} />
   const own = course ? summarise(reviewsFor(ctx, { instructor: id, course })) : null
   return <Score of={own && !own.few ? own : summarise(reviewsFor(ctx, { instructor: id }))} />
 }

@@ -1,5 +1,5 @@
 import type { Context } from './context'
-import type { Review, University } from './types'
+import type { Review, University, UniversityId } from './types'
 
 /** Demo reviews plus the student's own, newest first. `term` is a term name, as on the review. */
 export const reviewsFor = ({ uni, profile }: Context, f: { instructor?: string; course?: string; term?: string }): Review[] =>
@@ -72,12 +72,23 @@ export function digest(s: Summary): string[] {
   ]
 }
 
+/** Without any published reviews, screens leave out averages, rating filters and rankings instead of showing them empty. */
+export const hasReviews = (uni: University) => uni.reviews.length > 0
+
 type Source = { id: 'rmp'; name: string; url: string; licensed: boolean; note: string }
+const RMP = 'https://www.ratemyprofessors.com/'
+/** School ids in Rate My Professors' own search address. */
+const RMP_SCHOOL: Record<UniversityId, number> = { uoft: 1484, nyu: 675 }
 /** Outside review sites. Unlicensed means link only: an authorized provider is added here. */
-const SOURCES: Source[] = [
-  {
-    id: 'rmp', name: 'Rate My Professors', url: 'https://www.ratemyprofessors.com/', licensed: false,
-    note: 'Opens their site. Pathway links out and does not copy their ratings. A licensed feed can be plugged in later.',
-  },
-]
-export const externalSources = (_uni: University): Source[] => SOURCES
+export function externalSources(uni: University, name?: string): Source[] {
+  // Demo professors are invented, so searching for one could only land on a stranger with a similar name.
+  const real = name && !uni.reviews.some((r) => r.source === 'demo')
+  // Schools often publish initials, which their search does not match.
+  const words = name?.split(/\s+/).filter((w) => !/^\p{L}\.?$/u.test(w)).join(' ') ?? ''
+  return [{
+    id: 'rmp', name: 'Rate My Professors', licensed: false,
+    url: real ? `${RMP}search/professors/${RMP_SCHOOL[uni.id]}?q=${encodeURIComponent(words)}` : RMP,
+    note: real ? `Searches their site for this name at ${uni.short}. Check the department, because people can share a name. Pathway does not copy their ratings.`
+      : 'Opens their site. Pathway links out and does not copy their ratings.',
+  }]
+}

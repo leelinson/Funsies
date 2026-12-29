@@ -1,8 +1,9 @@
 'use client'
 import { ArrowLeft, CalendarHeart, ExternalLink, GitCompareArrows, PencilLine } from 'lucide-react'
 import { useState } from 'react'
-import { digest, externalSources, reviewsFor, summarise } from '../domain/reviews'
-import { Demo, Empty, Icon, IconButton, Note, Panel, Scale, Score, Tip } from './kit'
+import { digest, externalSources, hasReviews, reviewsFor, summarise } from '../domain/reviews'
+import { Demo, Empty, Icon, IconButton, Note, Panel, Scale, Tip } from './kit'
+import { ProfScore } from './parts'
 import { difficultyWord, teaches } from './ProfessorsFind'
 import { ReviewItem, Spread, TeachingNow, hoursText, outOf5 } from './ProfessorsParts'
 import { plural, profOf, useUni } from './store'
@@ -45,15 +46,15 @@ export function ProfPanel({ id }: { id: string }) {
         onClick={() => change((p) => ({ ...p, prefs: { ...p.prefs, instructors: liked ? p.prefs.instructors.filter((x) => x !== id) : [...p.prefs.instructors, id] } }), liked ? `${who.name} is no longer preferred` : `Timetables will prefer ${who.name}`)}><Icon as={CalendarHeart} />{liked ? 'Preferred' : 'Prefer'}</button></Tip>
     </>}>
     <div className="stack tight">
-      <p className="soft">{who.title}, {who.dept}</p>
-      <div className="row wrap"><Score of={summarise(every)} />{every.some((r) => r.source === 'demo') && <Demo>Demo reviews, invented</Demo>}</div>
+      <p className="soft">{[who.title, who.dept].filter(Boolean).join(', ')}</p>
+      <div className="row wrap"><ProfScore id={id} />{every.some((r) => r.source === 'demo') && <Demo>Demo reviews, invented</Demo>}</div>
     </div>
 
     <section className="section"><h2>In {term.name}</h2><TeachingNow id={id} /></section>
 
     <section className="section prof-ratings">
       <header><h2>What students say</h2></header>
-      {!every.length ? <p className="soft">No reviews yet, so there is nothing to average. That says nothing about how {who.name} teaches.</p> : <>
+      {!every.length ? <p className="soft">{hasReviews(uni) ? `No reviews yet, so there is nothing to average. That says nothing about how ${who.name} teaches.` : `Pathway has no ratings of its own yet. Read what students say about ${who.name} on Rate My Professors.`}</p> : <>
         <div className="row prof-from">
           <select className="select" aria-label="Course reviewed" value={course} onChange={(e) => { setCourse(e.target.value); setAll(false) }}><option value="">All courses ({every.length})</option>{courses.map((c) => <option key={c} value={c}>{c} ({every.filter((r) => r.course === c).length})</option>)}</select>
           <select className="select" aria-label="Term reviewed" value={when} onChange={(e) => { setWhen(e.target.value); setAll(false) }}><option value="">Any term</option>{terms.map((t) => <option key={t}>{t}</option>)}</select>
@@ -74,11 +75,11 @@ export function ProfPanel({ id }: { id: string }) {
     </section>
 
     <section className="section"><h2>Courses taught</h2>
-      {history.length ? <dl className="prof-history">{history.map((h) => <div key={h.term}><dt>{h.term}{h.next && <span className="soft"> (scheduled)</span>}</dt><dd>{h.codes.map((c) => <button key={c} type="button" className="prof-code" onClick={() => go({ course: c, prof: undefined })}>{c}</button>)}</dd></div>)}</dl> : <p className="soft">No teaching on record in the sample data.</p>}
+      {history.length ? <dl className="prof-history">{history.map((h) => <div key={h.term}><dt>{h.term}{h.next && <span className="soft"> (scheduled)</span>}</dt><dd>{h.codes.map((c) => <button key={c} type="button" className="prof-code" onClick={() => go({ course: c, prof: undefined })}>{c}</button>)}</dd></div>)}</dl> : <p className="soft">No teaching on record yet.</p>}
     </section>
 
     <section className="section"><h2>Reviews elsewhere</h2>
-      {externalSources(uni).map((x) => <div key={x.id} className="stack tight"><a className="link prof-out" href={x.url} target="_blank" rel="noreferrer">{x.name}<Icon as={ExternalLink} size={13} /><span className="sr"> (opens in a new tab)</span></a><p className="small soft">{x.note}</p></div>)}
+      {externalSources(uni, who.name).map((x) => <div key={x.id} className="stack tight"><a className="link prof-out" href={x.url} target="_blank" rel="noreferrer">{x.name}<Icon as={ExternalLink} size={13} /><span className="sr"> (opens in a new tab)</span></a><p className="small soft">{x.note}</p></div>)}
     </section>
   </Panel>
 }

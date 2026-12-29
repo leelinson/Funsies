@@ -1,6 +1,7 @@
 'use client'
 import { Plus, Search, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { hasReviews } from '../domain/reviews'
 import { facts, type Found } from '../domain/discover'
 import { search } from '../domain/search'
 import { chain } from '../domain/roadmap'
@@ -37,8 +38,8 @@ export function CompareCourses({ codes }: { codes: string[] }) {
     { label: `Your ${term.name} week`, same: (x) => timesOf(ctx, x).set.map((s) => s.id).join() || x.fitTimes.text, cell: (x) => <Times found={x} /> },
     { label: `Professors in ${term.name}`, same: (x) => teach(x).join(), cell: (x) => (teach(x).length ? <ul>{teach(x).map((id) => <li key={id} className="versus-prof"><button type="button" className="link" onClick={() => go({ compare: undefined, prof: id })}>{profOf(uni, id)?.name}</button> <ProfScore id={id} course={x.course.code} /></li>)}</ul>
       : none(components(uni, x.course.code, term.id).length ? 'Not announced' : 'Not running')) },
-    { label: 'Course rating', note: <Demo />, same: (x) => x.rating?.overall.toFixed(1) ?? '', cell: (x) => <Score of={x.rating} /> },
-    { label: 'Difficulty', note: <Demo />, same: (x) => x.rating?.difficulty.toFixed(1) ?? '', cell: (x) => (x.rating ? <><span className="nums strong">{x.rating.difficulty.toFixed(1)}</span> <span className="soft small">of 5, {plural(x.rating.count, 'review')}</span></> : none('Unknown')) },
+    ...(hasReviews(uni) ? [{ label: 'Course rating', note: <Demo />, same: (x) => x.rating?.overall.toFixed(1) ?? '', cell: (x) => <Score of={x.rating} /> },
+    { label: 'Difficulty', note: <Demo />, same: (x) => x.rating?.difficulty.toFixed(1) ?? '', cell: (x) => (x.rating ? <><span className="nums strong">{x.rating.difficulty.toFixed(1)}</span> <span className="soft small">of 5, {plural(x.rating.count, 'review')}</span></> : none('Unknown')) }] satisfies Line[] : []),
     { label: 'Hours a week', same: (x) => hours(x)?.text ?? '', cell: (x) => { const h = hours(x); return h ? <><span className="nums strong">{h.text}</span><p className="soft small">From {h.from}</p></> : none('Unknown') } },
     { label: 'Grading', same: (x) => exam(x) ?? '', cell: (x) => (exam(x) ? <><p>{exam(x)}</p><p className="soft small">{x.course.syllabus!.from} sample</p></> : none('Unknown')) },
     { label: 'Prerequisites', same: (x) => (x.course.prereq ? say(x.course.prereq) : ''), cell: (x) => (x.course.prereq ? say(x.course.prereq) : none('None')) },

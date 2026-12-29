@@ -216,3 +216,5 @@ kbd { display: inline-grid; place-items: center; min-width: 19px; height: 19px; 
 .meta { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--soft); }
 .picker { display: grid; gap: 6px; } .option { border: 1px solid var(--line); border-radius: 9px; transition: border-color .12s, background .12s; } .option:hover { border-color: var(--edge); } .option.on { border-color: var(--accent); background: var(--tint); }
 .option label { display: flex; gap: 10px; padding: 10px 12px; cursor: pointer; } .option input { margin-top: 3px; } .option-prof { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: center; justify-content: space-between; padding: 7px 12px 8px 38px; border-top: 1px solid var(--hair); font-size: 13.5px; }
+.ratings-out { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; position: relative; z-index: 1; white-space: nowrap; }
+@media (max-width: 767px) { .ratings-out { min-height: 44px; } }

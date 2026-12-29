@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { healthy, start, universities } from './helpers'
 
 /** A course two people teach, one of its teachers with a taught course, and someone without reviews. */
@@ -14,7 +14,11 @@ for (const uni of universities)
     test.describe(name, () => {
       test.use({ viewport: { width, height: 850 }, colorScheme: scheme })
       let errors: string[]
-      test.beforeEach(({ page }) => { errors = []; page.on('pageerror', (e) => errors.push(e.message)) })
+      test.beforeEach(({ page }, info) => {
+        // Without published reviews the screens link out instead, which the tests ending in 'elsewhere' cover.
+        test.skip(info.title.endsWith('elsewhere') === uni.reviews.length > 0)
+        errors = []; page.on('pageerror', (e) => errors.push(e.message))
+      })
       test.afterEach(() => { expect(errors).toEqual([]) })
 
       test('search, compare, choose a section, and see it in the plan', async ({ page }) => {
@@ -102,6 +106,29 @@ for (const uni of universities)
         await healthy(page)
         await page.getByRole('button', { name: 'Show all professors' }).click()
         await expect(page.getByText(`${uni.instructors.length} professors`)).toBeVisible()
+      })
+
+      test('without published reviews, every screen links to ratings elsewhere', async ({ page }) => {
+        const { name } = uni.instructors.find((i) => i.id === p.ids.split(',')[0])!
+        const link = (within: Page | Locator) => within.getByRole('link', { name: `Rate My Professors for ${name}` })
+        const address = new RegExp(`^https://www\\.ratemyprofessors\\.com/search/professors/\\d+\\?q=.*${encodeURIComponent(name.split(' ').at(-1)!)}`)
+        await start(page, uni.id, 'view=professors')
+        await expect(page.getByRole('button', { name: 'Teaching rating' })).toHaveCount(0)
+        await page.getByRole('searchbox').fill(p.course)
+        await expect(link(page.getByRole('list', { name: 'Professors' }))).toHaveAttribute('href', address)
+        await healthy(page)
+        for (const query of [`view=professors&prof=${p.ids.split(',')[0]}`, `view=professors&compare=profs:${p.ids}`, `view=explore&course=${encodeURIComponent(p.course)}`]) {
+          await page.goto(`/?${query}`)
+          await expect(link(page.getByRole('dialog').or(page.locator('.panel')).first()).first()).toHaveAttribute('href', address)
+          await expect(page.getByText(/demo (review|rating)/i)).toHaveCount(0)
+          await expect(page.getByText('No reviews yet')).toHaveCount(0)
+          await healthy(page)
+        }
+        for (const query of ['view=home', 'view=explore', 'view=saved', 'view=timetable']) {
+          await page.goto(`/?${query}`)
+          await expect(page.getByText(/demo (review|rating|teaching)/i)).toHaveCount(0)
+          await healthy(page)
+        }
       })
     })
   }

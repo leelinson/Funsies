@@ -2,11 +2,12 @@
 import { X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { facts } from '../domain/discover'
-import { reviewsFor, summarise, type Summary } from '../domain/reviews'
+import { hasReviews, reviewsFor, summarise, type Summary } from '../domain/reviews'
 import { check, clashes, running } from '../domain/timetable'
 import type { Instructor, Section } from '../domain/types'
 import { Demo, FitTag, Icon, IconButton, MiniWeek, Modal, Score, Segmented } from './kit'
 import { contrasts, difficultyWord, surname, teaches } from './ProfessorsFind'
+import { ProfScore } from './parts'
 import { SectionChoice } from './ProfessorsParts'
 import { courseOf, plural, profOf, useUni } from './store'
 import './Professors.css'
@@ -15,6 +16,7 @@ const MOST = 3
 
 export function CompareProfs({ ids }: { ids: string[] }) {
   const { uni, profile, term, ctx, go } = useUni()
+  const rated = hasReviews(uni)
   const people = [...new Set(ids)].flatMap((id) => profOf(uni, id) ?? []).slice(0, MOST)
   const now = new Map(people.map((p) => [p.id, teaches(uni, p.id, term.id)]))
   const all = [...now.values()].flat()
@@ -46,7 +48,7 @@ export function CompareProfs({ ids }: { ids: string[] }) {
   })
   const known = (p: Instructor, say: (s: Summary) => ReactNode) => { const s = of.get(p.id); return s ? say(s) : <span className="soft">No reviews yet</span> }
 
-  return <Modal className="prof-compare" title="Compare professors" label="Compare professors" width={people.length > 2 ? 1120 : 880} onClose={() => go({ compare: undefined }, true)} actions={<Demo>Demo reviews</Demo>}>
+  return <Modal className="prof-compare" title="Compare professors" label="Compare professors" width={people.length > 2 ? 1120 : 880} onClose={() => go({ compare: undefined }, true)} actions={rated && <Demo>Demo reviews</Demo>}>
     <div className="prof-compare-top">
       {!!shared.length && <label className="field"><span>Course</span><select className="select" value={course} onChange={(e) => { setPicked(e.target.value); setScope(null) }}>
         {shared.map((x) => <option key={x.code} value={x.code}>{x.code} {courseOf(uni, x.code)!.title}</option>)}<option value="">Everything they teach</option></select>{course && <FitTag fit={facts(ctx, courseOf(uni, course)!).fit} />}</label>}
@@ -54,10 +56,10 @@ export function CompareProfs({ ids }: { ids: string[] }) {
         <option value="" disabled>Choose someone</option>
         {!!same.length && <optgroup label="Teaches the same course">{same.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</optgroup>}
         <optgroup label={same.length ? 'Everyone else' : 'All professors'}>{rest.map((i) => <option key={i.id} value={i.id}>{i.name}, {i.dept}</option>)}</optgroup></select></label>}
-      {course && <div className="field"><span>Reviews from</span><Segmented label="Reviews from" value={from} options={[{ value: 'course', label: course }, { value: 'all', label: 'All their courses' }]} onChange={setScope} /></div>}
+      {rated && course && <div className="field"><span>Reviews from</span><Segmented label="Reviews from" value={from} options={[{ value: 'course', label: course }, { value: 'all', label: 'All their courses' }]} onChange={setScope} /></div>}
     </div>
 
-    {people.length > 1 && <section className="stack tight" aria-label="Main differences">
+    {rated && people.length > 1 && <section className="stack tight" aria-label="Main differences">
       <h3>Main differences</h3>
       {gaps.length ? <dl className="prof-gaps">{gaps.map((g) => <div key={g.topic}><dt>{g.topic}</dt><dd>{g.text}</dd></div>)}</dl>
         : <p className="soft">{people.length - thin.length < 2 ? 'Not enough reviews to say how they differ.' : 'Their ratings are close. Times may be the better way to decide.'}</p>}
@@ -71,12 +73,13 @@ export function CompareProfs({ ids }: { ids: string[] }) {
         <span className="small soft">{p.title}</span></th>)}</tr></thead>
       <tbody role="rowgroup">
         {row(`Sections in ${term.name}`, (p) => <Choices list={now.get(p.id)!.filter((s) => !course || s.course === course)} course={course} />, 'prof-sections')}
-        {row('Reviews', (p) => <Score of={of.get(p.id)!} />)}
+        {!rated && row('Ratings', (p) => <ProfScore id={p.id} />)}
+        {rated && <>{row('Reviews', (p) => <Score of={of.get(p.id)!} />)}
         {score('Teaching', 'overall')}{score('Clarity', 'clarity')}{score('Organization', 'organization')}{score('Grading fairness', 'fairness')}
         {row('Would take again', (p) => known(p, (s) => `${Math.round(s.again * s.count)} of ${s.count}`))}
         {row('Difficulty', (p) => known(p, (s) => <><b className="nums">{s.difficulty.toFixed(1)}</b> <span className="soft">{difficultyWord(s.difficulty)}</span></>))}
         {row('Workload', (p) => known(p, (s) => (s.hours === null ? <span className="soft">No answers</span> : <><b className="nums">{Math.round(s.hours)}</b> <span className="soft">hours a week</span></>)))}
-        {row('Often mentioned', (p) => known(p, (s) => { const tags = s.tags.filter((t) => t.count > 1).slice(0, 3); return tags.length && !s.few ? <ul>{tags.map((t) => <li key={t.tag}>{t.tag} <span className="soft">({t.count})</span></li>)}</ul> : <span className="soft">Too few reviews</span> }))}
+        {row('Often mentioned', (p) => known(p, (s) => { const tags = s.tags.filter((t) => t.count > 1).slice(0, 3); return tags.length && !s.few ? <ul>{tags.map((t) => <li key={t.tag}>{t.tag} <span className="soft">({t.count})</span></li>)}</ul> : <span className="soft">Too few reviews</span> }))}</>}
       </tbody>
     </table>}
   </Modal>

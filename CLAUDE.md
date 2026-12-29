@@ -27,7 +27,7 @@ Client only: no accounts, no backend. State lives in localStorage. All shipped d
 ## Rules
 
 - Unknown is shown as unknown. Never say registered or enrolled. An average always has its count; missing is "No reviews yet", never 0. Invented reviews carry `<Demo />`. Difficulty is never bad teaching. Graduation dates are estimates.
-- Rate My Professors is a link only. No copied ratings, no invented profile address.
+- Rate My Professors is a link only. No copied ratings, no invented profile address. `RatingsLink` opens their search for a real professor's name. `hasReviews(uni)` is false until reviews are published, and screens then leave out averages and rating filters. A real person never gets a demo review.
 - Restrained: white surface, hairlines and flat rows (`.list`, `.item`) before boxes, accent only for action and selection, h1 at 22px in the app, no gradients, no all-caps labels, no decorative arrows, no rows of identical cards, no big number with a small label tiles.
 - Status is an icon plus words, never colour alone. Everything works by keyboard. Targets are 44px on phones. No sideways scrolling at 320px. Light and dark. Respect reduced motion.
 - Copy: plain student language, sentence case, buttons say what happens. Never use the characters U+2014 or U+2015 anywhere.

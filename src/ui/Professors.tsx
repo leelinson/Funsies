@@ -2,7 +2,8 @@
 import { ArrowUpDown, Check, ChevronDown, GitCompareArrows, Search, X } from 'lucide-react'
 import { useState } from 'react'
 import { NO_FILTERS, decode, encode, type Filters } from '../domain/discover'
-import { Demo, Empty, Icon, IconButton, Menu, Score } from './kit'
+import { hasReviews } from '../domain/reviews'
+import { Demo, Empty, Icon, IconButton, Menu } from './kit'
 import { ProfScore } from './parts'
 import { SORTS, choices, difficultyWord, findProfs, surname, type Row, type Sort } from './ProfessorsFind'
 import { courseOf, plural, profOf, useUni } from './store'
@@ -13,7 +14,9 @@ const MOST = 3
 export function Professors() {
   const { uni, term, ctx, route, go } = useUni()
   const f = decode(route.f ?? '')
-  const sort: Sort = route.tab && Object.hasOwn(SORTS, route.tab) ? (route.tab as Sort) : 'you'
+  const rated = hasReviews(uni)
+  const sorts = (Object.keys(SORTS) as Sort[]).filter((k) => rated || k === 'you' || k === 'name')
+  const sort = sorts.find((k) => k === route.tab) ?? 'you'
   const [picked, setPicked] = useState<string[]>([])
   const set = (more: Partial<Filters>) => go({ f: encode({ ...f, ...more }) || undefined }, true)
   const { groups, total, hidden } = findProfs(ctx, f, sort)
@@ -36,8 +39,8 @@ export function Professors() {
 
   return <div className="page prof-page">
     <header className="page-head">
-      <div><h1>Professors</h1><p>See how someone teaches, what they expect and which of their sections fit your week.</p></div>
-      <Demo>Demo reviews, invented</Demo>
+      <div><h1>Professors</h1><p>{rated ? 'See how someone teaches, what they expect and which of their sections fit your week.' : 'See who teaches what you need, which of their sections fit your week, and where to read their ratings.'}</p></div>
+      {rated && <Demo>Demo reviews, invented</Demo>}
     </header>
 
     {!filtered && <Choices compare={compare} />}
@@ -56,20 +59,20 @@ export function Professors() {
           {toggle('counts', 'Teaches what I need')}
           {toggle('fits', 'Fits my timetable')}
           {toggle('offered', `Teaching in ${term.name}`)}
-          {limit('Teaching rating', 'minRating', (n) => `Rated ${n} or higher`, [3.5, 4, 4.5])}
+          {rated && <>{limit('Teaching rating', 'minRating', (n) => `Rated ${n} or higher`, [3.5, 4, 4.5])}
           {limit('Difficulty', 'maxDifficulty', (n) => `Difficulty ${n} or lower`, [2.5, 3, 3.5])}
-          {limit('Workload', 'maxHours', (n) => `Up to ${n} hours a week`, [4, 6, 8])}
+          {limit('Workload', 'maxHours', (n) => `Up to ${n} hours a week`, [4, 6, 8])}</>}
           {narrowed && <button type="button" className="btn plain" onClick={() => set({ ...NO_FILTERS, text: f.text })}>Clear filters</button>}
         </div>
       </div>
       <div className="between prof-count">
         <p role="status"><span className="strong">{plural(total, 'professor')}</span>{f.text.trim() && <span className="soft"> for "{f.text.trim()}"</span>}</p>
         <Menu className="btn plain" label={`Sort: ${SORTS[sort]}`} trigger={<><Icon as={ArrowUpDown} />{SORTS[sort]}</>}>
-          {(Object.keys(SORTS) as Sort[]).map((k) => <button key={k} type="button" role="menuitemradio" aria-checked={k === sort} onClick={() => go({ tab: k === 'you' ? undefined : k }, true)}><span className="grow">{SORTS[k]}</span>{k === sort && <Icon as={Check} />}</button>)}
+          {sorts.map((k) => <button key={k} type="button" role="menuitemradio" aria-checked={k === sort} onClick={() => go({ tab: k === 'you' ? undefined : k }, true)}><span className="grow">{SORTS[k]}</span>{k === sort && <Icon as={Check} />}</button>)}
         </Menu>
       </div>
 
-      {!!total && <div className="prof-row prof-heads" aria-hidden="true"><span /><span>Professor</span><span>In {term.name}</span><span>Teaching</span><span>Difficulty</span><span>Workload</span></div>}
+      {!!total && <div className={`prof-row prof-heads${rated ? '' : ' bare'}`} aria-hidden="true"><span /><span>Professor</span><span>In {term.name}</span>{rated ? <><span>Teaching</span><span>Difficulty</span><span>Workload</span></> : <span>Ratings</span>}</div>}
       {groups.map((g, i) => <div key={g.title ?? i}>
         {g.title && <div className="prof-group"><h2>{g.title}</h2>{g.why && <p className="small soft">{g.why}</p>}</div>}
         <ul className="list" aria-label={g.title ?? 'Professors'}>{g.rows.map((r) => <ProfRow key={r.who.id} row={r} picked={picked.includes(r.who.id)} full={picked.length >= MOST} flip={() => flip(r.who.id)} />)}</ul>
@@ -91,9 +94,9 @@ export function Professors() {
 }
 
 function ProfRow({ row: { who, now, summary: s }, picked, full, flip }: { row: Row; picked: boolean; full: boolean; flip: () => void }) {
-  const { route, term, go } = useUni()
+  const { uni, route, term, go } = useUni()
   const tags = s && !s.few ? s.tags.filter((t) => t.count >= 3).slice(0, 2).map((t) => t.tag.toLowerCase()) : []
-  return <li className={`item hoverable prof-row${route.prof === who.id ? ' open' : ''}`}>
+  return <li className={`item hoverable prof-row${route.prof === who.id ? ' open' : ''}${hasReviews(uni) ? '' : ' bare'}`}>
     <label className="prof-pick"><input type="checkbox" checked={picked} disabled={full && !picked} onChange={flip} /><span className="sr">Compare {who.name}</span></label>
     <div className="prof-who">
       <button type="button" className="prof-open" onClick={() => go({ prof: who.id })}>{who.name}</button>
@@ -104,7 +107,7 @@ function ProfRow({ row: { who, now, summary: s }, picked, full, flip }: { row: R
       {now.length > 3 && <span className="soft">+{now.length - 3}<span className="sr"> more</span></span>}
       {!now.length && <span className="soft">Not teaching<span className="sr"> in {term.name}</span></span>}
     </div>
-    <div className="prof-score"><Score of={s} /></div>
+    <div className="prof-score"><ProfScore id={who.id} /></div>
     {s && <div className="prof-num small"><span className="prof-label">Difficulty </span><b className="nums">{s.difficulty.toFixed(1)}</b> <span className="soft">{difficultyWord(s.difficulty)}</span></div>}
     {s && <div className="prof-num small"><span className="prof-label">Workload </span>{s.hours === null ? <span className="soft">Unknown</span> : <><b className="nums">{Math.round(s.hours)}</b> <span className="soft">hours a week</span></>}</div>}
   </li>

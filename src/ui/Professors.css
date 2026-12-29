@@ -7,6 +7,7 @@
 
 /* One row per person. The name opens the profile, and its hit area covers the row. */
 .prof-row { display: grid; grid-template-columns: 24px minmax(0, 1.5fr) minmax(0, 1.25fr) 92px 128px 128px; gap: 4px 16px; align-items: center; position: relative; }
+.prof-row.bare { grid-template-columns: 24px minmax(0, 1.5fr) minmax(0, 1.25fr) 168px; }
 .prof-heads { padding: 0 0 6px; font-size: 12.5px; font-weight: 520; color: var(--soft); }
 .prof-row.open { background: var(--tint); }
 .prof-open { font-weight: 560; min-height: 24px; } .prof-open::after { content: ''; position: absolute; inset: 0; } .prof-open:focus-visible { outline: 0; } .prof-open:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
@@ -24,11 +25,12 @@
 
 .prof-tray { position: sticky; bottom: 16px; z-index: 5; justify-self: center; display: flex; align-items: center; gap: 8px; width: max-content; max-width: 100%; padding: 8px 8px 8px 16px; border-radius: 10px; background: var(--raised); box-shadow: var(--lift); } .prof-tray p { margin-inline-end: 12px; }
 
-@container prof (max-width: 860px) { .prof-row { grid-template-columns: 24px minmax(0, 1.5fr) minmax(0, 1.1fr) 84px 92px; column-gap: 12px; } .prof-row > :nth-child(6), .prof-tags { display: none; } }
+@container prof (max-width: 860px) { .prof-row { grid-template-columns: 24px minmax(0, 1.5fr) minmax(0, 1.1fr) 84px 92px; column-gap: 12px; } .prof-row.bare { grid-template-columns: 24px minmax(0, 1.5fr) minmax(0, 1.1fr) 168px; } .prof-row > :nth-child(6), .prof-tags { display: none; } }
 @container prof (max-width: 640px) {
   .prof-heads { display: none; }
   .prof-row { grid-template-columns: 24px auto minmax(0, 1fr) auto; row-gap: 2px; align-items: start; padding-block: 12px; }
   .prof-row > * { grid-column: 2 / -1; } .prof-row > .prof-pick { grid-column: 1; } .prof-row > .prof-who { grid-area: 1 / 2 / auto / 4; } .prof-row > .prof-score { grid-area: 1 / 4; }
+  .prof-row.bare { grid-template-columns: 24px auto minmax(0, 1fr) auto; } .prof-row.bare > .prof-score { grid-area: auto / 2 / auto / -1; }
   .prof-row > .prof-num { grid-column: 2; } .prof-label { display: inline; color: var(--soft); } .prof-row > :nth-child(6) { display: block; grid-column: 3 / -1; }
   .prof-pair { grid-template-columns: minmax(0, 1fr) auto; } .prof-pair-who { grid-area: 2 / 1 / auto / -1; }
 }

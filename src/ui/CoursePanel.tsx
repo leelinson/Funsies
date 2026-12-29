@@ -3,7 +3,7 @@ import { ArrowUpRight, CalendarCheck, CalendarDays, CalendarX, CircleCheck, Circ
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { NO_FILTERS, encode, facts } from '../domain/discover'
 import { setSections } from '../domain/edit'
-import { digest, externalSources, reviewsFor } from '../domain/reviews'
+import { digest, externalSources, hasReviews, reviewsFor } from '../domain/reviews'
 import { chain } from '../domain/roadmap'
 import { check, clashes, running, swaps, when } from '../domain/timetable'
 import type { Course, Review } from '../domain/types'
@@ -129,7 +129,7 @@ function Reviews({ course }: { course: Course }) {
   const now = new Set(uni.sections.flatMap((s) => (s.course === course.code && s.term === term.id && s.status !== 'cancelled' && s.instructor) || []))
   const people = uni.instructors.filter((i) => now.has(i.id) || i.taught[course.code] || reviewed.has(i.id)).sort((a, b) => Number(now.has(b.id)) - Number(now.has(a.id)))
   const shown = list.filter((r) => r.text)
-  return <section className="section"><header><h2>Professors and reviews</h2><Demo>Demo reviews</Demo></header>
+  return <section className="section"><header><h2>Professors and reviews</h2>{hasReviews(uni) && <Demo>Demo reviews</Demo>}</header>
     {people.length > 0 && <ul className="list">{people.map((i) => <li key={i.id} className="course-prof">
       <div className="grow"><button type="button" className="link" onClick={() => go({ prof: i.id })}>{i.name}</button>
         <p className="soft small">{now.has(i.id) ? `Teaches it in ${term.name}` : i.taught[course.code] ? `Taught it in ${i.taught[course.code].at(-1)}` : 'Taught it before'}</p></div>
@@ -139,7 +139,7 @@ function Reviews({ course }: { course: Course }) {
       <Scale rows={[['Teaching', rating.overall], ['Clear', rating.clarity], ['Organized', rating.organization], ['Fair grading', rating.fairness], ['Difficulty', rating.difficulty]]} />
       <p className="soft small">Averages of {plural(rating.count, 'demo review')}, {rating.range}.{rating.few ? ' Too few to show a pattern.' : ` ${Math.round(rating.again * 100)}% would take it again.`} A high difficulty means hard, not badly taught.</p>
       {digest(rating).length > 0 && <ul className="course-digest">{digest(rating).map((d) => <li key={d}><Icon as={CircleCheck} size={14} />{d}</li>)}</ul>}
-    </> : <p className="soft">No reviews of this course yet.</p>}
+    </> : <p className="soft">{hasReviews(uni) ? 'No reviews of this course yet.' : 'Pathway has no ratings of its own yet. The links open each professor on Rate My Professors.'}</p>}
     <div className="row wrap">
       {reviewed.size > 1 && <select className="select course-who" aria-label="Show reviews about" value={who} onChange={(e) => setWho(e.target.value)}><option value="">Reviews about anyone</option>{people.filter((i) => reviewed.has(i.id)).map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</select>}
       {people.length > 0 && <Menu trigger={<><Icon as={PenLine} />Write a review</>}><h3>Who taught you?</h3>{people.map((i) => <button key={i.id} type="button" onClick={() => go({ review: i.id })}>{i.name}</button>)}</Menu>}

@@ -53,5 +53,11 @@ test('hard is never called bad teaching, and agreement is not a split', () => {
 })
 
 test('Rate My Professors is a link and nothing more', () => {
-  expect(externalSources(uni())).toMatchObject([{ id: 'rmp', url: 'https://www.ratemyprofessors.com/', licensed: false, note: expect.stringContaining('does not copy') }])
+  const link = (id: 'uoft' | 'nyu', name?: string, reviews: Review[] = []) => externalSources({ ...uni({ reviews }), id }, name)[0]
+  expect(link('uoft')).toMatchObject({ id: 'rmp', url: 'https://www.ratemyprofessors.com/', licensed: false, note: expect.stringContaining('not copy') })
+  // A real person opens in their own school's search, without initials the search can't match.
+  expect(link('uoft', 'A. B. Example').url).toBe('https://www.ratemyprofessors.com/search/professors/1484?q=Example')
+  expect(link('nyu', "Zoë O'Example & Co").url).toBe("https://www.ratemyprofessors.com/search/professors/675?q=Zo%C3%AB%20O'Example%20%26%20Co")
+  // An invented person is never searched for, because the result would be a stranger.
+  expect(link('nyu', 'Invented Person', [review()]).url).toBe('https://www.ratemyprofessors.com/')
 })

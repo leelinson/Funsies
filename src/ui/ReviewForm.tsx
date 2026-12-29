@@ -2,6 +2,7 @@
 import { Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { TAGS, type Review } from '../domain/types'
+import { hasReviews } from '../domain/reviews'
 import { Fold, Icon, Modal, Note } from './kit'
 import { deleteReview, saveReview } from '../domain/edit'
 import { ReviewItem } from './ProfessorsParts'
@@ -44,7 +45,7 @@ export function ReviewForm({ id }: { id: string }) {
   useEffect(() => { if (tried) form.current?.querySelector<HTMLElement>('[data-missing] select, [data-missing] input')?.focus() }, [tried])
 
   const close = () => go({ review: undefined }, true)
-  if (!who || !taught.length) return <Modal title="Write a review" label="Write a review" onClose={close}><p>{who ? `${who.name} has no past courses in the sample data, so there is no class to review yet.` : "We can't find this professor."}</p></Modal>
+  if (!who || !taught.length) return <Modal title="Write a review" label="Write a review" onClose={close}><p>{who ? `${who.name} has no past courses on record, so there is no class to review yet.` : "We can't find this professor."}</p></Modal>
 
   const put = (more: Draft) => { touched.current = true; setTried(false); setD((x) => ({ ...x, ...more })) }
   const hours = d.hours?.trim() ? Number(d.hours) : undefined
@@ -77,7 +78,7 @@ export function ReviewForm({ id }: { id: string }) {
       <span className="small soft">Nothing is saved until you check it.</span></>}>
     {step === 'preview' ? <>
       <ReviewItem review={review} preview />
-      <Note tone="info">Saved in this browser only. Nobody else can see it, and it never changes the demo averages.</Note>
+      <Note tone="info">Saved in this browser only. Nobody else can see it{hasReviews(uni) && ', and it never changes the demo averages'}.</Note>
       {same && <Note tone="warn">You already reviewed {d.course} from {d.term}. Saving replaces that review.</Note>}
     </> : <form ref={form} className="stack loose prof-form" onSubmit={(e) => { e.preventDefault(); next() }}>
       <div className="prof-from prof-took">
