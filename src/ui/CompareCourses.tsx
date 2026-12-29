@@ -1,16 +1,15 @@
 'use client'
 import { Plus, Search, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { hasReviews } from '../domain/reviews'
 import { facts, type Found } from '../domain/discover'
 import { search } from '../domain/search'
 import { chain } from '../domain/roadmap'
 import { check, clashes, components, running, siblings, when } from '../domain/timetable'
 import type { Rule } from '../domain/types'
-import { Demo, FitTag, Fold, Icon, IconButton, Menu, MiniWeek, Modal, Score, Tag } from './kit'
-import { AddCourse, ProfScore, SaveCourse } from './parts'
+import { FitTag, Fold, Icon, IconButton, Menu, MiniWeek, Modal, Tag } from './kit'
+import { AddCourse, RatingsLink, SaveCourse } from './parts'
 import { counted, hours, levelText, similar, timesOf, strengths } from './exploreFacts'
-import { courseOf, credits, plural, profOf, useUni } from './store'
+import { courseOf, credits, profOf, useUni } from './store'
 import './CompareCourses.css'
 
 const MOST = 4
@@ -36,10 +35,8 @@ export function CompareCourses({ codes }: { codes: string[] }) {
     { label: 'Eligibility', same: (x) => x.fit.label, cell: (x) => <><FitTag fit={x.fit} />{x.fit.notes.map((n) => <p key={n} className="soft small">{n}</p>)}</> },
     { label: 'Counts toward', same: (x) => counts(x).map((l) => l.key).join(), cell: (x) => (counts(x).length ? <ul>{counts(x).map((l) => <li key={l.key}>{l.req.label}{!x.helping.includes(l) && <span className="soft small"> (already counted)</span>}</li>)}</ul> : none(ctx.audit ? 'Nothing specific you still need' : 'Add your degree to see')) },
     { label: `Your ${term.name} week`, same: (x) => timesOf(ctx, x).set.map((s) => s.id).join() || x.fitTimes.text, cell: (x) => <Times found={x} /> },
-    { label: `Professors in ${term.name}`, same: (x) => teach(x).join(), cell: (x) => (teach(x).length ? <ul>{teach(x).map((id) => <li key={id} className="versus-prof"><button type="button" className="link" onClick={() => go({ compare: undefined, prof: id })}>{profOf(uni, id)?.name}</button> <ProfScore id={id} course={x.course.code} /></li>)}</ul>
+    { label: `Professors in ${term.name}`, same: (x) => teach(x).join(), cell: (x) => (teach(x).length ? <ul>{teach(x).map((id) => <li key={id} className="versus-prof"><button type="button" className="link" onClick={() => go({ compare: undefined, prof: id })}>{profOf(uni, id)?.name}</button> <RatingsLink uni={uni} name={profOf(uni, id)!.name} /></li>)}</ul>
       : none(components(uni, x.course.code, term.id).length ? 'Not announced' : uni.noSections ? 'Not in Pathway' : 'Not running')) },
-    ...(hasReviews(uni) ? [{ label: 'Course rating', note: <Demo />, same: (x) => x.rating?.overall.toFixed(1) ?? '', cell: (x) => <Score of={x.rating} /> },
-    { label: 'Difficulty', note: <Demo />, same: (x) => x.rating?.difficulty.toFixed(1) ?? '', cell: (x) => (x.rating ? <><span className="nums strong">{x.rating.difficulty.toFixed(1)}</span> <span className="soft small">of 5, {plural(x.rating.count, 'review')}</span></> : none('Unknown')) }] satisfies Line[] : []),
     { label: 'Hours a week', same: (x) => hours(x)?.text ?? '', cell: (x) => { const h = hours(x); return h ? <><span className="nums strong">{h.text}</span><p className="soft small">From {h.from}</p></> : none('Unknown') } },
     { label: 'Grading', same: (x) => exam(x) ?? '', cell: (x) => (exam(x) ? <><p>{exam(x)}</p><p className="soft small">{x.course.syllabus!.from}</p></> : none('Unknown')) },
     { label: 'Prerequisites', same: (x) => (x.course.prereq ? say(x.course.prereq) : ''), cell: (x) => (x.course.prereq ? say(x.course.prereq) : none('None')) },

@@ -1,6 +1,6 @@
 import type { Context } from './context'
 import { check, clashes, components, explain, linked, sets, siblings } from './timetable'
-import type { Planned, Profile, Review, Scenario, Section, University } from './types'
+import type { Planned, Profile, Scenario, Section, University } from './types'
 
 /** Every change to a plan goes through here, so each screen changes the same thing in the same way. */
 type Edit = (p: Profile) => Profile
@@ -87,9 +87,3 @@ export const applyVariation = (vid: string): Edit => (p) => {
   return { ...p, term: v.term, plan: [...p.plan.filter((x) => x.term !== v.term && !codes.includes(x.code)), ...v.plan] }
 }
 export const deleteVariation = (vid: string): Edit => (p) => ({ ...p, variations: p.variations.filter((v) => v.id !== vid) })
-
-/** Replaces the review with the same id, or the one for the same person, course and term: each counts once. */
-export const saveReview = (r: Review) => (p: Profile): Profile => ({
-  ...p, reviews: [...p.reviews.filter((x) => x.id !== r.id && !(x.instructor === r.instructor && x.course === r.course && x.term === r.term)), r],
-})
-export const deleteReview = (id: string) => (p: Profile): Profile => ({ ...p, reviews: p.reviews.filter((r) => r.id !== id) })

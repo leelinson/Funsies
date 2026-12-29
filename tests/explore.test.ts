@@ -27,7 +27,7 @@ describe.each(universities.map((u) => u.id))('%s explore', (id) => {
   })
 
   it('gives every filter a chip that removes it', () => {
-    let f = { ...NO_FILTERS, dept: ['Economics', 'Statistics'], level: [200], credits: [1], daysOff: [1, 5] as (1 | 5)[], notBefore: 600, notAfter: 1020, minRating: 4, maxDifficulty: 3,
+    let f = { ...NO_FILTERS, dept: ['Economics', 'Statistics'], level: [200], credits: [1], daysOff: [1, 5] as (1 | 5)[], notBefore: 600, notAfter: 1020,
       maxHours: 7, noPrereq: true, eligible: true, fits: true, open: true, offered: true, counts: true, req: ctx.audit!.lines[0].key, instructor: 'someone', group: ['x'] }
     const ids = chips(ctx, f).map((c) => c.id)
     expect(new Set(ids).size).toBe(ids.length)

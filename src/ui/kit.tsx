@@ -1,10 +1,9 @@
 'use client'
-import { Check as CheckIcon, ChevronRight, Circle, CircleCheck, CircleDashed, CircleHelp, CircleX, Info, Star, TriangleAlert, X, type LucideIcon } from 'lucide-react'
+import { Check as CheckIcon, ChevronRight, Circle, CircleCheck, CircleDashed, CircleHelp, CircleX, Info, TriangleAlert, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import type { Line, Status } from '../domain/audit'
 import type { Check, Eligibility } from '../domain/rules'
-import type { Summary } from '../domain/reviews'
 import type { Block, Day, Profile, Section, University } from '../domain/types'
 import { hue, num } from './store'
 
@@ -45,22 +44,6 @@ export const CheckList = ({ check }: { check: Check }) => (
     <Tag tone={TRUTH[check.truth][0]} icon={TRUTH[check.truth][1]}>{check.text}<span className="sr"> ({TRUTH[check.truth][2]})</span></Tag>
     {check.parts?.map((p, i) => <CheckList key={i} check={p} />)}
   </li></ul>
-)
-
-/** Marks invented ratings and records wherever they appear. */
-export const Demo = ({ children = 'Demo' }: { children?: ReactNode }) => <span className="demo">{children}</span>
-/** An average with its sample size. Shows words, never a zero, when there is nothing to average. */
-export const Score = ({ of }: { of: Summary | null }) => of?.overall
-  ? <span className="score"><Icon as={Star} size={13} /><span className="sr">Teaching rated </span>{of.overall.toFixed(1)}<span className="sr"> out of 5,</span><small>({of.count}<span className="sr"> demo reviews</span>)</small></span>
-  : <span className="soft small">No reviews yet</span>
-/** Labelled 1 to 5 bars. */
-export const Scale = ({ rows }: { rows: [label: string, value: number | null][] }) => (
-  <dl className="scale">{rows.map(([label, v]) => (
-    <div key={label} style={{ display: 'contents' }}>
-      <dt className="soft">{label}</dt><dd className="track" aria-hidden="true"><i style={{ width: `${((v ?? 0) / 5) * 100}%` }} /></dd>
-      <dd className="nums strong">{v === null ? <span className="soft" title="No answers">n/a</span> : v.toFixed(1)}</dd>
-    </div>
-  ))}</dl>
 )
 
 /** Earned, in progress and planned stay apart. Pair with words; the bar is decorative. */

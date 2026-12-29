@@ -4,7 +4,7 @@ import { NO_FILTERS, encode, parseIntent, type Filters, type Found } from '../do
 import { offering } from '../domain/roadmap'
 import { DAY_NAMES, clock } from '../domain/timetable'
 import type { Day, Section } from '../domain/types'
-import { num, plural, sectionsOf } from './store'
+import { num, sectionsOf } from './store'
 
 /** Many NYU courses have numbers such as 10, which belong to no hundred. */
 export const levelText = (n: number) => (n ? `${n}-level` : 'Numbered under 100')
@@ -37,7 +37,7 @@ export function chips({ uni, term, audit }: Context, f: Filters): Chip[] {
       : f.daysOff.map((d) => ({ id: `day${d}`, label: `No ${DAY_NAMES[d]} classes`, off: { daysOff: f.daysOff.filter((x) => x !== d) } }))),
     ...one('notBefore', `Nothing before ${clock(f.notBefore ?? 0)}`), ...one('notAfter', `Nothing after ${clock(f.notAfter ?? 0)}`),
     ...one('instructor', `With ${uni.instructors.find((i) => i.id === f.instructor)?.name ?? 'an unknown professor'}`),
-    ...one('minRating', `Professor rated ${f.minRating} or higher`), ...one('maxDifficulty', `Difficulty ${f.maxDifficulty} or lower`), ...one('maxHours', `Up to ${f.maxHours} hours a week`),
+    ...one('maxHours', `Up to ${f.maxHours} hours a week`),
   ]
 }
 
@@ -63,22 +63,17 @@ export function timesOf({ uni, term }: Context, x: Found): { mine: boolean; set:
 }
 
 /** Hours a week outside class, and where the number comes from. */
-export function hours({ course, rating }: Found): { text: string; high: number; from: string } | null {
-  if (course.syllabus) {
-    const [low, high] = course.syllabus.hours
-    return { text: low === high ? `${low}` : `${low} to ${high}`, high, from: `one ${course.syllabus.from} syllabus` }
-  }
-  return rating?.hours ? { text: `about ${Math.round(rating.hours)}`, high: rating.hours, from: plural(rating.count, 'demo review') } : null
+export function hours({ course }: Found): { text: string; high: number; from: string } | null {
+  if (!course.syllabus) return null
+  const [low, high] = course.syllabus.hours
+  return { text: low === high ? `${low}` : `${low} to ${high}`, high, from: `one ${course.syllabus.from} syllabus` }
 }
 
-export const SORTS = { useful: 'Most useful to you', rated: 'Highest rated', light: 'Lightest workload', code: 'Course code' } as const
+export const SORTS = { useful: 'Most useful to you', light: 'Lightest workload', code: 'Course code' } as const
 export type Sort = keyof typeof SORTS
 export function sorted(list: Found[], by: Sort): Found[] {
   if (by === 'code') return list.toSorted((a, b) => a.course.code.localeCompare(b.course.code, undefined, { numeric: true }))
   if (by === 'light') return list.toSorted((a, b) => (hours(a)?.high ?? 999) - (hours(b)?.high ?? 999))
-  // A few reviews prove little, so those courses follow the ones with enough, and unrated ones come last.
-  const sure = (x: Found) => (!x.rating ? 0 : x.rating.few ? 1 : 2)
-  if (by === 'rated') return list.toSorted((a, b) => sure(b) - sure(a) || (sure(a) === 2 ? b.rating!.overall - a.rating!.overall : 0))
   return list
 }
 
@@ -103,7 +98,7 @@ export function grouped(ctx: Context, list: Found[]): Group[] {
   ]
 }
 
-/** What each compared course has over the others. Says nothing when values are unknown, equal or rest on few reviews. */
+/** What each compared course has over the others. Says nothing when values are unknown or equal. */
 export function strengths(list: Found[]): Map<string, string[]> {
   const out = new Map(list.map((x) => [x.course.code, [] as string[]]))
   if (list.length < 2) return out
@@ -118,15 +113,11 @@ export function strengths(list: Found[]): Map<string, string[]> {
     const own = list.filter(test)
     if (own.length === 1) out.get(own[0].course.code)!.push(say)
   }
-  const enough = (x: Found) => (x.rating && !x.rating.few ? x.rating : null)
   // A planned course no longer moves anything forward, because it already counts.
   if (!list.some((x) => x.planned || x.fit.status === 'taken')) alone('Only one that counts toward something you need', (x) => x.helping.length > 0)
   alone('Only one you can take now', (x) => x.fit.status === 'eligible')
   alone('Only one that fits your timetable', (x) => x.fitTimes.state === 'fits')
   lowest('Lightest workload', (x) => hours(x)?.high)
-  // One decimal is what students see, so a smaller gap is a tie.
-  lowest('Highest rated', (x) => { const r = enough(x); return r && -Number(r.overall.toFixed(1)) })
-  lowest('Least difficult', (x) => { const r = enough(x); return r && Number(r.difficulty.toFixed(1)) })
   return out
 }
 

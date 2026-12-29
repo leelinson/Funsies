@@ -1,6 +1,5 @@
 import type { Context } from './context'
 import { dropCourse, toggleLock } from './edit'
-import { reviewsFor, summarise } from './reviews'
 import type { Block, Day, Meeting, Profile, Section, Term, University } from './types'
 
 export type Metrics = { days: number; earliest: number | null; latest: number | null; gaps: number }
@@ -11,8 +10,6 @@ export type Schedule = {
   metrics: Metrics
   unknown: string[]
   misses: string[]
-  /** Mean of the demo teaching averages of the instructors who have one. */
-  rating: number | null
   /** Rushed walks a week, counted even when the student does not mind them. */
   tight: number
 }
@@ -229,18 +226,8 @@ export function missed(ctx: Context, sections: Section[]): string[] {
   ]
 }
 
-const averages = (ctx: Context, sections: Section[]) =>
-  new Map([...new Set(sections.flatMap((s) => s.instructor ?? []))].flatMap((id): [string, number][] => {
-    const summary = summarise(reviewsFor(ctx, { instructor: id }))
-    return summary ? [[id, summary.overall]] : []
-  }))
-const mean = (sections: Section[], average: Map<string, number>) => {
-  const rated = [...new Set(sections.map((s) => s.instructor))].flatMap((id) => (id && average.get(id)) || [])
-  return rated.length ? rated.reduce((a, b) => a + b, 0) / rated.length : null
-}
-
 /** One section has to be picked from each slot. The rest are the most any of its sections could add. */
-type Slot = { list: Section[]; minutes: number; meetings: number; rating: number }
+type Slot = { list: Section[]; minutes: number; meetings: number }
 /** Lowest score still reachable from a partial pick. Lower is better. */
 type Goal = (pick: Section[], left: Slot[], tight: number) => number
 type Pair = (a: Section, b: Section) => number
@@ -306,7 +293,6 @@ export function generate(ctx: Context, { limit = 4_000 }: { limit?: number } = {
     return from <= term.end && term.start <= to
   })).map((p) => p.code)
 
-  const average = averages(ctx, [...own.flatMap((p) => siblings(uni, p.code, term.id)), ...now])
   const cache = new Map<Section, Map<Section, number>>()
   const pair: Pair = (a, b) => {
     let row = cache.get(a)
@@ -338,27 +324,12 @@ export function generate(ctx: Context, { limit = 4_000 }: { limit?: number } = {
       list,
       minutes: Math.max(0, ...list.map(minutes)),
       meetings: Math.max(0, ...list.map((s) => (Array.isArray(s.meetings) ? s.meetings.length : 0))),
-      rating: Math.max(0, ...list.map((s) => average.get(s.instructor ?? '') ?? 0)),
     })), pair, limit, goal, seeds)
 
-  /** Highest mean teaching average the remaining slots still allow. */
-  const reachable = (pick: Section[], left: Slot[]) => {
-    const rated = new Set(pick.map((s) => s.instructor).filter((id) => id && average.has(id)))
-    let [sum, n] = [0, rated.size]
-    for (const id of rated) sum += average.get(id!)!
-    for (const r of left.map((x) => x.rating).sort((a, b) => b - a)) {
-      if (!r || (n && r <= sum / n)) break
-      sum += r
-      n++
-    }
-    return n ? sum / n : 0
-  }
-  const goals: { name: string; score: (m: Shape, gaps: number, pick: Section[], left: Slot[]) => number }[] = [
+  const goals: { name: string; score: (m: Shape, gaps: number) => number }[] = [
     { name: 'Most compact', score: (m, gaps) => m.days * 10_000 + gaps },
     { name: 'Latest starts', score: (m, gaps) => -Math.min(m.earliest, 1440) * 10_000 + gaps },
     { name: 'Smallest gaps', score: (m, gaps) => gaps * 10 + m.days },
-    // Without any ratings there is nothing to compare instructors by.
-    ...(average.size ? [{ name: 'Best instructor fit', score: (_: Shape, gaps: number, pick: Section[], left: Slot[]) => -reachable(pick, left) * 1e6 + gaps / 1e4 }] : []),
     { name: 'Earliest finish', score: (m, gaps) => Math.max(m.latest, 0) * 10_000 + gaps },
   ]
   const passed = new Map<Section, number>()
@@ -382,7 +353,7 @@ export function generate(ctx: Context, { limit = 4_000 }: { limit?: number } = {
     if (prefs.maxGap !== null && (m.longest - fill) / (more + 1) > prefs.maxGap) misses++
     if (prefs.travel && tight) misses++
     // An unannounced time meets no preference, so it never beats a known one.
-    return 1e13 * tba + 1e11 * misses + (prefs.travel ? 1e9 * tight : 0) + score(m, Math.max(0, m.gaps - fill), pick, left)
+    return 1e13 * tba + 1e11 * misses + (prefs.travel ? 1e9 * tight : 0) + score(m, Math.max(0, m.gaps - fill))
   })
 
   const found: Section[][] = []
@@ -402,7 +373,7 @@ export function generate(ctx: Context, { limit = 4_000 }: { limit?: number } = {
       const same = schedules.find((s) => key(s.sections) === key(pick))
       if (same) same.name += `, ${name.toLowerCase()}`
       else schedules.push({
-        name, sections: pick, metrics: measure(pick), misses: missed(ctx, pick), rating: mean(pick, average), tight: walks(uni, pick),
+        name, sections: pick, metrics: measure(pick), misses: missed(ctx, pick), tight: walks(uni, pick),
         unknown: [...pick.filter((s) => s.meetings === 'tba').map((s) => `${s.course} ${s.code}`), ...unplaced],
       })
     })
@@ -449,8 +420,6 @@ export function swaps(ctx: Context, code: string): { sections: Section[]; why: s
     return !fit.overlaps.length && !fit.block && !(profile.prefs.avoidFull && s.status === 'full')
   }
   const before = shape([...rest, ...current])
-  const average = averages(ctx, siblings(uni, code, planned.term))
-  const teaching = (list: Section[]) => mean(list, average)
   const beforeWalks = walks(uni, [...rest, ...current])
   const broken = current.flatMap((s) => check(ctx, s).overlaps)[0]
 
@@ -471,19 +440,13 @@ export function swaps(ctx: Context, code: string): { sections: Section[]; why: s
         if (after.gaps <= before.gaps - 30) return `${duration(before.gaps - after.gaps)} less waiting between classes`
       }
     }
-    const [now, then] = [teaching(list), teaching(current)]
-    const lead = fresh.find((s) => s.instructor && average.has(s.instructor))
-    if (lead && now !== null && now > (then ?? 5)) {
-      const summary = summarise(reviewsFor(ctx, { instructor: lead.instructor }))!
-      return `With ${nameOf(uni, lead.instructor)}, rated ${summary.overall.toFixed(1)} from ${summary.count} demo ${summary.count === 1 ? 'review' : 'reviews'}`
-    }
     return fresh.map((s) => `${s.code}: ${when(s)}`).join('. ')
   }
   const score = (list: Section[]) => {
     const all = [...rest, ...list]
     const m = shape(all)
     return 1e9 * list.filter((s) => s.meetings === 'tba').length + 1e8 * list.filter((s) => s.status === 'full').length
-      + 1e6 * missed(ctx, all).length + m.days * 1e4 + m.gaps - (teaching(list) ?? 0)
+      + 1e6 * missed(ctx, all).length + m.days * 1e4 + m.gaps
   }
   const options = [...sets(uni, code, planned.term, free)]
     .filter((list) => list.some((s) => !planned.sections.includes(s.id)))

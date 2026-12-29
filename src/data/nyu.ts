@@ -197,7 +197,7 @@ export const nyu: University = {
     { id: 'f27', name: 'Fall 2027', season: 'fall', start: '2027-09-01', end: '2027-12-14', published: false },
     ...later,
   ],
-  degrees, courses, sections: [], instructors: [], reviews: [], places: [], walk: {}, walkWithin: 0, programs,
+  degrees, courses, sections: [], instructors: [], places: [], walk: {}, walkWithin: 0, programs,
   unsupported: ['other College of Arts and Science programs', 'Tisch School of the Arts', 'Tandon School of Engineering', 'Steinhardt', 'Gallatin', 'Liberal Studies', 'NYU Abu Dhabi', 'NYU Shanghai'],
   sample: {
     degree: CAS, programs: ['nyu-economics-policy', 'nyu-psychology-minor'], attempts,

@@ -186,7 +186,7 @@ function Details() {
           setAsk(null)
           if (ask === 'clear') go({ tab: 'degree' })
         }}>{ask === 'clear' ? 'Clear my details' : 'Replace with the sample'}</button><button type="button" className="btn" onClick={() => setAsk(null)}>Keep my details</button></>}>
-        <p>This removes your programs, {had}, along with your timetables and your own reviews for {uni.name}. Your other university is not touched. You can undo it for a few seconds afterwards.</p>
+        <p>This removes your programs, {had}, along with your timetables for {uni.name}. Your other university is not touched. You can undo it for a few seconds afterwards.</p>
       </Modal>}
     </div>
   )

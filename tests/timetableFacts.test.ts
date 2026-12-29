@@ -47,7 +47,7 @@ test('a day lists breaks from the latest finish so far', () => {
 })
 
 test('trade-offs name what differs and stay silent on ties', () => {
-  const option = (days: number, gaps: number) => ({ metrics: { days, gaps, earliest: 600, latest: 900 }, rating: null }) as Option
+  const option = (days: number, gaps: number) => ({ metrics: { days, gaps, earliest: 600, latest: 900 } }) as Option
   const [a, b] = [option(3, 240), option(5, 0)]
   expect(tradeoff(a, [a, b])).toEqual({ good: ['Only 3 days with classes'], cost: ['4 hr between classes over the week'] })
   expect(tradeoff(a, [a, a])).toEqual({ good: [], cost: [] })

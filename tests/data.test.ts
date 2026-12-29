@@ -135,9 +135,8 @@ describe.each(universities)('$short data', (uni) => {
     }
   })
 
-  it('has teaching history for real courses and no invented reviews', () => {
+  it('has teaching history for real courses', () => {
     within(codes, uni.instructors.flatMap((i) => Object.keys(i.taught)))
-    expect(uni.reviews).toEqual([])
     for (const p of uni.programs) expect(p.source?.url, p.id).toMatch(/^https:/)
   })
 

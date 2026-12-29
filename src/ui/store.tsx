@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { universities } from '../data'
 import { audit, effect, type Audit } from '../domain/audit'
 import type { Context } from '../domain/context'
-import type { Attempt, Block, Course, Degree, Planned, Prefs, Profile, Program, Review, Scenario, Section, Term, University, UniversityId, Variation } from '../domain/types'
+import type { Attempt, Block, Course, Degree, Planned, Prefs, Profile, Program, Scenario, Section, Term, University, UniversityId, Variation } from '../domain/types'
 
 type Doc = { v: 2; uni: UniversityId | null; profiles: Partial<Record<UniversityId, Profile>> }
 
@@ -12,7 +12,7 @@ const OLD = 'pathway:v1'
 export const blank = (uni: University): Profile => ({
   degree: null, programs: [], attempts: [], complete: false, saved: [], name: 'Main plan', plan: [], away: [], scenarios: [], variations: [],
   blocks: [], prefs: { daysOff: [], notBefore: null, notAfter: null, maxGap: null, avoidFull: false, travel: true, instructors: [] },
-  term: uni.terms[0].id, pace: uni.load.usual, reviews: [],
+  term: uni.terms[0].id, pace: uni.load.usual,
 })
 
 /** Course codes from the sample data Pathway shipped before it had real courses. */
@@ -59,8 +59,6 @@ export function clean(uni: University, p: Record<string, unknown>): Profile {
     },
     term: term(p.term) ? (p.term as string) : base.term,
     pace: Math.min(uni.load.max, Math.max(Number(uni.creditStep), num(p.pace) ?? base.pace)),
-    reviews: list<Review>(p.reviews).filter((r) => typeof r.id === 'string' && course(r.course) && uni.instructors.some((i) => i.id === r.instructor) && num(r.overall) !== null)
-      .map((r) => ({ ...r, tags: list<string>(r.tags), source: 'mine' as const })),
   }
 }
 
@@ -94,11 +92,9 @@ export type Route = {
   compare?: string
   /** Encoded course filters. */
   f?: string
-  /** Instructor id to review. */
-  review?: string
   checklist?: '1'
 }
-const FIELDS = ['tab', 'course', 'prof', 'compare', 'f', 'review', 'checklist'] as const
+const FIELDS = ['tab', 'course', 'prof', 'compare', 'f', 'checklist'] as const
 
 function readRoute(uni: UniversityId | null): Route {
   const p = new URLSearchParams(location.search)

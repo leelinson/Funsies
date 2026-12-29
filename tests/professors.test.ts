@@ -2,9 +2,9 @@ import { expect, test } from 'vitest'
 import { universities } from '../src/data'
 import type { Context } from '../src/domain/context'
 import { NO_FILTERS } from '../src/domain/discover'
-import type { Profile, Review } from '../src/domain/types'
-import { choose, deleteReview, saveReview } from '../src/domain/edit'
-import { choices, contrasts, findProfs } from '../src/ui/ProfessorsFind'
+import type { Profile } from '../src/domain/types'
+import { choose } from '../src/domain/edit'
+import { choices, findProfs } from '../src/ui/ProfessorsFind'
 import { auditOf, blank, sampleProfile } from '../src/ui/store'
 
 const [uoft, nyu] = universities
@@ -12,7 +12,7 @@ const ctxOf = (uni = uoft, more: Partial<Profile> = {}): Context => {
   const profile = { ...sampleProfile(uni), ...more }
   return { uni, profile, term: uni.terms[0], audit: auditOf(uni, profile) }
 }
-const ids = (r: ReturnType<typeof findProfs>) => r.groups.flatMap((g) => g.rows.map((x) => x.who.id))
+const ids = (r: ReturnType<typeof findProfs>) => r.rows.map((x) => x.who.id)
 const find = (text: string, uni = uoft) => ids(findProfs(ctxOf(uni), { ...NO_FILTERS, text }, 'you'))
 
 test('search reads names, typos, course codes and departments', () => {
@@ -43,22 +43,4 @@ test('choosing a lecture brings a practical that goes with it, and swapping keep
   expect(first.plan.map((p) => [...p.sections].sort())).toEqual([[at('LEC0101').id, at('PRA5101').id]])
   const second = choose(ctxOf(uoft, first), at('LEC0201')).edit(first)
   expect(second.plan.map((p) => [...p.sections].sort())).toEqual([[at('LEC0201').id, at('PRA5201').id]])
-})
-
-test('contrasts need a real gap and enough reviews on both sides', () => {
-  const s = (overall: number, few = false) => ({ overall, few, difficulty: 3, clarity: null, organization: null, fairness: null, hours: null }) as never
-  expect(contrasts([{ name: 'A', summary: s(3) }, { name: 'B', summary: s(4.5) }])).toMatchObject([{ topic: 'Teaching', text: 'B 4.5, A 3.0' }])
-  expect(contrasts([{ name: 'A', summary: s(4.2) }, { name: 'B', summary: s(4.5) }])).toEqual([])
-  expect(contrasts([{ name: 'A', summary: s(2, true) }, { name: 'B', summary: s(4.5) }])).toEqual([])
-})
-
-test('one review per person, course and term', () => {
-  const r = (more: Partial<Review>): Review => ({ id: 'a', instructor: 'peter-morrow', course: 'ECO364H1', term: 'Fall 2025', overall: 4, difficulty: 3, again: true, tags: [], date: '2026-12-29', source: 'mine', ...more })
-  let p = saveReview(r({}))(blank(uoft))
-  p = saveReview(r({ id: 'b', overall: 2 }))(p)
-  expect(p.reviews).toEqual([r({ id: 'b', overall: 2 })])
-  // Editing moves the review to another term instead of leaving a copy behind.
-  p = saveReview(r({ id: 'b', term: 'Winter 2026' }))(p)
-  expect(p.reviews).toEqual([r({ id: 'b', term: 'Winter 2026' })])
-  expect(deleteReview('b')(p).reviews).toEqual([])
 })

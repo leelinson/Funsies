@@ -7,8 +7,6 @@
 .course-week { display: grid; grid-template-columns: 172px minmax(0, 1fr); gap: 18px; align-items: center; padding: 12px 14px; border-radius: 8px; background: var(--canvas); } .course-week .lane { background: var(--page); }
 .course-swap { display: grid; padding: 7px 10px; border-radius: 7px; background: var(--raised); border: 1px solid var(--line); } .course-swap:hover { border-color: var(--edge); }
 .course-prof { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
-.course-digest { display: grid; gap: 4px; font-size: 13.5px; } .course-digest li { display: flex; gap: 8px; } .course-digest .icon { margin-top: 3px; color: var(--soft); }
-.course-who { width: auto; } .course-quote { display: grid; gap: 4px; padding: 12px 0; } .course-all { justify-self: start; }
 .course-parts { display: flex; gap: 2px; height: 10px; border-radius: 4px; overflow: hidden; } .course-parts i { background: var(--ink); flex-basis: 0; } .course-parts i:nth-child(2) { opacity: .7; } .course-parts i:nth-child(3) { opacity: .5; } .course-parts i:nth-child(n + 4) { opacity: .32; }
 .course-weights li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
 .course-links { display: flex; flex-wrap: wrap; gap: 4px 18px; } .course-links a { display: inline-flex; align-items: center; gap: 3px; min-height: 24px; }

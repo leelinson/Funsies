@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import type { Context } from '../../src/domain/context'
 import { check, clash, clock, explain, generate, hitsBlock, linked, measure, missed, running, sets, swaps, walkMinutes, weekParity } from '../../src/domain/timetable'
-import type { Block, Day, Planned, Prefs, Profile, Review, Section, University } from '../../src/domain/types'
+import type { Block, Day, Planned, Prefs, Profile, Section, University } from '../../src/domain/types'
 import { at, random, section, uni as base } from './fixtures'
 
 /** Best of three, so other work on the machine doesn't fail a speed limit. */
@@ -9,7 +9,7 @@ const quickest = (run: () => unknown) => Math.min(...[1, 2, 3].map(() => { const
 const prefs: Prefs = { daysOff: [], notBefore: null, notAfter: null, maxGap: null, avoidFull: false, travel: true, instructors: [] }
 const uni = (more: Partial<University> = {}) => base({
   places: [{ id: 'hart', name: 'Hart Annex', area: 'west' }, { id: 'reed', name: 'Reed Hall', area: 'west' }, { id: 'sable', name: 'Sable Hall', area: 'east' }],
-  walk: { 'east|west': 15 }, walkWithin: 5, reviews: [], ...more,
+  walk: { 'east|west': 15 }, walkWithin: 5, ...more,
 })
 const { terms } = uni()
 const plan = (code: string, more: Partial<Planned> = {}): Planned => ({ code, term: 'fall', sections: [], ...more })
@@ -18,7 +18,7 @@ const context = (more: Partial<University>, profile: Partial<Profile>, term = 'f
   const u = uni(more)
   return {
     uni: u, term: u.terms.find((t) => t.id === term)!, audit: null,
-    profile: { degree: null, programs: [], attempts: [], complete: true, saved: [], name: '', plan: [], away: [], scenarios: [], variations: [], blocks: [], prefs, term, pace: 2, reviews: [], ...profile },
+    profile: { degree: null, programs: [], attempts: [], complete: true, saved: [], name: '', plan: [], away: [], scenarios: [], variations: [], blocks: [], prefs, term, pace: 2, ...profile },
   }
 }
 const hit = (a: Section, b: Section) => {
@@ -188,10 +188,9 @@ const big = (seed: number, hours = 9) => {
 
 test('a full load with every preference on stays quick', () => {
   const places = ['hart', 'reed', 'sable', undefined]
-  const reviews = people.flatMap((x, i) => [1, 2, 3].map((n) => review(x.id, n + i)))
   for (const hours of [9, 6, 4]) for (let seed = 0; seed < 4; seed++) {
     const sections = big(seed, hours).map((s, i) => ({ ...s, place: places[i % 4], instructor: ['x', 'y', undefined][i % 3] }))
-    const ctx = context({ sections, reviews, instructors: people }, { plan: want('A', 'B', 'C', 'D', 'E', 'F'), prefs: { ...prefs, daysOff: [5], notBefore: 600, notAfter: 960, maxGap: 60, instructors: ['x'] } })
+    const ctx = context({ sections, instructors: people }, { plan: want('A', 'B', 'C', 'D', 'E', 'F'), prefs: { ...prefs, daysOff: [5], notBefore: 600, notAfter: 960, maxGap: 60, instructors: ['x'] } })
     expect(quickest(() => generate(ctx))).toBeLessThan(150)
   }
 })
@@ -205,8 +204,6 @@ test('a full load stays quick, and a cut-short search says so', () => {
   expect(gen(big(1), undefined, [], {}, 2)).toMatchObject({ complete: false, schedules: [], problems: [] })
 })
 
-const review = (instructor: string, overall: number, more: Partial<Review> = {}): Review =>
-  ({ id: `${instructor}${overall}${Math.random()}`, instructor, course: 'A', term: 'Fall 2025', overall, difficulty: 3, again: true, tags: [], date: '2026-01-01', source: 'demo', ...more })
 const people = ['x', 'y'].map((id) => ({ id, name: `Prof ${id.toUpperCase()}`, title: '', dept: '', taught: {} }))
 const year = { from: '2026-09-08', to: '2027-04-09' }
 
@@ -284,44 +281,30 @@ test('each preference is reported in plain words when it cannot be met', () => {
   expect(r.schedules[0]).toMatchObject({ tight: 1, misses: ['Has Friday classes', 'Starts before 9 AM', 'Ends after 6 PM', 'Has a break longer than 2 hours', 'Has a rushed walk between classes', 'D LEC1 is not with Prof Y'] })
 })
 
-test('the best instructor fit has the highest rating, and no reviews means no rating', () => {
-  const list = [section('A LEC1', [at(1, 9, 10)], { instructor: 'x' }), section('A LEC2', [at(2, 9, 10)], { instructor: 'y' }), section('A LEC3', [at(3, 12, 13)], { instructor: 'z' }), section('B LEC1', [at(1, 11, 12)])]
-  const rate = (reviews: Review[], mine: Review[] = []) => generate(context({ sections: list, instructors: people, reviews }, { plan: want('A', 'B'), reviews: mine })).schedules
-  const rated = rate([review('x', 3), review('y', 5), review('y', 4)])
-  const best = rated.find((s) => /best instructor fit/i.test(s.name))!
-  expect(best).toMatchObject({ rating: 4.5 })
-  expect(best.sections.map((s) => s.id)).toContain('A LEC2')
-  const none = rate([], [review('y', 5, { source: 'mine' })])
-  expect(none.every((s) => s.rating === null && !/instructor/i.test(s.name))).toBe(true)
-})
-
 test('the bounds stay correct with every preference on: agrees with brute force', () => {
   const rand = random(3)
   const int = (n: number) => Math.floor(rand() * n)
   const places = ['hart', 'reed', 'sable', undefined]
-  const reviews = [review('x', 4), review('y', 2)]
   let fitted = 0
   for (let run = 0; run < 200; run++) {
     const list = ['A', 'B', 'C', 'D'].flatMap((c) => Array.from({ length: 1 + int(4) }, (_, i) => {
       const [day, start] = [(1 + int(2)) as Day, 540 + 10 * int(50)]
       return section(`${c} LEC${i}`, [{ day, start, end: start + 50 + 10 * int(6) }], { place: places[int(4)], instructor: ['x', 'y', undefined][int(3)] })
     }))
-    const ctx = context({ sections: list, reviews, instructors: people }, { plan: want('A', 'B', 'C', 'D'), prefs: { ...prefs, daysOff: [2], notAfter: 960, maxGap: 60, instructors: ['x'] } })
+    const ctx = context({ sections: list, instructors: people }, { plan: want('A', 'B', 'C', 'D'), prefs: { ...prefs, daysOff: [2], notAfter: 960, maxGap: 60, instructors: ['x'] } })
     const valid = ['A', 'B', 'C', 'D'].reduce<Section[][]>((all, c) => all.flatMap((set) => list.filter((s) => s.course === c && set.every((x) => !clash(x, s, terms))).map((s) => [...set, s])), [[]])
     const r = generate(ctx)
     expect([r.complete, r.schedules.length > 0]).toEqual([true, valid.length > 0])
     if (!valid.length) continue
     fitted++
     const walks = (v: Section[]) => v.reduce((t, s, i) => t + check(ctx, s, v.slice(i + 1)).tight.length, 0)
-    const stars = (v: Section[]) => { const ids = [...new Set(v.flatMap((s) => s.instructor ?? []))]; return ids.length ? ids.reduce((t, i) => t + (i === 'x' ? 4 : 2), 0) / ids.length : 0 }
-    const rows = valid.map((v) => ({ misses: missed(ctx, v).length, tight: walks(v), gaps: measure(v).gaps, stars: stars(v) }))
+    const rows = valid.map((v) => ({ misses: missed(ctx, v).length, tight: walks(v), gaps: measure(v).gaps }))
     const misses = Math.min(...rows.map((x) => x.misses))
     const tight = Math.min(...rows.filter((x) => x.misses === misses).map((x) => x.tight))
     const top = rows.filter((x) => x.misses === misses && x.tight === tight)
     const named = (n: RegExp) => r.schedules.find((s) => n.test(s.name))!
     for (const s of r.schedules) expect([s.misses.length, s.tight], `run ${run}`).toEqual([misses, tight])
     expect(named(/smallest gaps/i).metrics.gaps, `run ${run}`).toBe(Math.min(...top.map((x) => x.gaps)))
-    expect(named(/best instructor fit/i).rating ?? 0, `run ${run}`).toBe(Math.max(...top.map((x) => x.stars)))
   }
   expect(fitted).toBeGreaterThan(100)
 })

@@ -26,7 +26,7 @@ const put = (code: string, t: string, more: Partial<Planned> = {}): Planned => (
 const ctx = (u: University, more: Partial<Profile> = {}): Context => {
   const profile: Profile = {
     degree: 'arts', programs: [], attempts: [], complete: true, saved: [], name: 'Main plan', plan: [], away: [], scenarios: [], variations: [], blocks: [],
-    prefs: { daysOff: [], notBefore: null, notAfter: null, maxGap: null, avoidFull: false, travel: true, instructors: [] }, term: 'w1', pace: 1, reviews: [], ...more,
+    prefs: { daysOff: [], notBefore: null, notAfter: null, maxGap: null, avoidFull: false, travel: true, instructors: [] }, term: 'w1', pace: 1, ...more,
   }
   return { uni: u, profile, term: u.terms[0], audit: audit(u, degree, u.programs.filter((p) => profile.programs.includes(p.id)), profile.attempts, profile.plan) }
 }

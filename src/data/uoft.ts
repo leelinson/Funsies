@@ -220,7 +220,7 @@ export const uoft: University = {
     { id: 'f30', name: 'Fall 2030', season: 'fall', start: '2030-09-03', end: '2030-12-03', published: false },
     { id: 'w31', name: 'Winter 2031', season: 'winter', start: '2031-01-06', end: '2031-04-04', published: false },
   ],
-  courses, sections: sections(raw, 'w27'), instructors: raw.instructors!, reviews: [],
+  courses, sections: sections(raw, 'w27'), instructors: raw.instructors!,
   // The timetable gives building codes only, and no walking times, so walks between buildings stay unknown.
   places: raw.places!.map(({ id }) => ({ id, name: `Building ${id.toUpperCase()}`, area: id })),
   walkWithin: 0, walk: {}, endsEarly: 10,

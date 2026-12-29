@@ -4,10 +4,9 @@ import { useState } from 'react'
 import { specific, type Line } from '../domain/audit'
 import { NO_FILTERS, discover, facts } from '../domain/discover'
 import { dropCourse, planCourse } from '../domain/edit'
-import { hasReviews, reviewsFor, summarise } from '../domain/reviews'
 import { check, clashes, explain, running, siblings, when } from '../domain/timetable'
 import type { Profile, Section } from '../domain/types'
-import { Icon, Meter, MeterKey, Score, StatusTag, Tag } from './kit'
+import { Icon, Meter, MeterKey, StatusTag, Tag } from './kit'
 import { fullSet, type Demo } from './LandingDemo'
 import { credits, courseOf, num, plural, profOf } from './store'
 import { NoSections } from './parts'
@@ -97,11 +96,10 @@ export function LandingPreview({ demo, onOpen }: { demo: Demo; onOpen: (p: Profi
                 {!uni.noSections && <fieldset><legend className="sr">Lecture for {c.code}</legend>
                   {lectures(siblings(uni, c.code, term.id)).slice(0, 3).map((s) => {
                     const fit = check(ctx, s, rest)
-                    const who = summarise(reviewsFor(ctx, { instructor: s.instructor ?? '-' }))
                     return <label key={s.id} className="landing-section">
                       <input type="radio" name={`landing ${c.code}`} checked={now?.id === s.id} onChange={() => pick(s)} />
                       <span className="grow">
-                        <span className="between"><span className="strong">{profOf(uni, s.instructor)?.name ?? 'Instructor not announced'}</span>{s.instructor && hasReviews(uni) && <Score of={who} />}</span>
+                        <span className="between"><span className="strong">{profOf(uni, s.instructor)?.name ?? 'Instructor not announced'}</span></span>
                         <span className="between small"><span className="soft">{when(s)}</span>
                           {s.status === 'full' && <Tag tone="warn">Full</Tag>}{clashes(fit) ? <Tag tone="bad">Conflict</Tag> : fit.unknown ? <Tag tone="warn">Time not set</Tag> : fit.tight.length ? <Tag tone="warn">Rushed walk</Tag> : <Tag tone="good">Fits</Tag>}</span>
                         {!fit.ok && !fit.unknown && <span className="small">{explain(uni, fit)}</span>}

@@ -2,7 +2,6 @@
 import { Moon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { universities } from '../data'
-import { hasReviews } from '../domain/reviews'
 import { encode } from '../domain/discover'
 import type { Profile, University } from '../domain/types'
 import { listed } from '../domain/audit'
@@ -13,7 +12,7 @@ import { LandingProfs, LandingSearch, LandingWeeks } from './LandingTools'
 import { sampleProfile, useStore, type Route, type View } from './store'
 import './Landing.css'
 
-const used = (p: Profile) => !!(p.degree || p.programs.length || p.attempts.length || p.plan.length || p.saved.length || p.reviews.length)
+const used = (p: Profile) => !!(p.degree || p.programs.length || p.attempts.length || p.plan.length || p.saved.length)
 
 export function Landing({ flipTheme }: { flipTheme: () => void }) {
   const { uni: mine, profile, enter, change, open } = useStore()
@@ -94,7 +93,7 @@ function Tabs({ uni }: { uni: University }) {
     ['What do I still need?', audit.name, 'Each requirement in plain words, with the courses that settle it'],
     ['Am I allowed to take it?', catalogue.name, 'Checked against the courses you have taken'],
     ['When does it run?', sections.name, uni.noSections ? `Usual terms only. Class times stay in ${sections.name}` : 'Every section, marked fits or conflict against your week'],
-    ...(uni.noSections ? [] : [['Who is teaching, and how hard is it?', 'Rate My Professors', hasReviews(uni) ? 'Teaching, difficulty and workload beside the section you are choosing' : 'A link to each professor there, beside the section you are choosing'] as [string, string, string]]),
+    ...(uni.noSections ? [] : [['Who is teaching, and how hard is it?', 'Rate My Professors', 'A link to each professor there, beside the section you are choosing'] as [string, string, string]]),
     ['Does it all work together?', 'A spreadsheet, or your head', uni.noSections ? 'Your degree and every later term update as you choose' : 'Your week and your degree update as you choose'],
     ['How do I enrol?', uni.registrar.name, `Still ${uni.registrar.name}. You leave here with the exact ${uni.noSections ? 'course' : 'section'} codes`],
   ]

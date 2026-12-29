@@ -16,7 +16,6 @@ import { Overview } from './Overview'
 import { Palette, SCREENS } from './Palette'
 import { ProfPanel } from './ProfPanel'
 import { Professors } from './Professors'
-import { ReviewForm } from './ReviewForm'
 import { Saved } from './Saved'
 import { Setup } from './Setup'
 import { StoreProvider, credits, courseOf, hue, useStore, useUni, type Toast, type View } from './store'
@@ -144,7 +143,6 @@ function Shell({ flip }: { flip: () => void }) {
       {route.prof ? <ProfPanel key={route.prof} id={route.prof} /> : route.course && <CoursePanel key={route.course} code={route.course} />}
       {kind === 'courses' && <CompareCourses codes={list.split(',')} />}
       {kind === 'profs' && <CompareProfs ids={list.split(',')} />}
-      {route.review && <ReviewForm id={route.review} />}
       {palette && <Palette flipTheme={flip} />}
       {help && <Modal title="Keyboard shortcuts" label="Keyboard shortcuts" width={440} onClose={() => setHelp(false)}>
         <dl className="shortcuts">

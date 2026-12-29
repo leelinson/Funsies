@@ -6,7 +6,7 @@ import { section, uni } from './fixtures'
 const put = (code: string, term = 'fall', sections: string[] = []): Planned => ({ code, term, sections })
 const profile = (more: Partial<Profile> = {}): Profile => ({
   degree: 'arts', programs: ['p'], attempts: [], complete: true, saved: [], name: 'Main plan', plan: [], away: [], scenarios: [], variations: [], blocks: [],
-  prefs: { daysOff: [], notBefore: null, notAfter: null, maxGap: null, avoidFull: false, travel: true, instructors: [] }, term: 'fall', pace: 2, reviews: [], ...more,
+  prefs: { daysOff: [], notBefore: null, notAfter: null, maxGap: null, avoidFull: false, travel: true, instructors: [] }, term: 'fall', pace: 2, ...more,
 })
 const u = uni({
   sections: [

@@ -4,24 +4,23 @@ import { useDeferredValue, useMemo, useState } from 'react'
 import { listed } from '../domain/audit'
 import { discover, parseIntent } from '../domain/discover'
 import { applySections, planCourse } from '../domain/edit'
-import { digest, hasReviews, reviewsFor, summarise } from '../domain/reviews'
 import { check, clashes, clock, generate, running, siblings, when } from '../domain/timetable'
 import type { Filters } from '../domain/discover'
 import type { Day, Prefs } from '../domain/types'
-import { Demo as DemoTag, FitTag, Icon, MiniWeek, Score, Tag } from './kit'
+import { FitTag, Icon, MiniWeek, Tag } from './kit'
 import { fullSet, type Demo } from './LandingDemo'
 import { RatingsLink } from './parts'
 import { credits, plural, profOf } from './store'
 
 const EXAMPLES = {
-  uoft: ['Interesting electives without prerequisites', 'Courses that satisfy my remaining breadth requirements', 'Economics courses with no Friday classes', 'Highly rated professors that fit my timetable', 'Manageable workload, nothing before 10'],
+  uoft: ['Interesting electives without prerequisites', 'Courses that satisfy my remaining breadth requirements', 'Economics courses with no Friday classes', 'Manageable workload, nothing before 10'],
   nyu: ['Interesting electives without prerequisites', 'Courses that satisfy my remaining core requirements', 'Finance courses I can take', '300-level psychology'],
 }
 
 /** The real search over the whole catalogue, with how the words were read. */
 export function LandingSearch({ demo, onMore }: { demo: Demo; onMore: (f: Filters) => void }) {
   const { uni, ctx } = demo
-  const examples = EXAMPLES[uni.id].filter((x) => hasReviews(uni) || !x.startsWith('Highly rated'))
+  const examples = EXAMPLES[uni.id]
   const [text, setText] = useState(examples[1])
   const query = useDeferredValue(text)
   const { read, results, filters } = useMemo(() => {
@@ -52,42 +51,31 @@ export function LandingSearch({ demo, onMore }: { demo: Demo; onMore: (f: Filter
   )
 }
 
-const ROWS = [['Teaching', 'overall'], ['Clear explanations', 'clarity'], ['Lecture organization', 'organization'], ['Fair grading', 'fairness'], ['Difficulty', 'difficulty']] as const
-
 /** Two people who teach the same course this term, with the sections each of them has. */
 export function LandingProfs({ demo }: { demo: Demo }) {
-  const { uni, ctx, base, profile, term } = demo
+  const { uni, ctx, profile, term } = demo
   const options = useMemo(() => uni.courses.flatMap((course) => {
-    const rated = [...new Set(siblings(uni, course.code, term.id).filter((s) => s.status !== 'cancelled').flatMap((s) => s.instructor ?? []))]
-      .flatMap((id) => { const of = summarise(reviewsFor(base, { instructor: id })); return of || !hasReviews(uni) ? [{ id, of }] : [] })
-    return rated.length > 1 && !profile.attempts.some((a) => a.code === course.code) ? [{ course, rated: rated.sort((a, b) => (b.of?.count ?? 0) - (a.of?.count ?? 0)).slice(0, 2) }] : []
-  }), [uni, term, base, profile.attempts])
+    const people = [...new Set(siblings(uni, course.code, term.id).filter((s) => s.status !== 'cancelled').flatMap((s) => s.instructor ?? []))]
+    return people.length > 1 && !profile.attempts.some((a) => a.code === course.code) ? [{ course, people: people.slice(0, 2) }] : []
+  }), [uni, term, profile.attempts])
   const [code, setCode] = useState(demo.start.course)
-  const { course, rated } = options.find((o) => o.course.code === code) ?? options[0] ?? {}
+  const { course, people } = options.find((o) => o.course.code === code) ?? options[0] ?? {}
   if (!course) return null
   const planned = profile.plan.find((p) => p.code === course.code)
   return (
     <section className="landing-part" id="professors" aria-labelledby="landing-profs">
       <header><h2 id="landing-profs">Same course, different professor</h2>
-        <p>Compare who teaches it before you pick a time.{hasReviews(uni) && ' Difficulty is shown on its own, because a hard course is not a badly taught one.'}</p></header>
+        <p>Compare who teaches it before you pick a time.</p></header>
       <div>
         <div className="landing-versus-top">
           <label className="field"><span>Course</span><select className="select" value={course.code} onChange={(e) => setCode(e.target.value)}>{options.map((o) => <option key={o.course.code} value={o.course.code}>{o.course.code} {o.course.title}</option>)}</select></label>
-          <p className="small soft">{hasReviews(uni) ? <><DemoTag>Demo reviews</DemoTag> Every rating here is invented. For real opinions, Pathway links to Rate My Professors and does not copy it.</> : 'Ratings open on Rate My Professors. Pathway does not copy them.'}</p>
+          <p className="small soft">Ratings open on Rate My Professors. Pathway does not copy them.</p>
         </div>
         <table className="landing-versus">
           <caption className="sr">Professors teaching {course.code} in {term.name}</caption>
-          <thead><tr><td />{rated.map(({ id, of }) => <th key={id} scope="col"><span className="landing-prof">{profOf(uni, id)!.name}</span>{of ? <Score of={of} /> : <RatingsLink uni={uni} name={profOf(uni, id)!.name} />}</th>)}</tr></thead>
+          <thead><tr><td />{people.map((id) => <th key={id} scope="col"><span className="landing-prof">{profOf(uni, id)!.name}</span><RatingsLink uni={uni} name={profOf(uni, id)!.name} /></th>)}</tr></thead>
           <tbody>
-            {hasReviews(uni) && <>{ROWS.map(([label, key]) => {
-              return <tr key={key}><th scope="row">{label}{key === 'difficulty' && <small>5 is hardest</small>}</th>{rated.map(({ id, of }) => {
-                const v = of![key]
-                return <td key={id}>{v === null ? <span className="soft">No answers</span> : <span className="landing-bar-cell"><i className={key === 'difficulty' ? 'hard' : undefined} style={{ width: `calc((100% - 38px) * ${v / 5})` }} aria-hidden="true" /><b className="nums">{v.toFixed(1)}</b></span>}</td>
-              })}</tr>
-            })}
-            <tr><th scope="row">Work outside class</th>{rated.map(({ id, of }) => <td key={id}>{of!.hours === null ? <span className="soft">No answers</span> : `About ${of!.hours.toFixed(0)} hours a week`}</td>)}</tr>
-            <tr><th scope="row">What comes up</th>{rated.map(({ id, of }) => <td key={id} className="small">{of!.few ? <Tag tone="warn">Only {of!.count} reviews, too few for a pattern</Tag> : digest(of!).slice(0, 3).map((d) => <p key={d}>{d}</p>)}</td>)}</tr></>}
-            <tr><th scope="row">Lectures in {term.name}</th>{rated.map(({ id }) => <td key={id}><div className="stack">{siblings(uni, course.code, term.id).filter((s) => s.instructor === id && s.status !== 'cancelled').map((s) => {
+            <tr><th scope="row">Lectures in {term.name}</th>{people.map((id) => <td key={id}><div className="stack">{siblings(uni, course.code, term.id).filter((s) => s.instructor === id && s.status !== 'cancelled').map((s) => {
               const fit = check(ctx, s, running(uni, profile, term.id, course.code))
               const on = !!planned?.sections.includes(s.id)
               return <div key={s.id} className="landing-slot"><p className="small"><span className="strong">{s.code}</span> {when(s)}</p>

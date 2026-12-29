@@ -38,7 +38,7 @@ for (const uni of universities)
       // The class opens beside the week with its professor and other sections.
       await page.locator('.wk-class').first().click()
       const panel = page.locator('.panel')
-      await expect(panel).toContainText('Demo reviews')
+      await expect(panel).toContainText('Rate My Professors')
       await expect(panel).toContainText('Fits your timetable')
       await healthy(page)
       const before = (await stored(page, uni.id)).plan[0].sections
