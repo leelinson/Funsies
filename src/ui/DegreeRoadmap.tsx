@@ -1,10 +1,10 @@
 'use client'
-import { CalendarDays, CircleCheck, CircleDashed, CircleX, Clock, Ellipsis, Flag, GripVertical, Info, Minus, Plus, Trash2, TriangleAlert } from 'lucide-react'
+import { CalendarDays, CircleCheck, CircleDashed, CircleX, Clock, Ellipsis, Flag, GripVertical, Info, Minus, Plane, Plus, Trash2, TriangleAlert } from 'lucide-react'
 import { useMemo, useState, type Dispatch, type DragEvent, type SetStateAction } from 'react'
 import { left, specific } from '../domain/audit'
 import { NO_FILTERS, encode } from '../domain/discover'
-import { dropCourse, moveCourse, planCourse } from '../domain/edit'
-import { offering, planIssues, project, type PlanIssue } from '../domain/roadmap'
+import { dropCourse, moveCourse, planCourse, toggleAway } from '../domain/edit'
+import { carried, offering, planIssues, project, type PlanIssue } from '../domain/roadmap'
 import { passed } from '../domain/rules'
 import { components } from '../domain/timetable'
 import type { Attempt, Term } from '../domain/types'
@@ -144,7 +144,10 @@ function TermCell({ cell, term, issues, finish, drag, setDrag, trouble, move, ad
   cell: Cell; term: Term; issues: PlanIssue[]; finish: boolean; drag: Drag | null; setDrag: Dispatch<SetStateAction<Drag | null>>; trouble?: string; move: (code: string, term: string) => void; add: () => void
 }) {
   const { uni, profile, change, open } = useUni()
-  const { courses, credits: load } = inTerm(uni, profile.plan, term.id)
+  const { courses, credits: planned } = inTerm(uni, profile.plan, term.id)
+  const second = carried(uni, profile.attempts, term.id)
+  const load = planned + second.reduce((t, c) => t + c.credits, 0)
+  const away = profile.away.includes(term.id)
   const max = term.season === 'summer' ? uni.load.summerMax : uni.load.max
   const over = drag?.over === term.id
   const lifted = drag && courseOf(uni, drag.code)
@@ -159,6 +162,7 @@ function TermCell({ cell, term, issues, finish, drag, setDrag, trouble, move, ad
     <header><h3>{term.name}</h3><span className={`small nums ${heavy ? 'degree-heavy' : 'soft'}`}>{heavy && <Icon as={TriangleAlert} size={13} />}{load ? <>{num(uni, load)}{term.season === 'january' ? '' : ` of ${num(uni, max)}`}<span className="sr"> credits{term.season === 'january' ? '' : ' at most'}</span></> : ''}</span></header>
     <div className={`degree-load${heavy ? ' heavy' : ''}`} aria-hidden="true"><i style={{ width: `${Math.min(100, (load / max) * 100)}%` }} /></div>
     {!!cell.attempts.length && <ul className="degree-past">{cell.attempts.map((a) => <PastCourse key={a.code} of={a} />)}</ul>}
+    {!!second.length && <ul className="degree-past">{second.map((c) => <li key={c.attempt.code} className="degree-was"><span className="tag info"><Icon as={CircleDashed} size={14} /></span><CourseLink code={c.attempt.code} /><span className="soft small">Second half</span></li>)}</ul>}
     <ul className="degree-courses">{courses.map(({ planned, course, span, continues }) => {
       const own = continues ? [] : issues.filter((i) => i.code === course.code && i.term === term.id)
       const elsewhere = uni.terms.filter((t) => t.id !== planned.term)
@@ -182,7 +186,8 @@ function TermCell({ cell, term, issues, finish, drag, setDrag, trouble, move, ad
     })}</ul>
     {drag && !home ? <p className={`degree-drop small${over ? ' on' : ''}`}>{over ? trouble ?? `Drop to ${profile.plan.some((p) => p.code === drag.code) ? 'move' : 'add'} ${drag.code} here`
       : runs === 'confirmed' ? 'Sections published' : runs === 'usual' ? 'Usually offered' : 'Not usually offered'}</p>
-      : <button type="button" className="degree-add" onClick={add}><Icon as={Plus} size={14} />Add course<span className="sr"> to {term.name}</span></button>}
+      : <div className="between">{away ? <Tag icon={Plane}>Time away</Tag> : <button type="button" className="degree-add" onClick={add}><Icon as={Plus} size={14} />Add course<span className="sr"> to {term.name}</span></button>}
+        {!load && <button type="button" className="btn plain degree-away" onClick={() => change(toggleAway(term.id), away ? `${term.name} is open again` : `${term.name} marked as time away`)}>{away ? 'Undo' : 'Time away'}<span className="sr"> in {term.name}</span></button>}</div>}
     {finish && <p className="degree-flag"><Tag tone="good" icon={Flag}>Estimated finish</Tag></p>}
   </section>
 }

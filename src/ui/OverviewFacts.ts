@@ -1,7 +1,7 @@
 import { listed, specific, type Audit, type Line } from '../domain/audit'
 import type { Context } from '../domain/context'
 import { dropCourse, moveCourse, setSections } from '../domain/edit'
-import { planIssues, runs, type PlanIssue, type Projection } from '../domain/roadmap'
+import { carried, planIssues, runs, type PlanIssue, type Projection } from '../domain/roadmap'
 import { check, clashes, components, explain, running, swaps } from '../domain/timetable'
 import type { Planned, Profile, Section, Term } from '../domain/types'
 import type { Route } from './store'
@@ -14,8 +14,9 @@ export function pathOf({ uni, profile }: Context, projection: Projection): Step[
   let left = projection.remaining
   const steps = uni.terms.flatMap((term): Step[] => {
     const planned = loads.reduce((t, l) => t + (l.terms.includes(term.id) ? l.credits / l.terms.length : 0), 0)
-    const optional = term.season === 'summer' || term.season === 'january'
-    const open = optional ? 0 : Math.min(left, Math.max(0, profile.pace - planned))
+    const optional = term.season === 'summer' || term.season === 'january' || profile.away.includes(term.id)
+    const busy = planned + carried(uni, profile.attempts, term.id).reduce((t, c) => t + c.credits, 0)
+    const open = optional ? 0 : Math.min(left, Math.max(0, profile.pace - busy))
     left -= open
     return planned || open ? [{ term, planned, open }] : []
   })

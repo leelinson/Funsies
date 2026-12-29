@@ -176,7 +176,7 @@ export type Prefs = {
   instructors: string[]
 }
 /** A plan that is not the one being edited. The active plan lives on the profile itself. */
-export type Scenario = { id: string; name: string; degree: string | null; programs: string[]; plan: Planned[] }
+export type Scenario = { id: string; name: string; degree: string | null; programs: string[]; plan: Planned[]; away: string[] }
 /** A saved timetable for one term. */
 export type Variation = { id: string; name: string; term: string; plan: Planned[] }
 
@@ -191,6 +191,8 @@ export type Profile = {
   /** Name of the active scenario. */
   name: string
   plan: Planned[]
+  /** Terms spent on leave, work or anything else without courses. */
+  away: string[]
   scenarios: Scenario[]
   variations: Variation[]
   blocks: Block[]

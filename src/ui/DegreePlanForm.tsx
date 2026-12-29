@@ -1,8 +1,7 @@
 'use client'
 import { useId, useState } from 'react'
-import { cloneScenario } from '../domain/edit'
+import { cloneScenario, editPlan } from '../domain/edit'
 import type { ProgramKind } from '../domain/types'
-import { editPlan } from './DegreeFacts'
 import { Modal, Note } from './kit'
 import { auditOf, useUni } from './store'
 

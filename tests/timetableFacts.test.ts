@@ -38,7 +38,7 @@ test('full-year courses in progress are flagged until their time is blocked', ()
   expect(continuing(ctxOf(uoft)).map((a) => a.code)).toEqual(['ECX200Y1', 'LNX100Y1'])
   expect(continuing(ctxOf(uoft, { blocks: [{ id: 'x', label: 'ECX200Y1', days: [1], start: 600, end: 700 }] })).map((a) => a.code)).toEqual(['LNX100Y1'])
   expect(continuing(ctxOf(uoft, { term: 'f27' }))).toEqual([])
-  expect(continuing(ctxOf(nyu))).toEqual([])
+  expect(continuing(ctxOf(nyu)).map((a) => a.code).sort()).toEqual(['CORE-UX 20', 'SPAN-UX 9'])
 })
 
 test('a day lists breaks from the latest finish so far', () => {

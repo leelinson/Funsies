@@ -134,7 +134,3 @@ export function whatIf(ctx: Context): WhatIf[] {
     }
   }).sort((a, b) => Number(b.fits) - Number(a.fits) || a.instead.length - b.instead.length || (a.need - a.have) - (b.need - b.have) || a.program.name.localeCompare(b.program.name))
 }
-
-/** Renames or changes the degree of any plan, active or parked. */
-export const editPlan = (id: string, to: { name: string; degree: string | null; programs: string[] }) => (p: Profile): Profile =>
-  id === 'active' ? { ...p, ...to } : { ...p, scenarios: p.scenarios.map((s) => (s.id === id ? { ...s, ...to } : s)) }

@@ -9,7 +9,8 @@ const id = () => Math.random().toString(36).slice(2, 9)
 /** Adds or replaces a course. A course is planned once, so this also moves it between terms. */
 export const planCourse = (code: string, term: string, sections: string[] = []): Edit => (p) => {
   const next: Planned = { code, term, sections }
-  return { ...p, plan: p.plan.some((x) => x.code === code) ? p.plan.map((x) => (x.code === code ? next : x)) : [...p.plan, next] }
+  // Planning a course in a term means the student is not away then.
+  return { ...p, away: p.away.filter((t) => t !== term), plan: p.plan.some((x) => x.code === code) ? p.plan.map((x) => (x.code === code ? next : x)) : [...p.plan, next] }
 }
 /** Sections belong to one term, so moving drops them. */
 export const moveCourse = (code: string, term: string): Edit => (p) =>
@@ -59,15 +60,20 @@ export const applySections = (term: string, ids: string[], uni: University): Edi
   plan: p.plan.map((x) => (x.term === term ? { ...x, sections: ids.filter((i) => uni.sections.some((s) => s.id === i && s.course === x.code)) } : x)),
 })
 
-const park = (p: Profile, sid = id()): Scenario => ({ id: sid, name: p.name, degree: p.degree, programs: p.programs, plan: p.plan })
+const park = (p: Profile, sid = id()): Scenario => ({ id: sid, name: p.name, degree: p.degree, programs: p.programs, plan: p.plan, away: p.away })
 /** Keeps the current plan as it is and continues in a copy. */
 export const cloneScenario = (name: string): Edit => (p) => ({ ...p, scenarios: [...p.scenarios, park(p)], name })
 export const switchScenario = (sid: string): Edit => (p) => {
   const to = p.scenarios.find((s) => s.id === sid)
   if (!to) return p
   // The plan being left takes the slot of the one being opened, so the order on screen stays put.
-  return { ...p, name: to.name, degree: to.degree, programs: to.programs, plan: to.plan, scenarios: p.scenarios.map((s) => (s.id === sid ? park(p, sid) : s)) }
+  return { ...p, name: to.name, degree: to.degree, programs: to.programs, plan: to.plan, away: to.away, scenarios: p.scenarios.map((s) => (s.id === sid ? park(p, sid) : s)) }
 }
+/** Marks an empty term as time away, or takes the mark off. */
+export const toggleAway = (term: string): Edit => (p) => ({ ...p, away: p.away.includes(term) ? p.away.filter((t) => t !== term) : [...p.away, term] })
+/** Renames or changes the degree of any plan, active or parked. */
+export const editPlan = (id: string, to: { name: string; degree: string | null; programs: string[] }) => (p: Profile): Profile =>
+  id === 'active' ? { ...p, ...to } : { ...p, scenarios: p.scenarios.map((s) => (s.id === id ? { ...s, ...to } : s)) }
 export const deleteScenario = (sid: string): Edit => (p) => ({ ...p, scenarios: p.scenarios.filter((s) => s.id !== sid) })
 
 export const saveVariation = (name: string): Edit => (p) => ({

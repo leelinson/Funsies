@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { audit } from '../../src/domain/audit'
 import type { Context } from '../../src/domain/context'
-import { chain, compareScenarios, offering, planIssues, project, runs } from '../../src/domain/roadmap'
+import { carried, chain, compareScenarios, offering, planIssues, project, runs } from '../../src/domain/roadmap'
 import type { Course, Degree, Planned, Profile, Program, Term, University } from '../../src/domain/types'
 import { at, course, section, uni } from './fixtures'
 
@@ -25,7 +25,7 @@ const make = (courses: Course[], more: Partial<University> = {}) =>
 const put = (code: string, t: string, more: Partial<Planned> = {}): Planned => ({ code, term: t, sections: [], ...more })
 const ctx = (u: University, more: Partial<Profile> = {}): Context => {
   const profile: Profile = {
-    degree: 'arts', programs: [], attempts: [], complete: true, saved: [], name: 'Main plan', plan: [], scenarios: [], variations: [], blocks: [],
+    degree: 'arts', programs: [], attempts: [], complete: true, saved: [], name: 'Main plan', plan: [], away: [], scenarios: [], variations: [], blocks: [],
     prefs: { daysOff: [], notBefore: null, notAfter: null, maxGap: null, avoidFull: false, travel: true, instructors: [] }, term: 'w1', pace: 1, reviews: [], ...more,
   }
   return { uni: u, profile, term: u.terms[0], audit: audit(u, degree, u.programs.filter((p) => profile.programs.includes(p.id)), profile.attempts, profile.plan) }
@@ -137,7 +137,7 @@ test('projection says when specific requirements are still open', () => {
 test('comparing plans keeps each one apart, with or without a degree', () => {
   const context = ctx(base, {
     programs: ['m'], plan: [put('A', 'w1')], attempts: [{ code: 'D', status: 'done' }],
-    scenarios: [{ id: 's', name: 'Other', degree: 'arts', programs: ['m'], plan: [put('D', 'f2')] }, { id: 'n', name: 'None', degree: null, programs: [], plan: [put('A', 'f2')] }],
+    scenarios: [{ id: 's', name: 'Other', degree: 'arts', programs: ['m'], plan: [put('D', 'f2')], away: [] }, { id: 'n', name: 'None', degree: null, programs: [], plan: [put('A', 'f2')], away: [] }],
   })
   const before = structuredClone(context.profile)
   const [active, other, none] = compareScenarios(context)
@@ -145,4 +145,18 @@ test('comparing plans keeps each one apart, with or without a degree', () => {
   expect(other).toMatchObject({ scenario: { id: 's', active: false }, addedCredits: 0, courses: ['D'], outstanding: [{ key: 'm:core' }] })
   expect(none).toMatchObject({ audit: null, projection: null, addedCredits: 1, outstanding: [] })
   expect(context.profile).toEqual(before)
+})
+
+test('the second half of a full-year course in progress takes up room, and time away takes a term out', () => {
+  const u = make([c('A'), c('LY1')], { id: 'uoft' })
+  const now = [{ code: 'LY1', status: 'now' as const, term: 'Fall 2026' }]
+  expect(carried(u, now, 'w1')).toEqual([{ attempt: now[0], credits: 0.5 }])
+  expect(carried(u, now, 'w2')).toEqual([])
+  expect(carried(u, [{ ...now[0], status: 'done' }], 'w1')).toEqual([])
+  // 3 credits left: w1 has half its room, then f2, w2 and f3.
+  expect(project(ctx(u, { attempts: now }))!.term!.id).toBe('f3')
+  expect(project(ctx(u, { attempts: now, pace: 2 }))!.term!.id).toBe('f2')
+  const away = project(ctx(u, { attempts: now, pace: 2, away: ['f2'] }))!
+  expect(away.term!.id).toBe('w2')
+  expect(away.caveats).toContain('This leaves out terms you marked as time away: f2.')
 })

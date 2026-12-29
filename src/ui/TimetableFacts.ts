@@ -1,5 +1,6 @@
 import type { Context } from '../domain/context'
 import { applySections, applyVariation } from '../domain/edit'
+import { carried } from '../domain/roadmap'
 import { reviewsFor, summarise } from '../domain/reviews'
 import { check, clash, clock, components, hitsBlock, measure, missed, running, siblings, walkMinutes, type Metrics, type Schedule } from '../domain/timetable'
 import type { Block, Day, Meeting, Planned, Profile, Section, University } from '../domain/types'
@@ -30,8 +31,7 @@ export const conflicts = (uni: University, sections: Section[], blocks: Block[])
  * so without a commitment they could overlap everything here unnoticed.
  */
 export const continuing = ({ uni, profile, term }: Context) =>
-  uni.id !== 'uoft' || term.season !== 'winter' ? [] : profile.attempts.filter((a) =>
-    a.status === 'now' && /Y\d$/.test(a.code) && a.term === `Fall ${Number(term.start.slice(0, 4)) - 1}` && !profile.blocks.some((b) => b.label.startsWith(a.code)))
+  carried(uni, profile.attempts, term.id).map((c) => c.attempt).filter((a) => !profile.blocks.some((b) => b.label.startsWith(a.code)))
 
 export type Row = { start: number; end: number; section?: Section; block?: Block; weeks?: Meeting['weeks']; /** Break before this one. */ gap: number; walk: number | null }
 /** One day in order, with the break and the walk before each class. */

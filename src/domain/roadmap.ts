@@ -1,7 +1,7 @@
 import { amount, audit, countable, listed, specific, type Audit, type Line } from './audit'
 import type { Context } from './context'
 import { evaluate, TRUTHS, type Check, type Record_ } from './rules'
-import type { Course, Planned, Rule, Scenario, Term, University } from './types'
+import type { Attempt, Course, Planned, Rule, Scenario, Term, University } from './types'
 
 export type PlanIssue = {
   id: string
@@ -24,6 +24,20 @@ export function offering(uni: University, course: Course, term: Term): 'confirme
   return !term.published && course.seasons.includes(term.season) ? 'usual' : 'unusual'
 }
 
+/** Goes by dates seen in any term, or by the UofT code, where Y means a full year. */
+const allYear = (uni: University, code: string) =>
+  uni.sections.some((s) => s.course === code && s.status !== 'cancelled' && s.to && s.to > uni.terms[at(uni, s.term)].end) || (uni.id === 'uoft' && /Y\d$/.test(code))
+
+/** Full-year courses in progress whose second half falls in this term, each with the credits it takes up here. */
+export function carried(uni: University, attempts: Attempt[], termId: string): { attempt: Attempt; credits: number }[] {
+  const term = uni.terms[at(uni, termId)]
+  if (!term || (term.season !== 'winter' && term.season !== 'spring')) return []
+  const before = `Fall ${Number(term.start.slice(0, 4)) - 1}`
+  return attempts.filter((a) => a.status === 'now' && a.term === before && allYear(uni, a.code))
+    .map((attempt) => ({ attempt, credits: (courseOf(uni, attempt.code)?.credits ?? 0) / 2 }))
+}
+const carry = ({ uni, profile }: Context, term: string) => carried(uni, profile.attempts, term).reduce((t, c) => t + c.credits, 0)
+
 /** Ids of the listed terms a planned course runs in. A full-year course runs in two. */
 export function runs(uni: University, p: Planned): string[] {
   const start = at(uni, p.term)
@@ -34,9 +48,7 @@ export function runs(uni: University, p: Planned): string[] {
   const to = (picked.length ? picked : here).find((s) => s.to)?.to
   const later = uni.terms.slice(start + 1).filter(main)
   if (to) return [p.term, ...later.filter((t) => t.start <= to).map((t) => t.id)]
-  // No dates for this term: go by dates seen in another term, or by the UofT code, where Y means a full year.
-  const long = own.some((s) => s.to && s.to > uni.terms[at(uni, s.term)].end) || (uni.id === 'uoft' && /Y\d$/.test(p.code))
-  return long && uni.terms[start].season === 'fall' ? [p.term, ...later.slice(0, 1).map((t) => t.id)] : [p.term]
+  return allYear(uni, p.code) && uni.terms[start].season === 'fall' ? [p.term, ...later.slice(0, 1).map((t) => t.id)] : [p.term]
 }
 
 type Span = (p: Planned) => string[]
@@ -66,8 +78,9 @@ export const chain = (uni: University, code: string) => ({
 function gap(c: Check): string {
   if (!c.parts) return c.text.replace(/\.$/, '')
   const nested = (p: Check) => (p.parts && p.parts.length > 1 ? `(${gap(p)})` : gap(p))
-  if (c.text !== 'All of these' && c.text !== 'One of these') return `${c.text}: ${c.parts.map(nested).join(', ')}`
-  return c.parts.filter((p) => p.truth === 'unmet' || p.truth === 'unknown').map(nested).join(c.text === 'All of these' ? ' and ' : ' or ')
+  const open = c.parts.filter((p) => p.truth === 'unmet' || p.truth === 'unknown')
+  if (c.text !== 'All of these' && c.text !== 'One of these') return `${Number.parseInt(c.text) - (c.parts.length - open.length)} more of these: ${open.map(nested).join(', ')}`
+  return open.map(nested).join(c.text === 'All of these' ? ' and ' : ' or ')
 }
 
 function prereqIssue({ uni, profile }: Context, ends: Planned[], course: Course, p: Planned): Omit<PlanIssue, 'id' | 'code' | 'term'> | undefined {
@@ -111,8 +124,9 @@ function find(ctx: Context, span: Span, plan: Planned[]): PlanIssue[] {
         ...(season ? [issue({ kind: 'season', tone: 'warn', text: season })] : []),
       ]
     })
-    const [credits, max] = [load(uni, span, plan, term.id), term.season === 'summer' ? uni.load.summerMax : uni.load.max]
-    if (credits > max) out.push({
+    const [credits, max] = [load(uni, span, plan, term.id) + carry(ctx, term.id), term.season === 'summer' ? uni.load.summerMax : uni.load.max]
+    // Without a planned course here there is nothing to move.
+    if (credits > max && movable(span, plan, term.id).length) out.push({
       id: `overload:${term.id}`, code: movable(span, plan, term.id)[0].code, term: term.id, tone: 'warn', kind: 'overload',
       text: `${term.name} has ${amount(uni, credits)}. The most without special permission is ${amount(uni, max)}.`,
     })
@@ -152,7 +166,8 @@ export function planIssues(ctx: Context): PlanIssue[] {
 export type Projection = { term: Term | null; remaining: number; perTerm: number; text: string; caveats: string[] }
 
 /** When the credits could add up at the student's own pace. An estimate, never a guarantee. */
-export function project({ uni, profile, audit }: Context): Projection | null {
+export function project(ctx: Context): Projection | null {
+  const { uni, profile, audit } = ctx
   if (!audit?.total) return null
   const { plan, pace } = profile
   const span = spans(uni)
@@ -161,8 +176,8 @@ export function project({ uni, profile, audit }: Context): Projection | null {
   let end = Math.max(-1, ...plan.flatMap(span).map((id) => at(uni, id)))
   let open = remaining
   uni.terms.forEach((t, i) => {
-    if (open <= 0 || !main(t)) return
-    const room = Math.max(0, pace - load(uni, span, plan, t.id))
+    if (open <= 0 || !main(t) || profile.away.includes(t.id)) return
+    const room = Math.max(0, pace - load(uni, span, plan, t.id) - carry(ctx, t.id))
     open -= room
     if (room) end = Math.max(end, i)
   })
@@ -181,6 +196,7 @@ export function project({ uni, profile, audit }: Context): Projection | null {
     caveats: [
       ...(audit.now + audit.planned ? ['This assumes you pass everything in progress and planned.'] : []),
       ...(outstanding.length ? [`Still to plan: ${names(outstanding)}. These could take longer than the credits alone suggest.`] : []),
+      ...(profile.away.length ? [`This leaves out terms you marked as time away: ${listed(uni.terms.filter((t) => profile.away.includes(t.id)).map((t) => t.name))}.`] : []),
       ...(manual.length ? [`Pathway can't check: ${names(manual)}.`] : []),
       ...audit.warnings.map((w) => w.text),
     ],
@@ -201,14 +217,14 @@ export type Comparison = {
 
 export function compareScenarios(ctx: Context): Comparison[] {
   const { uni, profile } = ctx
-  const { name, degree, programs, plan } = profile
-  return [{ id: 'active', name, degree, programs, plan, active: true }, ...profile.scenarios.map((s) => ({ ...s, active: false }))].map((scenario) => {
+  const { name, degree, programs, plan, away } = profile
+  return [{ id: 'active', name, degree, programs, plan, away, active: true }, ...profile.scenarios.map((s) => ({ ...s, active: false }))].map((scenario) => {
     const rules = uni.degrees.find((d) => d.id === scenario.degree)
     const own = rules ? audit(uni, rules, uni.programs.filter((p) => scenario.programs.includes(p.id)), profile.attempts, scenario.plan) : null
     const { items } = countable(uni, profile.attempts, scenario.plan)
     return {
       scenario, audit: own,
-      projection: project({ ...ctx, audit: own, profile: { ...profile, degree: scenario.degree, programs: scenario.programs, plan: scenario.plan } }),
+      projection: project({ ...ctx, audit: own, profile: { ...profile, degree: scenario.degree, programs: scenario.programs, plan: scenario.plan, away: scenario.away } }),
       addedCredits: items.reduce((t, i) => t + (i.stage === 'planned' ? i.course.credits : 0), 0),
       outstanding: own?.lines.filter((l) => l.status === 'outstanding' && specific(l)) ?? [],
       courses: scenario.plan.map((p) => p.code),

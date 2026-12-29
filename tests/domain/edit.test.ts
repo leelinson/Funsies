@@ -5,7 +5,7 @@ import { section, uni } from './fixtures'
 
 const put = (code: string, term = 'fall', sections: string[] = []): Planned => ({ code, term, sections })
 const profile = (more: Partial<Profile> = {}): Profile => ({
-  degree: 'arts', programs: ['p'], attempts: [], complete: true, saved: [], name: 'Main plan', plan: [], scenarios: [], variations: [], blocks: [],
+  degree: 'arts', programs: ['p'], attempts: [], complete: true, saved: [], name: 'Main plan', plan: [], away: [], scenarios: [], variations: [], blocks: [],
   prefs: { daysOff: [], notBefore: null, notAfter: null, maxGap: null, avoidFull: false, travel: true, instructors: [] }, term: 'fall', pace: 2, reviews: [], ...more,
 })
 const u = uni({
@@ -71,4 +71,11 @@ test('variations hold one term, and a course never ends up planned twice', () =>
   expect(edit.applyVariation(vid)(changed)).toMatchObject({ term: 'fall', plan: [put('B', 'winter'), put('A', 'fall', ['A LEC1'])] })
   expect(edit.applyVariation('none')(changed)).toBe(changed)
   expect(edit.deleteVariation(vid)(changed).variations).toEqual([])
+})
+
+test('time away toggles, and planning a course in that term ends it', () => {
+  const p = edit.toggleAway('fall')(edit.toggleAway('winter')(profile()))
+  expect(p.away).toEqual(['winter', 'fall'])
+  expect(edit.toggleAway('fall')(p).away).toEqual(['winter'])
+  expect(edit.planCourse('A', 'winter')(p)).toMatchObject({ away: ['fall'], plan: [{ code: 'A', term: 'winter' }] })
 })

@@ -10,7 +10,7 @@ type Doc = { v: 2; uni: UniversityId | null; profiles: Partial<Record<University
 const KEY = 'pathway:v2'
 const OLD = 'pathway:v1'
 export const blank = (uni: University): Profile => ({
-  degree: null, programs: [], attempts: [], complete: false, saved: [], name: 'Main plan', plan: [], scenarios: [], variations: [],
+  degree: null, programs: [], attempts: [], complete: false, saved: [], name: 'Main plan', plan: [], away: [], scenarios: [], variations: [],
   blocks: [], prefs: { daysOff: [], notBefore: null, notAfter: null, maxGap: null, avoidFull: false, travel: true, instructors: [] },
   term: uni.terms[0].id, pace: uni.load.usual, reviews: [],
 })
@@ -39,10 +39,10 @@ export function clean(uni: University, p: Record<string, unknown>): Profile {
   return {
     degree: degree(p.degree, chosen), programs: chosen,
     attempts: list<Attempt>(p.attempts).filter((a) => typeof a.code === 'string' && (a.status === 'done' || a.status === 'now')),
-    complete: p.complete === true, saved: [...new Set(list<string>(p.saved).filter(course))], name: text(p.name, base.name), plan: plan(p.plan),
+    complete: p.complete === true, saved: [...new Set(list<string>(p.saved).filter(course))], name: text(p.name, base.name), plan: plan(p.plan), away: list<string>(p.away).filter(term),
     scenarios: list<Scenario>(p.scenarios).filter((s) => typeof s.id === 'string').map((s) => {
       const own = programs(s.programs)
-      return { id: s.id, name: text(s.name, 'Plan'), degree: degree(s.degree, own), programs: own, plan: plan(s.plan) }
+      return { id: s.id, name: text(s.name, 'Plan'), degree: degree(s.degree, own), programs: own, plan: plan(s.plan), away: list<string>(s.away).filter(term) }
     }),
     variations: list<Variation>(p.variations).filter((v) => typeof v.id === 'string' && term(v.term))
       .map((v) => ({ id: v.id, name: text(v.name, 'Timetable'), term: v.term, plan: plan(v.plan).filter((x) => x.term === v.term) })),

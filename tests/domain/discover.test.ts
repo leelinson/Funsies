@@ -50,7 +50,7 @@ const context = (profile: Partial<Profile> = {}, more: Partial<University> = {},
     reviews: [...reviews('osei', 'ECX320H1', 4.6, 2, 11), ...reviews('garcia', 'PSX240H1', 3, 4)], ...more,
   })
   const p: Profile = {
-    degree: 'arts', programs: [], attempts: [done('ECX101H1')], complete: true, saved: [], name: '', plan: [], scenarios: [], variations: [], blocks: [],
+    degree: 'arts', programs: [], attempts: [done('ECX101H1')], complete: true, saved: [], name: '', plan: [], away: [], scenarios: [], variations: [], blocks: [],
     prefs: { daysOff: [], notBefore: null, notAfter: null, maxGap: null, avoidFull: false, travel: true, instructors: [] }, term: 'fall', pace: 2, reviews: [], ...profile,
   }
   return { uni: u, profile: p, term: u.terms.find((t) => t.id === p.term)!, audit: deg && audit(u, deg, [], p.attempts, p.plan) }
