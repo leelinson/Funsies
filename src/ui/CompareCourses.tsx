@@ -36,7 +36,7 @@ export function CompareCourses({ codes }: { codes: string[] }) {
     { label: 'Counts toward', same: (x) => counts(x).map((l) => l.key).join(), cell: (x) => (counts(x).length ? <ul>{counts(x).map((l) => <li key={l.key}>{l.req.label}{!x.helping.includes(l) && <span className="soft small"> (already counted)</span>}</li>)}</ul> : none(ctx.audit ? 'Nothing specific you still need' : 'Add your degree to see')) },
     { label: `Your ${term.name} week`, same: (x) => timesOf(ctx, x).set.map((s) => s.id).join() || x.fitTimes.text, cell: (x) => <Times found={x} /> },
     { label: `Professors in ${term.name}`, same: (x) => teach(x).join(), cell: (x) => (teach(x).length ? <ul>{teach(x).map((id) => <li key={id} className="versus-prof"><button type="button" className="link" onClick={() => go({ compare: undefined, prof: id })}>{profOf(uni, id)?.name}</button> <RatingsLink uni={uni} name={profOf(uni, id)!.name} /></li>)}</ul>
-      : none(components(uni, x.course.code, term.id).length ? 'Not announced' : uni.noSections ? 'Not in Pathway' : 'Not running')) },
+      : none(components(uni, x.course.code, term.id).length ? (uni.sectionsFrom ? 'Not in Pathway' : 'Not announced') : 'Not running')) },
     { label: 'Hours a week', same: (x) => hours(x)?.text ?? '', cell: (x) => { const h = hours(x); return h ? <><span className="nums strong">{h.text}</span><p className="soft small">From {h.from}</p></> : none('Unknown') } },
     { label: 'Grading', same: (x) => exam(x) ?? '', cell: (x) => (exam(x) ? <><p>{exam(x)}</p><p className="soft small">{x.course.syllabus!.from}</p></> : none('Unknown')) },
     { label: 'Prerequisites', same: (x) => (x.course.prereq ? say(x.course.prereq) : ''), cell: (x) => (x.course.prereq ? say(x.course.prereq) : none('None')) },
@@ -75,7 +75,7 @@ function Times({ found: x }: { found: Found }) {
   const rest = running(uni, profile, term.id, x.course.code)
   const bad = mine ? set.filter((s) => clashes(check(ctx, s, rest))).map((s) => s.id) : []
   const state = bad.length ? 'clash' : mine ? 'mine' : x.fitTimes.state
-  return <><Tag tone={({ mine: 'good', fits: 'good', clash: 'bad', unknown: 'warn', none: 'none' } as const)[state]}>{{ mine: 'In your timetable', fits: 'Fits', clash: 'Conflict', unknown: 'Times not announced', none: uni.noSections ? 'No class times' : 'Not available' }[state]}</Tag>
+  return <><Tag tone={({ mine: 'good', fits: 'good', clash: 'bad', unknown: 'warn', none: 'none' } as const)[state]}>{{ mine: 'In your timetable', fits: 'Fits', clash: 'Conflict', unknown: 'Times not announced', none: 'Not available' }[state]}</Tag>
     {set.length > 0 && <MiniWeek profile={profile} sections={mine ? [...rest, ...set] : rest} ghost={mine ? [] : set} blocks={profile.blocks} bad={bad} tall={72} />}
     {set.length ? set.map((s) => <p key={s.id} className="soft small">{s.code}, {when(s)}</p>) : <p className="soft small">{x.fitTimes.text}</p>}</>
 }

@@ -197,7 +197,7 @@ kbd { display: inline-grid; place-items: center; min-width: 19px; height: 19px; 
   .dock { position: fixed; z-index: 20; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--page); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
   .dock button { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 56px; font-size: 11.5px; font-weight: 560; color: var(--soft); } .dock button[aria-current] { color: var(--accent); } .dock button:focus-visible { outline-offset: -3px; }
   .toast { bottom: calc(68px + env(safe-area-inset-bottom)); width: calc(100vw - 24px); } .toast > span { flex: 1; }
-  .btn, .icon-btn, .pill, .input, .select, .seg button, .tabs button, .menu button, .menu a, .fold > summary, .check, .toast button { min-height: 44px; } .icon-btn { width: 44px; height: 44px; } .input, .select, .textarea { font-size: 16px; }
+  .btn, .icon-btn, .pill, .input, .select, .seg button, .tabs button, .menu button, .menu a, .fold > summary, .check, .toast button { min-height: 44px; } .seg button { padding: 0 9px; } .icon-btn { width: 44px; height: 44px; } .input, .select, .textarea { font-size: 16px; }
   .link { display: inline-block; padding-block: 3px; } .layer > header { padding-inline: 16px 6px; } .layer-body { padding-inline: 16px; } .layer > footer { padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
   .modal { width: 100vw; max-width: 100vw; margin: auto 0 0; max-height: 92dvh; border-radius: 14px 14px 0 0; } .palette { margin: 0; max-height: 100dvh; height: 100dvh; border-radius: 0; } .palette-in { max-height: none; } .palette-foot { display: none; }
 }

@@ -43,7 +43,7 @@ for (const uni of universities)
         await expect(page).toHaveURL(/view=explore.*f=req-/)
       })
 
-      if (!uni.noSections) test('an overlap is explained and fixed in one step', async ({ page }) => {
+      if (uni.id === 'uoft') test('an overlap is explained and fixed in one step', async ({ page }) => {
         await start(page, uni.id, 'view=overview', { plan: CLASH })
         const issues = page.getByRole('region', { name: 'Worth sorting out' })
         const row = issues.getByRole('listitem').filter({ hasText: 'overlaps' })

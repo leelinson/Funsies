@@ -20,7 +20,7 @@ export const blank = (uni: University): Profile => ({
 const INVENTED = /^[A-Z]{2}X\d|-UX /
 
 /** The university with the class times this student brought. */
-const withOwn = (uni: University, own?: Section[]): University => (own?.length ? { ...uni, sections: [...uni.sections.filter((s) => !own.some((o) => o.course === s.course && o.term === s.term && (o.code === s.code || /^(TWICE|WEEKLY)$/.test(s.comp)))), ...own] } : uni)
+const withOwn = (uni: University, own?: Section[]): University => (own?.length ? { ...uni, sections: [...uni.sections.filter((s) => !own.some((o) => o.course === s.course && o.term === s.term && (o.code === s.code || s.supplied))), ...own] } : uni)
 
 /** Stored data can be old or hand-edited: keep known keys only and drop references that no longer exist. */
 export function clean(from: University, p: Record<string, unknown>): Profile {
@@ -238,6 +238,8 @@ export function useStore() {
   if (!s) throw new Error('useStore outside StoreProvider')
   return s
 }
+/** What stands in for progress at a school whose rules Pathway has not checked. */
+export const unchecked = (school: string) => `Pathway does not check the rules of ${school} yet. Follow the official page of your program.`
 /** For everything shown after a university is picked. `ctx` is what the domain functions take. */
 export function useUni() {
   const s = useStore()
@@ -254,7 +256,7 @@ export const num = (uni: University, n: number) => n.toFixed(uni.creditStep === 
 export const credits = (uni: University, n: number) => `${num(uni, n)} ${n === 1 ? 'credit' : 'credits'}`
 export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`
 /** Related subjects share a colour. The rest get one from their letters. */
-const SUBJECTS = ['ECO ECON RSM MGT FINC ACCT', 'PSY PSYC COG', 'CSC CSCI STA JSC', 'SOC ANT ANTH GGR JOUR', 'MAT MATH APM', 'BIO BIOL EEB ENV HMB CHM CHEM', 'PHL PHIL HPS PHY PHYS AST', 'HIS HIST POL PPG', 'LAT CLA CLASS FRE GER ITA SPAN'].map((x) => x.split(' '))
+const SUBJECTS = ['ECO ECON RSM MGT FINC ACCT', 'PSY PSYC PSYCH COG', 'CSC CSCI STA JSC', 'SOC ANT ANTH GGR JOUR', 'MAT MATH APM', 'BIO BIOL EEB ENV ENVST HMB CHM CHEM NEURL', 'PHL PHIL HPS PHY PHYS AST', 'HIS HIST POL PPG', 'LAT CLA CLASS FRE GER ITA SPAN'].map((x) => x.split(' '))
 const subject = (code: string) => /^[A-Z]+/.exec(code)?.[0] ?? code
 /** A course has its subject's colour everywhere: degree, calendar and results. A second one in the plan gets another tone. */
 export const hue = (p: Profile, code: string) => {

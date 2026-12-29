@@ -40,8 +40,8 @@ export function Requirements() {
     {audit.warnings.map((w) => <Note key={w.id} tone="warn"><div className="between degree-warning"><span>{w.text}</span>
       {w.id.startsWith('mix:') && <button type="button" className="btn" onClick={() => go({ tab: 'scenarios' })}>See programs you could add</button>}</div></Note>)}
     <section className="degree-total" aria-label="Credits toward your degree">
-      <p><strong>{num(uni, have)} of {credits(uni, audit.total)}</strong> <span className="soft">{gap ? `earned, in progress or planned. ${credits(uni, gap)} left to plan.` : 'earned, in progress or planned.'}</span></p>
-      {projection ? <Wall projection={projection} /> : <><Meter line={{ need: audit.total, done: audit.earned, now: audit.now, planned: audit.planned }} />
+      <p><strong>{audit.total ? `${num(uni, have)} of ${credits(uni, audit.total)}` : credits(uni, have)}</strong> <span className="soft">{gap ? `earned, in progress or planned. ${credits(uni, gap)} left to plan.` : 'earned, in progress or planned.'}</span></p>
+      {projection ? <Wall projection={projection} /> : <>{!!audit.total && <Meter line={{ need: audit.total, done: audit.earned, now: audit.now, planned: audit.planned }} />}
         <MeterKey uni={uni} line={{ done: audit.earned, now: audit.now, planned: audit.planned }} /></>}
     </section>
     <div className="columns degree-columns">
@@ -52,7 +52,7 @@ export function Requirements() {
           const met = g.lines.filter((l) => l.status === 'completed').length
           const { source, partial } = ctx.uni.programs.find((p) => p.id === g.id) ?? {}
           return <section key={g.id} className="section" aria-labelledby={g.id}>
-            <header><h2 id={g.id}>{g.name}</h2><span className="soft small">{met} of {g.lines.length} complete</span></header>
+            <header><h2 id={g.id}>{g.name}</h2>{g.lines.some((l) => l.status !== 'needs verification') && <span className="soft small">{met} of {g.lines.length} complete</span>}</header>
             {lines.length ? <div className="list">{lines.map((l) => <Row key={l.key} line={l} used={used} open={opened.includes(l.key)} flip={() => flip(l.key)} />)}</div>
               : <p className="soft">Nothing left to plan here.</p>}
             {source && <p className="small soft">{partial && 'Pathway could only check part of this program. Go by the official page for the rest. '}<a className="link" href={source.url} target="_blank" rel="noreferrer">Official rules for this program<span className="sr"> (opens in a new tab)</span></a>, read on {nice(source.date)}</p>}

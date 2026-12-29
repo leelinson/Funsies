@@ -36,8 +36,7 @@ for (const uni of universities) for (const [width, scheme] of SIZES) {
     await panel.getByRole('button', { name: `Add ${course.code} to ${term}`, exact: true }).click()
     await expect(page.locator('.toast')).toContainText(label)
     await expect(panel).toContainText('Counted in your degree')
-    if (uni.noSections) await expect(panel).toContainText('class times for computer science, journalism')
-    else await expect(panel.getByRole('radio', { checked: true }).first()).toBeVisible()
+    await expect(panel.getByRole('radio', { checked: true }).first()).toBeVisible()
     await healthy(page)
     await page.keyboard.press('Escape')
     await expect(panel).toHaveCount(0)
@@ -51,8 +50,7 @@ for (const uni of universities) for (const [width, scheme] of SIZES) {
     await field(page).fill('economics with no friday classes')
     await expect(chip(page, 'Economics')).toBeVisible()
     await healthy(page)
-    if (uni.noSections) await expect(page.locator('.explore')).toContainText('class times for computer science, journalism')
-    else await chip(page, 'No Friday classes').click()
+    await chip(page, 'No Friday classes').click()
     await expect(chip(page, 'No Friday classes')).toHaveCount(0)
     await expect(chip(page, 'Economics')).toBeVisible()
     await page.reload()
@@ -103,7 +101,8 @@ for (const uni of universities) {
     await expect(rows(page).first()).toBeVisible()
   })
 
-  if (uni.noSections) continue
+  // The journeys below use UofT's courses and professors.
+  if (uni.id === 'nyu') continue
 
   test(`${uni.id}: a professor opens over the course and gives the place back`, async ({ page }) => {
     await setup(page, 1440, 'light')

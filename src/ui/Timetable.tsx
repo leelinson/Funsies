@@ -6,7 +6,6 @@ import { around, DAYS, DAY_NAMES, check, clashes, clock, explain, measure, runni
 import type { Day, Section } from '../domain/types'
 import { Icon, Menu, Modal, Note, Segmented, Tabs, Tag, usePhone } from './kit'
 import { courseOf, credits, hue, plural, profOf, sectionsOf, useUni } from './store'
-import { NoSections } from './parts'
 import { TimetableChecklist } from './TimetableChecklist'
 import { agenda, both, codes, conflicts, minutes, nice, type Conflict } from './TimetableFacts'
 import { TimetableImport } from './TimetableImport'
@@ -73,11 +72,10 @@ export function Timetable() {
           })}<hr /><button type="button" onClick={() => go({ tab: 'options' })}>Compare them</button></>}
         </Menu>
         <button type="button" className="btn" onClick={() => go({ checklist: '1' })}><Icon as={ClipboardCheck} />Review and export</button>
-        {uni.noSections && <button type="button" className="btn" onClick={() => go({ tab: 'add' })}><Icon as={CalendarPlus} />Add class times</button>}
+        {uni.sectionsFrom && <button type="button" className="btn" onClick={() => go({ tab: 'add' })}><Icon as={CalendarPlus} />Add class times</button>}
         {!options && <button type="button" className="btn primary timetable-find" disabled={!mine.length} onClick={() => go({ tab: 'options' })}><Icon as={Sparkles} />Find timetables</button>}
       </div>
     </header>
-    {uni.noSections && !shown.length && <Note><NoSections uni={uni} /><p>Copy your schedule from {uni.registrar.name} and Pathway puts the classes on your week.</p><p><button type="button" className="btn primary" onClick={() => go({ tab: 'add' })}>Add my class times</button></p></Note>}
     <Tabs label="Timetable views" value={options ? 'options' : 'week'} onChange={(t) => { setPicked(null); go({ tab: t === 'options' ? t : undefined }) }}
       options={[{ value: 'week', label: 'My week' }, { value: 'options', label: 'Compare timetables' }]} />
 
@@ -96,7 +94,7 @@ export function Timetable() {
         {weekend.length > 0 && <div className="pills"><span className="small soft">On the weekend</span>{weekend.map((s) => (
           <button key={s.id} type="button" className="pill" onClick={() => pick({ code: s.course, comp: s.comp })}><i className={`dot ${hue(profile, s.course)}`} aria-hidden="true" /><span className="timetable-wrap">{s.course} {s.code}, {when(s)}</span></button>))}</div>}
         {look === 'list' ? <List sections={shown} troubles={troubles} onPick={pick} onEdit={setDraft} /> : <Week {...calendar} days={look === 'day' ? [today] : WEEK} />}
-        <p className="tiny soft">{uni.noSections ? `Check class times in ${uni.registrar.name}. A plan, not a booking.` : `Times from ${uni.links.sections.name}, read on ${nice(uni.dataAsOf)}. A plan, not a booking.`}</p>
+        <p className="tiny soft">{uni.sectionsFrom ? `Check class times in ${uni.registrar.name}. A plan, not a booking.` : `Times from ${uni.links.sections.name}, read on ${nice(uni.dataAsOf)}. A plan, not a booking.`}</p>
       </div>
       <TimetableRail shown={shown} onPick={pick} onEdit={setDraft} preview={setGhost} />
     </div>}

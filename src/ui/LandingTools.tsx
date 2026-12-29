@@ -110,10 +110,8 @@ export function LandingWeeks({ demo }: { demo: Demo }) {
   const profile = useMemo(() => (ctx.profile.plan.some((p) => p.code === start.course) ? ctx.profile : planCourse(start.course, term.id)(ctx.profile)), [ctx, start, term])
   const result = useMemo(() => {
     const prefs = WISHES.filter((w) => wishes.includes(w.id)).reduce<Prefs>((p, w) => ({ ...p, ...w.prefs }), ctx.profile.prefs)
-    if (uni.noSections) return { schedules: [], problems: [] }
     return generate({ ...ctx, profile: { ...profile, prefs } }, { limit: 1500 })
   }, [uni, ctx, profile, wishes])
-  if (uni.noSections) return null
   const current = ctx.profile.plan.filter((p) => p.term === term.id).flatMap((p) => p.sections)
   return (
     <section className="landing-part landing-weeks" id="timetable" aria-labelledby="landing-weeks">

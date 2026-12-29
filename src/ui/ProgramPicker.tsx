@@ -9,7 +9,7 @@ const KIND: Record<ProgramKind, string> = { specialist: 'Specialists', major: 'M
 const STEP = 12
 const words = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9 ]+/g, ' ').split(' ').filter(Boolean)
 /** What a student can rely on, so nobody picks a program and thinks every rule is watched. */
-const cover = (p: Program) => p.requirements.every((r) => r.kind === 'manual') ? 'Shows the official wording, no automatic check' : p.partial ? 'Checks some of the rules, the rest is official wording' : p.requirements.some((r) => r.kind === 'manual') ? 'Checks every credit, with a few rules to confirm yourself' : 'Checks every rule'
+const cover = (p: Program) => p.requirements[0]?.id === 'official' ? 'Links to the official page, no automatic check' : p.requirements.every((r) => r.kind === 'manual') ? 'Shows the official wording, no automatic check' : p.partial ? 'Checks some of the rules, the rest is official wording' : p.requirements.some((r) => r.kind === 'manual') ? 'Checks every credit, with a few rules to confirm yourself' : 'Checks every rule'
 
 /** A university has hundreds of programs, so they are searched. The ones already picked stay on top. */
 export function ProgramPicker({ degree, value, onFlip }: { degree: string; value: string[]; onFlip: (p: Program) => void }) {

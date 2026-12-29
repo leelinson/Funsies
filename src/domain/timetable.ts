@@ -54,6 +54,8 @@ export function firstDate(day: Day, weeks: Meeting['weeks'], from: number) {
 
 export function clash(a: Section, b: Section, terms: Term[]): boolean {
   if (a.id === b.id || !Array.isArray(a.meetings) || !Array.isArray(b.meetings)) return false
+  // A lab and the tutorial it must be taken with can hold the same hour, because they take turns.
+  if (a.course === b.course && a.comp !== 'LEC' && b.comp !== 'LEC' && (a.links?.includes(b.code) || b.links?.includes(a.code))) return false
   const [sa, sb] = [span(a, terms), span(b, terms)]
   return a.meetings.some((m) => (b.meetings as Meeting[]).some((n) => m.start < n.end && n.start < m.end && sameDate(m, sa, n, sb)))
 }

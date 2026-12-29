@@ -50,7 +50,7 @@ export function PlanForm({ draft, onClose }: { draft: Draft; onClose: () => void
         setPrograms(programs.filter((x) => uni.programs.some((p) => p.id === x && next && p.schools.includes(next))))
       }}>
         <option value="">Not decided yet</option>
-        {uni.degrees.map((d) => <option key={d.id} value={d.id}>{d.name}, {d.school}</option>)}
+        {uni.degrees.filter((d) => uni.programs.some((p) => p.schools.includes(d.id))).map((d) => <option key={d.id} value={d.id}>{d.name}, {d.school}</option>)}
       </select>
     </div>
     {degree && <div className="field"><span className="strong">Programs</span>

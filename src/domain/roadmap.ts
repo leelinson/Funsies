@@ -33,8 +33,8 @@ export const offeringText = (uni: University, course: Course, term: Term) => ({
 export const runsIn = (uni: University, course: Course) =>
   course.seasons.length ? `${uni.seasonsFrom ? 'Runs this year in' : 'Usually runs in'} ${listed(course.seasons)}` : uni.seasonsFrom ? "Not on this year's timetable" : `${uni.links.catalogue.name} gives no usual term`
 
-/** Terms a student can build now: the published ones, or the next three where no class times exist. */
-export const openTerms = (uni: University) => (uni.noSections ? uni.terms.slice(0, 3) : uni.terms.filter((t) => t.published))
+/** Terms a student can build now. */
+export const openTerms = (uni: University) => uni.terms.filter((t) => t.published)
 
 /** Goes by dates seen in any term, or by the UofT code, where Y means a full year. */
 const allYear = (uni: University, code: string) =>
