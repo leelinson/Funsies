@@ -95,7 +95,7 @@ export function eligibility(uni: University, course: Course, rec: Record_, termI
   }
   if (course.firstYear) {
     notes.push('Only first-year students can take this course.')
-    const earned = rec.attempts.reduce((t, a) => t + (passed(uni, a) ? uni.courses.find((c) => c.code === a.code)?.credits ?? 0 : 0), 0)
+    const earned = rec.attempts.reduce((t, a) => t + (passed(uni, a) ? courseOf(uni, a.code)?.credits ?? 0 : 0), 0)
     if (uni.secondYearAt && earned >= uni.secondYearAt) return { status: 'blocked', label: 'First-year students only', check, notes }
   }
   const truth = check?.truth ?? 'met'
