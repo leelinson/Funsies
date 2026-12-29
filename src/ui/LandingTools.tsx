@@ -13,7 +13,7 @@ import { RatingsLink } from './parts'
 import { credits, plural, profOf } from './store'
 
 const EXAMPLES = {
-  uoft: ['Interesting electives without prerequisites', 'Courses that satisfy my remaining breadth requirements', 'Economics courses with no Friday classes', 'Manageable workload, nothing before 10'],
+  uoft: ['Interesting electives without prerequisites', 'Courses that satisfy my remaining breadth requirements', 'Economics courses with no Friday classes', 'No prerequisites, nothing before 10'],
   nyu: ['Interesting electives without prerequisites', 'Courses that satisfy my remaining core requirements', 'Finance courses I can take', '300-level psychology'],
 }
 

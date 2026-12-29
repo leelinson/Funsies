@@ -8,8 +8,8 @@ export type Raw = { date: string; courses: RawCourse[]; sections?: RawSection[];
 /** `list` is the number of a course list. Without one, the official wording is all there is to go by. */
 export type RawPrograms = { lists: string[]; programs: (Omit<Program, 'schools' | 'requirements' | 'source'> & { schools: string; url: string; date: string; requirements: { id: string; label: string; text: string; need?: number; list?: number; shared?: true }[] })[] }
 
-export const courses = (raw: Raw, school: (code: string) => string, page: (code: string) => string, reserved?: Course['reserved']): Course[] =>
-  raw.courses.map(({ reserved: held, ...c }) => ({ ...c, url: c.url ?? page(c.code), about: c.about || 'No description published.', school: school(c.code), topics: [], seasons: c.seasons as Season[], ...(held && { reserved }) }))
+export const courses = (raw: Raw, school: (code: string) => string, page: (code: string) => string, reserved?: Course['reserved'], firstYear?: RegExp): Course[] =>
+  raw.courses.map(({ reserved: held, ...c }) => ({ ...c, url: c.url ?? page(c.code), about: c.about || 'No description published.', school: school(c.code), topics: [], seasons: c.seasons as Season[], ...(held && { reserved }), ...(firstYear?.test(c.code) && { firstYear: true }) }))
 
 export const sections = (raw: Raw, term: string, list = raw.sections): Section[] => (list ?? []).map((s) => ({
   ...s, id: `${s.course}-${term}-${s.code}`.replaceAll(' ', '-'), term, comp: s.code.slice(0, 3), officialId: s.code,

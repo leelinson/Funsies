@@ -10,9 +10,10 @@ const ARTSCI = 'uoft-artsci'
 const ROTMAN = 'uoft-rotman'
 const BREADTH = ['Creative and cultural representations', 'Thought, belief and behaviour', 'Society and its institutions', 'Living things and their environment', 'Physical and mathematical universes']
 
+// Seminars numbered 190 to 199: https://artsci.calendar.utoronto.ca/section/First-Year-Foundations
 const courses = read(raw, (code) => (/^(RSM|MGT)/.test(code) ? ROTMAN : ARTSCI), (code) => `https://artsci.calendar.utoronto.ca/course/${code.toLowerCase()}`, {
   schools: [ROTMAN], text: 'Enrolment is restricted to certain students, mostly in Rotman Commerce. See who can enrol in Timetable Builder.',
-})
+}, /^[A-Z]{3}19\d/)
 const { need, manual } = rules(courses)
 
 const general = (upper: Requirement[] = []): Requirement[] => [
@@ -202,7 +203,7 @@ export const uoft: University = {
     audit: { name: 'Degree Explorer', url: 'https://degreeexplorer.utoronto.ca/' },
   },
   timeZone: 'America/Toronto',
-  creditStep: '0.5', load: { usual: 2.5, max: 3, summerMax: 1 }, letters: null, pass: '50',
+  creditStep: '0.5', load: { usual: 2.5, max: 3, summerMax: 1 }, secondYearAt: 4, letters: null, pass: '50',
   gradeHint: 'Use a percentage, such as 78.', groupLabel: 'Breadth',
   source: 'the 2026-27 Arts & Science Academic Calendar and Timetable Builder', dataAsOf: raw.date, seasonsFrom: 'this year',
   // Winter 2027 dates are the St. George dates another UofT faculty publishes. Later terms are placeholders for planning.

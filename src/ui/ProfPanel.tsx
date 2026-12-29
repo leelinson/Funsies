@@ -15,7 +15,7 @@ export function ProfPanel({ id }: { id: string }) {
   const liked = profile.prefs.instructors.includes(id)
   const history = [
     ...uni.terms.filter((t) => t.published).map((t) => ({ term: t.name, codes: [...new Set(teaches(uni, id, t.id).map((x) => x.course))], next: true })).filter((t) => t.codes.length).reverse(),
-    ...[...new Set(Object.values(who.taught).flat())].sort((a, b) => order(b) - order(a)).map((t) => ({ term: t, codes: Object.keys(who.taught).filter((c) => who.taught[c].includes(t)), next: false })),
+    ...[...new Set(Object.values(who.taught).flat())].sort((a, b) => order(b) - order(a)).map((t) => ({ term: t, codes: Object.keys(who.taught).filter((c) => who.taught[c].includes(t)), next: false })).filter((h) => !uni.terms.some((t) => t.published && t.name === h.term)),
   ]
   // Others teaching the same courses this term are who a student would weigh up.
   const mine = new Set(teaches(uni, id, term.id).map((x) => x.course))

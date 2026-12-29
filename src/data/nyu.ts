@@ -10,7 +10,7 @@ const CAS = 'nyu-cas'
 const STERN = 'nyu-stern'
 const BULLETIN = 'https://bulletins.nyu.edu/undergraduate'
 
-const courses = read(raw, (code) => (code.includes('-UB ') ? STERN : CAS), () => BULLETIN)
+const courses = read(raw, (code) => (code.includes('-UB ') ? STERN : CAS), () => BULLETIN, undefined, /^FYSEM-UA /)
 const { need, manual } = rules(courses)
 
 const total: Requirement = { id: 'total', label: 'Total credits', kind: 'credits', need: 128, match: {}, shared: true, text: '128 credits to finish the degree.' }
@@ -186,7 +186,7 @@ export const nyu: University = {
     audit: { name: 'Degree progress in Albert', url: 'https://www.nyu.edu/albert' },
   },
   timeZone: 'America/New_York',
-  creditStep: '1', load: { usual: 16, max: 18, summerMax: 8 },
+  creditStep: '1', load: { usual: 16, max: 18, summerMax: 8 }, secondYearAt: 32,
   letters: ['F', 'D', 'D+', 'C-', 'C', 'C+', 'B-', 'B', 'B+', 'A-', 'A'], pass: 'D',
   gradeHint: 'Use a letter grade, such as B+.', groupLabel: 'Core area',
   source: 'the 2026-27 NYU Bulletins', dataAsOf: raw.date,
