@@ -1,5 +1,6 @@
-import { linked } from './timetable'
-import type { Planned, Profile, Scenario, University } from './types'
+import type { Context } from './context'
+import { check, clashes, components, explain, linked, sets, siblings } from './timetable'
+import type { Planned, Profile, Review, Scenario, Section, University } from './types'
 
 /** Every change to a plan goes through here, so each screen changes the same thing in the same way. */
 type Edit = (p: Profile) => Profile
@@ -21,10 +22,33 @@ export const setSections = (code: string, sections: string[]): Edit => (p) => ({
 export const swapSection = (uni: University, code: string, to: string): Edit => (p) => {
   const pick = uni.sections.find((s) => s.id === to)
   if (!pick) return p
-  const siblings = uni.sections.filter((s) => s.course === code && s.term === pick.term)
-  const keep = (id: string) => siblings.some((s) => s.id === id && s.comp !== pick.comp && linked(s, pick, siblings))
+  const all = siblings(uni, code, pick.term)
+  const keep = (id: string) => all.some((s) => s.id === id && s.comp !== pick.comp && linked(s, pick, all))
   return { ...p, plan: p.plan.map((x) => (x.code === code ? { ...x, sections: [...x.sections.filter(keep), to] } : x)) }
 }
+/**
+ * Chooses a section and fills in the other parts the course needs, such as a tutorial, with ones that fit.
+ * Parts already chosen stay when they can go with it.
+ */
+export function choose(ctx: Context, s: Section): { edit: (p: Profile) => Profile; say: string } {
+  const { uni, profile } = ctx
+  const before = profile.plan.find((p) => p.code === s.course)
+  const pick = (p: Profile) => swapSection(uni, s.course, s.id)(before?.term === s.term ? p : planCourse(s.course, s.term)(p))
+  const all = siblings(uni, s.course, s.term)
+  const kept = all.filter((x) => pick(profile).plan.find((p) => p.code === s.course)!.sections.includes(x.id))
+  const missing = components(uni, s.course, s.term).filter((c) => !kept.some((x) => x.comp === c))
+  const fill = (ok: (x: Section) => boolean): Section[] | undefined =>
+    sets(uni, s.course, s.term, (x) => (missing.includes(x.comp) ? ok(x) : kept.includes(x))).next().value
+  const set = missing.length ? fill((x) => x.status === 'open' && check(ctx, x).ok) ?? fill((x) => x.status === 'open' && !clashes(check(ctx, x))) : undefined
+  const extra = (set ?? []).filter((x) => missing.includes(x.comp))
+  const who = uni.instructors.find((i) => i.id === s.instructor)
+  const fit = check(ctx, s)
+  return {
+    edit: (p) => extra.reduce((q, x) => swapSection(uni, s.course, x.id)(q), pick(p)),
+    say: `${s.course} ${[s, ...extra].map((x) => x.code).join(' and ')} chosen${who ? ` with ${who.name}` : ''}${fit.ok ? '' : `. ${explain(uni, fit)}`}${missing.length && !set ? `. Still needs ${missing.join(' and ')}` : ''}`,
+  }
+}
+
 export const toggleLock = (code: string): Edit => (p) => ({ ...p, plan: p.plan.map((x) => (x.code === code ? { ...x, locked: !x.locked } : x)) })
 export const toggleSaved = (code: string): Edit => (p) => ({
   ...p, saved: p.saved.includes(code) ? p.saved.filter((c) => c !== code) : [...p.saved, code],
@@ -57,3 +81,9 @@ export const applyVariation = (vid: string): Edit => (p) => {
   return { ...p, term: v.term, plan: [...p.plan.filter((x) => x.term !== v.term && !codes.includes(x.code)), ...v.plan] }
 }
 export const deleteVariation = (vid: string): Edit => (p) => ({ ...p, variations: p.variations.filter((v) => v.id !== vid) })
+
+/** Replaces the review with the same id, or the one for the same person, course and term: each counts once. */
+export const saveReview = (r: Review) => (p: Profile): Profile => ({
+  ...p, reviews: [...p.reviews.filter((x) => x.id !== r.id && !(x.instructor === r.instructor && x.course === r.course && x.term === r.term)), r],
+})
+export const deleteReview = (id: string) => (p: Profile): Profile => ({ ...p, reviews: p.reviews.filter((r) => r.id !== id) })

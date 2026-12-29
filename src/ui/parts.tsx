@@ -1,7 +1,8 @@
 'use client'
 import { Bookmark, CalendarPlus, Check, ChevronDown, Clock, GitCompareArrows, MapPin, Trash2 } from 'lucide-react'
+import { useLayoutEffect, useRef } from 'react'
 import { facts } from '../domain/discover'
-import { dropCourse, moveCourse, planCourse, swapSection, toggleSaved } from '../domain/edit'
+import { choose, dropCourse, moveCourse, planCourse, toggleSaved } from '../domain/edit'
 import { reviewsFor, summarise } from '../domain/reviews'
 import { offering } from '../domain/roadmap'
 import { check, clashes, components, explain, running, when } from '../domain/timetable'
@@ -50,11 +51,19 @@ export function AddCourse({ course, primary }: { course: Course; primary?: boole
       <span className="grow">{t.name}</span><span className="soft tiny">{seasons[offering(uni, course, t)]}</span>
     </button>
   ))
-  if (planned) return <Menu label={`${course.code} is planned for ${uni.terms.find((t) => t.id === planned.term)!.name}. Change`} trigger={<><Icon as={Check} />{uni.terms.find((t) => t.id === planned.term)!.name}<Icon as={ChevronDown} size={14} /></>}>
+  // Adding swaps the button for a menu and removing swaps it back, so focus follows instead of dropping to the page.
+  const shell = useRef<HTMLSpanElement>(null)
+  const was = useRef(!!planned)
+  useLayoutEffect(() => {
+    if (was.current === !!planned) return
+    was.current = !!planned
+    if (!document.activeElement || document.activeElement === document.body) shell.current?.querySelector('button')?.focus({ preventScroll: true })
+  }, [planned])
+  if (planned) return <span ref={shell} className="split"><Menu label={`${course.code} is planned for ${uni.terms.find((t) => t.id === planned.term)!.name}. Change`} trigger={<><Icon as={Check} />{uni.terms.find((t) => t.id === planned.term)!.name}<Icon as={ChevronDown} size={14} /></>}>
     <button type="button" onClick={() => change(dropCourse(course.code), `${course.code} removed from your plan`)}><Icon as={Trash2} />Remove from plan</button><hr /><h3>Move to</h3>{terms}
-  </Menu>
+  </Menu></span>
   if (had) return null
-  return <span className="split">
+  return <span ref={shell} className="split">
     <button type="button" className={`btn${primary ? ' primary' : ''}`} onClick={add}><Icon as={CalendarPlus} /><span>Add<span className="sr"> {course.code}</span>{primary ? ` to ${term.name}` : <span className="sr"> to {term.name}</span>}</span></button>
     <Menu className={`btn${primary ? ' primary' : ''}`} label={`Add ${course.code} to another term`} trigger={<Icon as={ChevronDown} size={14} />}><h3>Add to</h3>{terms}</Menu>
   </span>
@@ -76,10 +85,7 @@ export function SectionPicker({ course, only }: { course: Course; /** One compon
   const rest = running(uni, profile, term.id, course.code)
   const comps = components(uni, course.code, term.id).filter((c) => !only || c === only)
   if (!comps.length) return <p className="soft">No sections published for {term.name}{course.seasons.includes(term.season) ? ' yet' : `. It usually runs in ${course.seasons.join(' and ')}`}.</p>
-  const pick = (s: Section) => {
-    const fit = check(ctx, s, rest)
-    change((p) => swapSection(uni, course.code, s.id)(planned ? p : planCourse(course.code, term.id)(p)), `${course.code} ${s.code} chosen${fit.ok ? '' : `. ${explain(uni, fit)}`}`)
-  }
+  const pick = (s: Section) => { const { edit, say } = choose(ctx, s); change(edit, say) }
   return <div className="stack loose">{comps.map((comp) => {
     const list = uni.sections.filter((s) => s.course === course.code && s.term === term.id && s.comp === comp)
     const profs = [...new Set(list.flatMap((s) => s.instructor ?? []))]
