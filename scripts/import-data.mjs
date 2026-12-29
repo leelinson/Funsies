@@ -66,6 +66,9 @@ async function calendar() {
   return out
 }
 
+// Every distinct wording was compared with its rule by hand on 2026-12-29. These have two readings, or one the parser gets wrong, so they stay as words.
+const AS_WORDS = new Set(('BCH472Y1 BCH473Y1 CSC384H1 CTA299Y1 CSB334H1 MATA22H3 MUN202H1 ITA250Y1 PHY132H1 ECE381H1 ECE361H1 ECE463H1 ECO368H1 EAS214H1 ENV337H1 RSM430H1 RSM433H1 RSM437H1 PSY440H5 PSL480H1 PSL310H1 PSY319H5 PSY329H5 PSY379H5 '
+  + 'MA-UY_2034 ECON-UH_3010 ME-UY_3313 PORT-UA_100 PORT-UA_400').split(' ').map((c) => c.replace('_', ' ')))
 /** No rule and no `noPrereq` means nobody knows, and the app says so. */
 const requires = (rule, said) => (rule ? { prereq: rule } : said && said !== 'none' ? { prereq: said } : { noPrereq: true })
 const codes = (r) => ('course' in r ? [r.course] : 'manual' in r ? [] : (r.all ?? r.any).flatMap(codes))
@@ -108,7 +111,8 @@ async function uoft() {
     const own = runs.flatMap((r) => r.sections)
     const lectures = own.filter((s) => s.teachMethod === 'LEC')
     const every = (codes) => lectures.length > 0 && lectures.every((s) => codes.includes(s.enrolmentInd))
-    const prereq = uoftRule(page?.prereq || text(info.prerequisitesText ?? ''), page?.coreq || text(info.corequisitesText ?? ''))
+    const [before, along] = [page?.prereq || text(info.prerequisitesText ?? ''), page?.coreq || text(info.corequisitesText ?? '')]
+    const prereq = AS_WORDS.has(code) ? { manual: [before, along && `Taken before or at the same time: ${along}`].filter(Boolean).join('. ') } : uoftRule(before, along)
     // Some pages list a course among its own corequisites.
     if (prereq?.all) prereq.all = prereq.all.filter((r) => r.course !== code)
     // A calendar page or timetable record with an empty prerequisite field names none, unless its description does.
@@ -341,7 +345,7 @@ async function nyu() {
       const words = text(/courseblockextra[^>]*>([\s\S]*?)<\/div>/.exec(block)?.[1] ?? '')
       const said = stated(words)
       const along = field('corequisites') && alongside(field('corequisites'))
-      const parts = [nyuRule(field('prerequisites')) ?? (said !== 'none' && said), along].filter(Boolean)
+      const parts = AS_WORDS.has(code) || /\bexcept\b/i.test(field('prerequisites')) ? [{ manual: field('prerequisites') }] : [nyuRule(field('prerequisites')) ?? (said !== 'none' && said), along].filter(Boolean)
       // The page can disagree with itself. Then neither version is used to say a student may take the course.
       const extra = field('prerequisites') && said && said !== 'none' ? codes(said).filter((c) => !field('prerequisites').includes(c)) : []
       if (extra.length) parts.push({ manual: `The course description also names ${extra.join(', ')}. Check the official page.` })
