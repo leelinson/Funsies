@@ -10,7 +10,7 @@ const plan = (id: UniversityId, code: string, ...codes: string[]): Planned => {
 }
 const stored = (page: Page, id: UniversityId) => page.evaluate((u) => JSON.parse(localStorage.getItem('pathway:v2')!).profiles[u], id)
 
-/** Two classes that overlap, the course to move, and a course whose lecture can be dragged elsewhere. */
+/** Two courses whose lectures overlap. */
 const CASES = {
   uoft: { clash: [plan('uoft', 'ECX101H1', 'LEC0101', 'TUT0101'), plan('uoft', 'MTX223H1', 'LEC0101', 'TUT0101')], text: 'ECX101H1 LEC0101 overlaps MTX223H1 LEC0101' },
   nyu: { clash: [plan('nyu', 'ECON-UX 10', 'LEC 001', 'RCT 003'), plan('nyu', 'FINC-UX 2', 'LEC 001')], text: 'ECON-UX 10 LEC 001 overlaps FINC-UX 2 LEC 001' },
@@ -140,7 +140,7 @@ for (const uni of universities)
     const to = (await target.boundingBox())!
     await page.mouse.move(to.x + 30, to.y + 20, { steps: 5 })
     await page.mouse.up()
-    await expect(page.locator('.toast')).toContainText('moved from')
+    await expect(page.locator('.toast')).toContainText('chosen')
     expect((await stored(page, uni.id)).plan[0].sections).toContain(id)
 
     const lane = (await page.locator('.wk-lane').nth(4).boundingBox())!

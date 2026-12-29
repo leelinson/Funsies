@@ -1,7 +1,7 @@
 'use client'
 import { BookmarkPlus, CalendarClock, Check, ChevronDown, ClipboardCheck, Footprints, Layers, Sparkles } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState } from 'react'
-import { applyVariation, saveVariation, setSections, swapSection } from '../domain/edit'
+import { applyVariation, choose, saveVariation, setSections } from '../domain/edit'
 import { DAYS, DAY_NAMES, check, clashes, clock, explain, measure, running, siblings, swaps, when } from '../domain/timetable'
 import type { Day, Section } from '../domain/types'
 import { Icon, Menu, Modal, Note, Segmented, Tabs, Tag, usePhone } from './kit'
@@ -52,10 +52,7 @@ export function Timetable() {
       const fit = check(ctx, section, around(ctx, section))
       return { section, ok: !clashes(fit), note: explain(uni, fit) || (section.status === 'full' ? 'Full' : profOf(uni, section.instructor)?.name ?? 'Fits') }
     }))
-  const move = (from: Section, to: Section) => {
-    const fit = check(ctx, to, around(ctx, to))
-    change(swapSection(uni, to.course, to.id), `${to.course} moved from ${from.code} to ${to.code}${fit.ok ? '' : `. ${explain(uni, fit)}`}`)
-  }
+  const move = (_: Section, to: Section) => { const { edit, say } = choose(ctx, to); change(edit, say) }
   const calendar = { profile, sections: shown, ghost: ghost.filter((g) => !shown.includes(g)), blocks: profile.blocks, bad, active: active?.id, instructor: (s: Section) => profOf(uni, s.instructor)?.name,
     onPick: (s: Section) => pick({ code: s.course, comp: s.comp }), onBlock: setDraft, targetsFor, onMove: move,
     onDraw: (d: Day, start: number, end: number) => setDraft({ ...NEW_BLOCK, days: [d], start, end }) }

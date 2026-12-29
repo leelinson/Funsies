@@ -102,7 +102,7 @@ const MEASURES: Measure[] = [
   { value: (o) => o.metrics.earliest && -o.metrics.earliest, step: 30, good: (o) => `Nothing before ${time('earliest')(o)}`, cost: (o) => `A ${time('earliest')(o)} start` },
   { value: (o) => o.metrics.latest, step: 30, good: (o) => `Done by ${time('latest')(o)}`, cost: (o) => `Class until ${time('latest')(o)}` },
   { value: (o) => o.metrics.gaps, step: 30, good: (o) => (o.metrics.gaps ? `Only ${minutes(o.metrics.gaps)} between classes all week` : 'No gaps between classes'), cost: (o) => `${minutes(o.metrics.gaps)} between classes over the week` },
-  { value: (o) => o.rating && -o.rating, step: 0.2, good: (o) => `Highest demo teaching average, ${o.rating!.toFixed(1)}`, cost: (o) => `Lowest demo teaching average, ${o.rating!.toFixed(1)}` },
+  { value: (o) => o.rating && -Math.round(o.rating * 10), step: 1, good: (o) => `Highest demo teaching average, ${o.rating!.toFixed(1)}`, cost: (o) => `Lowest demo teaching average, ${o.rating!.toFixed(1)}` },
 ]
 /** What picking this one gains and costs next to the others. Says nothing about a measure they all share. */
 export function tradeoff(o: Option, all: Option[]): { good: string[]; cost: string[] } {
