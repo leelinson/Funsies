@@ -102,3 +102,9 @@ test('a new student at 320px, by keyboard', async ({ page }) => {
   await expect(page.getByRole('columnheader')).toHaveCount(3)
   await healthy(page)
 })
+
+test('Purdue names who teaches in every department', async ({ page }) => {
+  await start(page, 'purdue', 'view=professors')
+  await expect(page.getByRole('heading', { name: 'Professors', exact: true })).toBeVisible()
+  await expect(page.getByRole('main')).not.toContainText('Pathway knows who teaches')
+})
