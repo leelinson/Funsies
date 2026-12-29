@@ -224,6 +224,7 @@ test('a break shorter than the walk is tight, not an overlap', () => {
   expect(explain(ctx.uni, check(ctx, a, [b]))).toBe('Only 10 minutes to get from Hart Annex to Sable Hall')
   expect(explain(ctx.uni, check(ctx, { ...b, meetings: [at(1, 10, 11)] }))).toBe('No time to get from Hart Annex to Sable Hall')
   expect(check(ctx, { ...b, meetings: [{ day: 1, start: 615, end: 660 }] }).ok).toBe(true)
+  expect(check({ ...ctx, uni: { ...ctx.uni, endsEarly: 5 } }, b).ok).toBe(true)
   expect(check({ ...ctx, profile: { ...ctx.profile, prefs: { ...prefs, travel: false } } }, b)).toMatchObject({ tight: [], ok: true })
   // Alternating weeks never share a day.
   expect(check(ctx, { ...b, meetings: [{ day: 1, start: 610, end: 660, weeks: 'odd' }] }, [{ ...a, meetings: [at(1, 9, 10, 'even')] }]).tight).toEqual([])

@@ -103,8 +103,9 @@ function rushed(uni: University, a: Section, b: Section): Tight[] {
   const [sa, sb] = [span(a, uni.terms), span(b, uni.terms)]
   const theirs = b.meetings
   return a.meetings.flatMap((m) => theirs.flatMap((n) => {
-    const have = Math.max(n.start - m.end, m.start - n.end)
-    if (have < 0 || have >= need || !sameDate(m, sa, n, sb)) return []
+    const gap = Math.max(n.start - m.end, m.start - n.end)
+    const have = gap + (uni.endsEarly ?? 0)
+    if (gap < 0 || have >= need || !sameDate(m, sa, n, sb)) return []
     const [from, to] = m.start < n.start ? [a, b] : [b, a]
     return [{ section: b, from, to, need, have, day: m.day }]
   }))

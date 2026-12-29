@@ -109,7 +109,7 @@ function Shell({ flip }: { flip: () => void }) {
           <button type="button" className="side-link" onClick={() => setHelp(true)} aria-label={slim === 'slim' ? 'Keyboard shortcuts' : undefined}><Icon as={Keyboard} /><span>Shortcuts</span></button></div>
       </aside>
       <div>
-        <header className="top">
+        <header className="appbar">
           <button type="button" className="brand" aria-label="Pathway, overview" onClick={() => open('overview')}><Logo /><span>Pathway</span></button>
           <span className="title">{title(route.view)}</span>
           <button type="button" className="finder" aria-keyshortcuts="Control+K Meta+K" onClick={() => setPalette(true)}><Icon as={Search} /><span>Search anything</span><kbd aria-hidden="true">Ctrl K</kbd></button>

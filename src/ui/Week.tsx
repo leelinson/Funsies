@@ -120,9 +120,8 @@ export function Week({ profile, sections, ghost = [], blocks = [], bad = [], act
               const who = instructor?.(s)
               const cls = `wk-class ${hue(profile, s.course)}${ghost.includes(s) ? ' ghost' : ''}${bad.includes(s.id) ? ' bad' : ''}${active === s.id ? ' active' : ''}${drag?.section.id === s.id ? ' lifted' : ''}${m.end - m.start < 75 ? ' short' : ''}`
               return <button type="button" key={key} className={cls} style={{ ...place(m.start, m.end), ...side(at, of) }} disabled={!onPick}
-                onPointerDown={(e) => down(e, ghost.includes(s) ? undefined : s)} onClick={() => { if (!moved.current) onPick?.(s); moved.current = false }}
-                aria-label={`${s.course} ${s.code}, ${when(s)}${who ? `, ${who}` : ''}${bad.includes(s.id) ? ', has a conflict' : ''}`}>
-                <strong>{s.course}</strong><span>{s.code}{m.weeks ? `, ${m.weeks} weeks` : ''}</span><span className="wk-time">{clock(m.start)} to {clock(m.end)}</span>{who && <span className="wk-who">{who}</span>}
+                onPointerDown={(e) => down(e, ghost.includes(s) ? undefined : s)} onClick={() => { if (!moved.current) onPick?.(s); moved.current = false }}>
+                <strong>{s.course}</strong><span>{s.code}{m.weeks ? `, ${m.weeks} weeks` : ''}</span><span className="wk-time">{clock(m.start)} to {clock(m.end)}</span>{who && <span className="wk-who">{who}</span>}<span className="sr">, {when(s)}{bad.includes(s.id) ? ', has a conflict' : ''}</span>
               </button>
             })}
             {drag && on(drag.targets.map((t) => t.section), day).map(({ key, s, m, at, of }) => {
