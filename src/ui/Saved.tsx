@@ -68,7 +68,7 @@ function Row({ course, on, full, flip }: { course: Course; on: boolean; full: bo
     </div>
     <dl className="saved-facts">
       <div><dt>Counts toward</dt><dd>{!audit ? <span className="soft">Add your degree to see</span> : helping.length ? helping.map((l) => <span key={l.key}>{l.req.label}</span>)
-        : counted.length ? [...new Set(counted)].slice(0, 2).map((l) => <span key={l}>{l}</span>) : <span className="soft">Total credits only</span>}</dd></div>
+        : counted.length ? [...new Set(counted)].slice(0, 2).map((l) => <span key={l}>{l}</span>) : <span className="soft">{course.graduate ? 'Nothing in an undergraduate degree' : 'Total credits only'}</span>}</dd></div>
       <div><dt>Fit</dt><dd><FitTag fit={fit} />{!had && !planned && <>{(fitTimes.state !== 'none' || term.published) && <Tag tone={tone}>{word}</Tag>}{fitTimes.state !== 'fits' && fitTimes.state !== 'unknown' && <span className="soft small">{fitTimes.text}</span>}</>}</dd></div>
       <div><dt>Workload</dt><dd><span className="soft small">{hours ? `${hours[0] === hours[1] ? hours[0] : `${hours[0]} to ${hours[1]}`} hours a week in a past syllabus` : 'Workload unknown'}</span></dd></div>
     </dl>

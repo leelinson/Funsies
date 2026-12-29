@@ -70,14 +70,14 @@ function Body({ course }: { course: Course }) {
       <h2 className="course-title">{course.title}</h2>
       <p className="soft small">{credits(uni, course.credits)}, {course.dept}, {levelText(course.level)}{course.group && `, ${course.group}`}</p>
       <p className="course-about">{course.about}</p>
-      {course.url && <p className="small"><a className="link ratings-out" href={course.url} target="_blank" rel="noreferrer">{course.more ? 'Read the full description' : 'Official course page'}<Icon as={ArrowUpRight} size={13} /><span className="sr"> (opens in a new tab)</span></a> <span className="soft">{uni.links.catalogue.name}, read on {nice(course.date!)}</span></p>}
+      {course.url && <p className="small"><a className="link ratings-out" href={course.url} target="_blank" rel="noreferrer">{course.more ? 'Read the full description' : 'Official course page'}<Icon as={ArrowUpRight} size={13} /><span className="sr"> (opens in a new tab)</span></a> <span className="soft">{(sourced && sourced.url === course.url ? sourced : uni.links.catalogue).name}, read on {nice(course.date!)}</span></p>}
     </header>
 
     <section className="section"><h2>Does it work for you?</h2>
       <ul className="course-answers">
         <li><FitTag fit={x.fit} />
           {x.fit.notes.map((n) => <p key={n} className="course-note">{n}</p>)}
-          {x.fit.check ? <Fold open={x.fit.status !== 'eligible' && x.fit.status !== 'taken'} summary="Prerequisite check"><CheckList check={x.fit.check} /></Fold> : <p className="soft course-note">No prerequisites.</p>}
+          {x.fit.check ? <Fold open={x.fit.status !== 'eligible' && x.fit.status !== 'taken'} summary="Prerequisite check"><CheckList check={x.fit.check} /></Fold> : !course.graduate && <p className="soft course-note">No prerequisites.</p>}
           {!!course.exclusions?.length && <p className="soft course-note">No credit if you already have {listed(barred, 'or')}{others > 0 && `${barred.length ? ', or ' : ''}one of ${plural(others, 'course')} at other campuses or no longer listed`}.</p>}
         </li>
         {!audit ? <Answer icon={CircleHelp} tone="none"><p>Add your degree to see what it counts toward.</p><p><button type="button" className="link" onClick={() => open('setup')}>Add your degree</button></p></Answer>
@@ -85,7 +85,7 @@ function Body({ course }: { course: Course }) {
           : x.helping.length ? <Answer icon={GraduationCap} tone="good"><p className="strong">Moves {x.helping.length > 1 ? `${x.helping.length} requirements` : 'a requirement'} forward</p>
             {x.helping.map((l) => <p key={l.key} className="between"><button type="button" className="link" onClick={() => explore(l.key)}>{l.req.label}</button><span className="soft nums small">{progress(ctx, l)} so far</span></p>)}
             {x.helping.length > 1 && <p className="soft small">It may not count toward all of them. Adding it shows where it lands.</p>}</Answer>
-          : <Answer icon={GraduationCap} tone="none"><p>Not needed for a specific requirement</p><p className="soft small">It can still add to your total credits.</p></Answer>}
+          : <Answer icon={GraduationCap} tone="none">{course.graduate ? <p>Doesn't count toward an undergraduate degree</p> : <><p>Not needed for a specific requirement</p><p className="soft small">It can still add to your total credits.</p></>}</Answer>}
         <Answer icon={bad.length ? CalendarX : { fits: CalendarCheck, clash: CalendarX, unknown: CircleHelp, none: CalendarDays }[x.fitTimes.state]} tone={bad.length ? 'bad' : ({ fits: 'good', clash: 'bad', unknown: 'warn', none: 'none' } as const)[x.fitTimes.state]}>
           <p className="strong">{bad.length ? `${bad.map((s) => s.code).join(' and ')} overlaps your timetable` : planned.length ? `In your ${term.name} timetable` : x.fitTimes.text}</p>
           <p className="soft small">{runsIn(uni, course)}.</p></Answer>

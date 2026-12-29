@@ -237,3 +237,11 @@ for (const width of [320, 768, 1024, 1200])
     await page.getByRole('button', { name: 'Compare timetables', exact: true }).click()
     await healthy(page)
   })
+
+test('a graduate course names its own source and never claims to count', async ({ page }) => {
+  await start(page, 'nyu', 'view=explore&course=COR1-GB 1303')
+  const panel = page.locator('.panel')
+  await expect(panel).toContainText("Doesn't count toward an undergraduate degree")
+  await expect(panel).not.toContainText('NYU Bulletins, read on')
+  await expect(panel).not.toContainText('No prerequisites')
+})
