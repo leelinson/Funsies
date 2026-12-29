@@ -10,7 +10,7 @@ import { Empty, Icon, Meter, MeterKey, Modal, Tag } from './kit'
 import { AddCourse } from './parts'
 import { ProgramPicker } from './ProgramPicker'
 import { SetupHistory } from './SetupHistory'
-import { blank, credits, num, plural, sampleProfile, useUni } from './store'
+import { blank, credits, num, plural, sampleProfile, unchecked, useUni } from './store'
 import './Setup.css'
 
 const STEPS = [
@@ -78,7 +78,7 @@ function Standing() {
   return <div className="stack" role="status">
     <h2>{degree.name}</h2>
     {!!audit.total && <><p className="between"><span className="soft">Credits</span><span className="nums">{num(uni, audit.earned + audit.now + audit.planned)} of {credits(uni, audit.total)}</span></p><Meter line={line} /><MeterKey uni={uni} line={line} /></>}
-    <div><h3>{open.length ? `${plural(open.length, 'requirement')} still open` : 'Every requirement we can check is covered'}</h3>
+    <div><h3>{open.length ? `${plural(open.length, 'requirement')} still open` : degree.listed ? unchecked(degree.school) : 'Every requirement we can check is covered'}</h3>
       <ul className="setup-open">{open.slice(0, 5).map((l) => <li key={l.key} className="between"><span>{l.req.label}<span className="small soft setup-sub">{l.group}</span></span><span className="small soft nums">{l.unit === 'credits' ? credits(uni, left(l)) : plural(left(l), 'area')} left</span></li>)}</ul>
       {open.length > 5 && <p className="small soft">And {open.length - 5} more.</p>}</div>
     {plan && !!profile.attempts.length && <p>{plan.text}</p>}
@@ -92,16 +92,21 @@ function DegreeChoice() {
     const lost = profile.programs.length - kept.length
     change((p) => ({ ...p, degree: id, programs: kept }), lost ? `${plural(lost, 'program')} removed, because ${lost === 1 ? 'it belongs' : 'they belong'} to another school` : undefined)
   }
+  const others = uni.degrees.filter((d) => d.listed && uni.programs.some((p) => p.schools.includes(d.id)))
+  const other = others.find((d) => d.id === profile.degree)?.id ?? ''
   return <div className="stack">
     <fieldset className="picker"><legend className="sr">School</legend>
-      {uni.degrees.map((d) => <div key={d.id} className={`option${profile.degree === d.id ? ' on' : ''}`}><label>
+      {uni.degrees.filter((d) => !d.listed).map((d) => <div key={d.id} className={`option${profile.degree === d.id ? ' on' : ''}`}><label>
         <input type="radio" name="setup-degree" checked={profile.degree === d.id} onChange={() => pick(d.id)} />
         <span className="stack tight"><span className="strong">{d.school}</span><span className="soft">{d.name}. Programs include {listed(uni.programs.filter((p) => p.schools.includes(d.id)).sort((a, b) => a.schools.length - b.schools.length).map((p) => p.name).slice(0, 3))}.</span></span>
       </label></div>)}
+      <div className={`option${other ? ' on' : ''}`}><label className="field setup-other"><span className="strong">Another {uni.short} school</span>
+        <select className="select" value={other} onChange={(e) => pick(e.target.value || null)}><option value="">Choose a school</option>
+          {others.map((d) => <option key={d.id} value={d.id}>{d.school}</option>)}</select>
+        <span className="soft">Pathway has its programs, courses and class times. It does not check its degree rules yet.</span></label></div>
       <div className={`option${profile.degree ? '' : ' on'}`}><label><input type="radio" name="setup-degree" checked={!profile.degree} onChange={() => pick(null)} />
-        <span className="stack tight"><span className="strong">Not decided, or not listed</span><span className="soft">You can still search courses, compare professors and build a timetable.</span></span></label></div>
+        <span className="stack tight"><span className="strong">Not decided</span><span className="soft">You can still search courses, compare professors and build a timetable.</span></span></label></div>
     </fieldset>
-    <p className="small soft">Not covered yet: {listed(uni.unsupported)}. Their rules are different, so Pathway will not guess.</p>
   </div>
 }
 
@@ -115,8 +120,8 @@ function ProgramChoice() {
   const mix = audit?.warnings.find((w) => w.id.startsWith('mix:'))
   return <div className="stack loose">
     <div className="stack tight" role="status">
-      <p><span className="strong">{degree.school} accepts</span> {degree.combinations.map((c) => c.label.toLowerCase()).join(', or ')}.</p>
-      {!profile.programs.length ? <p className="small soft">Not sure yet? Pick the closest one and compare others later under Degree.</p> : mix ? <Tag tone={mix.id === 'mix:short' ? 'info' : 'warn'}>{mix.text}</Tag> : <Tag tone="good">Your mix makes up a full degree</Tag>}
+      {degree.listed ? <p>Pathway lists the programs of {degree.school} and links to their official pages. It does not check their rules, so it can&apos;t say how far along you are.</p> : <><p><span className="strong">{degree.school} accepts</span> {degree.combinations.map((c) => c.label.toLowerCase()).join(', or ')}.</p>
+      {!profile.programs.length ? <p className="small soft">Not sure yet? Pick the closest one and compare others later under Degree.</p> : mix ? <Tag tone={mix.id === 'mix:short' ? 'info' : 'warn'}>{mix.text}</Tag> : <Tag tone="good">Your mix makes up a full degree</Tag>}</>}
     </div>
     <ProgramPicker degree={degree.id} value={profile.programs} onFlip={flip} />
   </div>

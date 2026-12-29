@@ -22,7 +22,7 @@ describe.each(universities.map((u) => u.id))('%s explore', (id) => {
     expect(merge(base, { ...NO_FILTERS, maxHours: 5 })).toEqual({ ...NO_FILTERS, fits: true, maxHours: 5 })
     const { f, read } = understand(ctx, base, 'no friday classes')
     expect(read).toBe(true)
-    expect(decode(f)).toEqual({ ...base, daysOff: ctx.uni.noSections ? [] : [5] })
+    expect(decode(f)).toEqual({ ...base, daysOff: [5] })
     expect(understand(ctx, NO_FILTERS, 'zzzz with no friday classes').lost).toBe('"zzzz"')
   })
 

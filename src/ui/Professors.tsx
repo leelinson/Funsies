@@ -3,7 +3,7 @@ import { ArrowUpDown, Check, ChevronDown, GitCompareArrows, Search, X } from 'lu
 import { useState } from 'react'
 import { NO_FILTERS, decode, encode, type Filters } from '../domain/discover'
 import { Empty, Icon, IconButton, Menu } from './kit'
-import { NoSections, RatingsLink } from './parts'
+import { RatingsLink } from './parts'
 import { SORTS, choices, findProfs, surname, type Row, type Sort } from './ProfessorsFind'
 import { courseOf, plural, profOf, useUni } from './store'
 import './Professors.css'
@@ -30,7 +30,7 @@ export function Professors() {
 
   return <div className="page prof-page">
     <header className="page-head">
-      <div><h1>Professors</h1><p>See who teaches what you need, and which of their sections fit your week.</p>{uni.noSections && <NoSections uni={uni} />}</div>
+      <div><h1>Professors</h1><p>See who teaches what you need, and which of their sections fit your week.</p>{uni.sectionsFrom && <p className="small soft">Pathway knows who teaches computer science and journalism only. For other courses, look in {uni.registrar.name}.</p>}</div>
     </header>
 
     {!filtered && <Choices compare={compare} />}

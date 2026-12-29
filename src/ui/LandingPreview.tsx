@@ -9,10 +9,9 @@ import type { Profile, Section } from '../domain/types'
 import { Icon, Meter, MeterKey, StatusTag, Tag } from './kit'
 import { fullSet, type Demo } from './LandingDemo'
 import { credits, courseOf, num, plural, profOf } from './store'
-import { NoSections } from './parts'
 import { Week } from './Week'
 
-const lectures = (list: Section[]) => list.filter((s) => s.comp === 'LEC' && s.status !== 'cancelled')
+const lectures = (list: Section[]) => list.filter((s) => (s.comp === 'LEC' || s.comp === 'MAIN') && s.status !== 'cancelled')
 
 /** The whole product in one frame: a requirement, courses for it, who teaches them, the week and the degree. */
 export function LandingPreview({ demo, onOpen }: { demo: Demo; onOpen: (p: Profile) => void }) {
@@ -93,23 +92,23 @@ export function LandingPreview({ demo, onOpen }: { demo: Demo; onOpen: (p: Profi
               </button>
               {on && <div className="landing-detail">
                 <p className="small">{c.about}</p>
-                {!uni.noSections && <fieldset><legend className="sr">Lecture for {c.code}</legend>
+                <fieldset><legend className="sr">Lecture for {c.code}</legend>
                   {lectures(siblings(uni, c.code, term.id)).slice(0, 3).map((s) => {
                     const fit = check(ctx, s, rest)
                     return <label key={s.id} className="landing-section">
                       <input type="radio" name={`landing ${c.code}`} checked={now?.id === s.id} onChange={() => pick(s)} />
                       <span className="grow">
-                        <span className="between"><span className="strong">{profOf(uni, s.instructor)?.name ?? 'Instructor not announced'}</span></span>
+                        <span className="between"><span className="strong">{profOf(uni, s.instructor)?.name ?? (uni.sectionsFrom ? s.code : 'Instructor not announced')}</span></span>
                         <span className="between small"><span className="soft">{when(s)}</span>
                           {s.status === 'full' && <Tag tone="warn">Full</Tag>}{clashes(fit) ? <Tag tone="bad">Conflict</Tag> : fit.unknown ? <Tag tone="warn">Time not set</Tag> : fit.tight.length ? <Tag tone="warn">Rushed walk</Tag> : <Tag tone="good">Fits</Tag>}</span>
                         {!fit.ok && !fit.unknown && <span className="small">{explain(uni, fit)}</span>}
                       </span>
                     </label>
                   })}
-                </fieldset>}
+                </fieldset>
                 {mine
                   ? <button type="button" className="btn" onClick={() => demo.edit(dropCourse(c.code), `${c.code} removed`)}>Remove from {term.name}</button>
-                  : (now || uni.noSections) && <button type="button" className="btn primary" onClick={() => (now ? place(now) : demo.edit(planCourse(c.code, term.id), `${c.code} planned`))}>Add {c.code} to {term.name}</button>}
+                  : now && <button type="button" className="btn primary" onClick={() => place(now)}>Add {c.code} to {term.name}</button>}
               </div>}
             </li>
           })}</ul>
@@ -118,8 +117,8 @@ export function LandingPreview({ demo, onOpen }: { demo: Demo; onOpen: (p: Profi
 
         <div className="landing-col landing-week">
           <div className="between"><h3>{term.name}</h3>
-            {uni.noSections ? null : bad.length ? <Tag tone="bad">Conflict</Tag> : <Tag tone="good">No conflicts</Tag>}</div>
-          {uni.noSections ? <><ul className="landing-courses">{profile.plan.map((p) => <li key={p.code}><p><span className="code">{p.code}</span> {courseOf(uni, p.code)!.title}</p></li>)}</ul><NoSections uni={uni} /></> : <Week profile={profile} sections={week} ghost={ghost} bad={bad} instructor={(s) => profOf(uni, s.instructor)?.name}
+            {bad.length ? <Tag tone="bad">Conflict</Tag> : <Tag tone="good">No conflicts</Tag>}</div>
+          <Week profile={profile} sections={week} ghost={ghost} bad={bad} instructor={(s) => profOf(uni, s.instructor)?.name}
             onPick={(s) => {
               const own = from(req).status === 'outstanding' && found.some((c) => c.code === s.course) ? req : lines.find((l) => specific(l) && l.items.some((i) => i.course.code === s.course) && wanted.some((w) => w.key === l.key))?.key
               if (own) { setReq(own); setOpen(s.course) }
@@ -128,7 +127,7 @@ export function LandingPreview({ demo, onOpen }: { demo: Demo; onOpen: (p: Profi
               const fit = check(ctx, x, running(uni, profile, term.id, s.course))
               return { section: x, ok: !clashes(fit), note: explain(uni, fit) || 'Fits' }
             })}
-            onMove={(_, to) => place(to)} />}
+            onMove={(_, to) => place(to)} />
           <p className="landing-said" role="status">{demo.said || `${plural(profile.plan.length, 'course')} planned.${ghost.length ? ' The dashed one is the course you are looking at.' : ''}`}</p>
         </div>
       </div>

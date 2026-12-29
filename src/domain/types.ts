@@ -17,7 +17,7 @@ export type Course = {
   credits: number
   level: number
   dept: string
-  /** Id of the Degree whose school teaches it. */
+  /** Id of the Degree whose school teaches it. Its credits are 0 when they vary or no page gives them. */
   school: string
   /** How the official description opens. The whole text belongs to the university, so it stays on `url`. */
   about: string
@@ -59,6 +59,8 @@ export type Section = {
   teacher?: string
   /** Ids of others teaching it with them. */
   also?: string[]
+  /** From a list a member of the project supplied, not from an official page. */
+  supplied?: true
   /** What this section is about, when sections of one course differ. */
   topic?: string
   /** 'tba' is unknown, never conflict-free. 'async' has no set time. */
@@ -104,6 +106,8 @@ export type Program = { id: string; name: string; kind: ProgramKind; /** Degree 
 /** Rules every student in a school shares, whatever program they add. */
 export type Degree = {
   id: string
+  /** Pathway has this school's programs, courses and class times, but not its rules, so nothing may say how far along a student is. */
+  listed?: true
   name: string
   school: string
   requirements: Requirement[]
@@ -138,9 +142,7 @@ export type University = {
   dataAsOf: string
   /** 'this year' when seasons come from one year's timetable and not from a stated pattern. */
   seasonsFrom?: 'this year'
-  /** Why class times are missing for most courses. The student can bring their own. */
-  noSections?: string
-  /** The pages the few sections came from, when `noSections` is set. `code` is part of the course codes on each. */
+  /** The pages sections came from, when there is more than one. `code` is part of the course codes on each, and empty for supplied sections. Students can also bring their own times. */
   sectionsFrom?: { code: string; name: string; url: string; date: string; /** What the source leaves out. */ note?: string }[]
   /** Second halves of full-year courses that began before the first term. Only for students already in one. */
   yearLong?: Section[]
@@ -157,7 +159,6 @@ export type University = {
   /** Minutes before the listed end that classes actually finish. */
   endsEarly?: number
   instructors: Instructor[]
-  unsupported: string[]
   sample: { degree: string; programs: string[]; attempts: Attempt[]; saved: string[]; paste: string }
 }
 

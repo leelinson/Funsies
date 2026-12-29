@@ -19,7 +19,7 @@ export const uni = (more: Partial<University> = {}): University => ({
     { id: 'fall', name: 'Fall', season: 'fall', published: true, start: '2026-09-08', end: '2026-12-08' },
     { id: 'winter', name: 'Winter', season: 'winter', published: true, start: '2027-01-11', end: '2027-04-09' },
   ],
-  courses: [], sections: [], instructors: [], programs: [], unsupported: [], sample: { degree: '', programs: [], attempts: [], paste: '', saved: [] },
+  courses: [], sections: [], instructors: [], programs: [], sample: { degree: '', programs: [], attempts: [], paste: '', saved: [] },
   city: '', links: { catalogue: { name: '', url: '' }, sections: { name: '', url: '' }, audit: { name: '', url: '' } },
   load: { usual: 2.5, max: 3, summerMax: 1 }, degrees: [], places: [], walk: {}, walkWithin: 5, ...more,
 })

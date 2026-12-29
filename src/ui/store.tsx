@@ -20,7 +20,7 @@ export const blank = (uni: University): Profile => ({
 const INVENTED = /^[A-Z]{2}X\d|-UX /
 
 /** The university with the class times this student brought. */
-const withOwn = (uni: University, own?: Section[]): University => (own?.length ? { ...uni, sections: [...uni.sections.filter((s) => !own.some((o) => o.course === s.course && o.term === s.term && (o.code === s.code || /^(TWICE|WEEKLY)$/.test(s.comp)))), ...own] } : uni)
+const withOwn = (uni: University, own?: Section[]): University => (own?.length ? { ...uni, sections: [...uni.sections.filter((s) => !own.some((o) => o.course === s.course && o.term === s.term && (o.code === s.code || s.supplied))), ...own] } : uni)
 
 /** Stored data can be old or hand-edited: keep known keys only and drop references that no longer exist. */
 export function clean(from: University, p: Record<string, unknown>): Profile {
@@ -238,6 +238,8 @@ export function useStore() {
   if (!s) throw new Error('useStore outside StoreProvider')
   return s
 }
+/** What stands in for progress at a school whose rules Pathway has not checked. */
+export const unchecked = (school: string) => `Pathway does not check the rules of ${school} yet. Follow the official page of your program.`
 /** For everything shown after a university is picked. `ctx` is what the domain functions take. */
 export function useUni() {
   const s = useStore()

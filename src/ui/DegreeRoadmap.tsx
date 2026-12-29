@@ -13,13 +13,13 @@ import { inTerm, missingFirst, problems, problemWith, yearOf, years, type Cell, 
 import { CourseLink } from './DegreeRequirements'
 import { Fold, Icon, IconButton, Menu, Tag, usePhone } from './kit'
 import { AddCourse } from './parts'
-import { courseOf, credits, hue, num, plural, useUni } from './store'
+import { courseOf, credits, hue, num, plural, unchecked, useUni } from './store'
 
 const SHORT: Record<PlanIssue['kind'], string> = { prereq: 'Prerequisite', exclusion: 'No extra credit', overload: 'Too many credits', season: 'Not offered then', taken: 'Already taken' }
 type Drag = { code: string; over?: string }
 
 export function Roadmap() {
-  const { uni, profile, audit, ctx, change } = useUni()
+  const { uni, profile, audit, degree, ctx, change } = useUni()
   const [adding, setAdding] = useState<Term | null>(null)
   const [later, setLater] = useState(false)
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -73,7 +73,7 @@ export function Roadmap() {
       <aside className="stack loose degree-tray" aria-label="Not in your roadmap yet">
         {audit && <section className="section"><h2>Still to plan</h2>
           {todo.length ? <ul className="list">{todo.map((l) => <li key={l.key}><Need label={l.req.label} group={l.group} req={l.key} amount={l.unit === 'credits' ? credits(uni, left(l)) : plural(left(l), 'area')} /></li>)}</ul>
-            : <p className="soft">Every requirement Pathway can check is covered by your plan.</p>}</section>}
+            : <p className="soft">{degree?.listed ? unchecked(degree.school) : 'Every requirement Pathway can check is covered by your plan.'}</p>}</section>}
         <section className="section"><h2>Saved courses</h2>
           {saved.length ? <ul className="list">{saved.map((code) => <li key={code} className="degree-saved" draggable onDragStart={(e) => lift(e, code, setDrag)} onDragEnd={() => setDrag(null)}>
             <span className="degree-grip"><Icon as={GripVertical} size={14} /></span><CourseLink code={code} /><AddCourse course={courseOf(uni, code)!} /></li>)}</ul>

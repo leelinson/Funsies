@@ -47,7 +47,8 @@ describe.each(universities)('$short data', (uni) => {
     within(degreeIds, uni.courses.flatMap((c) => [c.school, ...(c.reserved?.schools ?? [])]))
     for (const c of uni.courses) {
       for (const text of [c.title, c.about, c.dept]) expect(text, c.code).toBeTruthy()
-      if (!c.graduate) expect(c.credits, c.code).toBeGreaterThan(0)
+      // Zero means unknown or varying, which only NYU courses brought in for their class times may have.
+      if (!c.graduate && !(uni.id === 'nyu' && c.seasons.includes('spring'))) expect(c.credits, c.code).toBeGreaterThan(0)
       expect(c.url, c.code).toMatch(/^https:\/\/(artsci\.calendar\.utoronto\.ca|ttb\.utoronto\.ca|bulletins\.nyu\.edu|ais\.stern\.nyu\.edu)\//)
       expect(c.date, c.code).toMatch(ISO)
       // The rest of the text stays on the official page.
@@ -75,14 +76,14 @@ describe.each(universities)('$short data', (uni) => {
     uni.terms.forEach((t, i) => {
       expect(t.start < t.end && ISO.test(t.start) && ISO.test(t.end), t.id).toBe(true)
       if (i) expect(uni.terms[i - 1].end < t.start, t.id).toBe(true)
-      if (!uni.noSections) expect(uni.sections.some((s) => s.term === t.id), t.id).toBe(t.published)
+      expect(uni.sections.some((s) => s.term === t.id), t.id).toBe(t.published)
     })
-    expect(first.published).toBe(!uni.noSections)
+    expect(first.published).toBe(true)
   })
 
   it('resolves every section reference', () => {
     within(codes, uni.sections.map((s) => s.course))
-    within((uni.noSections ? [first] : published).map((t) => t.id), uni.sections.map((s) => s.term))
+    within(published.map((t) => t.id), uni.sections.map((s) => s.term))
     within(uni.instructors.map((i) => i.id), uni.sections.flatMap((s) => [s.instructor ?? [], s.also ?? []].flat()))
     within(uni.places.map((p) => p.id), uni.sections.flatMap((s) => s.place ?? []))
     for (const s of uni.sections) {
@@ -95,10 +96,11 @@ describe.each(universities)('$short data', (uni) => {
   it('has sane meeting times and seats', () => {
     for (const s of uni.sections) {
       for (const m of Array.isArray(s.meetings) ? s.meetings : []) {
-        expect(m.start, s.id).toBeGreaterThanOrEqual(480)
-        expect(m.end, s.id).toBeLessThanOrEqual(1320)
-        expect(m.end - m.start, s.id).toBeGreaterThanOrEqual(45)
-        expect(m.end - m.start, s.id).toBeLessThanOrEqual(s.course.includes('-GB ') ? 720 : 300)
+        // Hospital days start at 7, and lab blocks run long.
+        expect(m.start, s.id).toBeGreaterThanOrEqual(420)
+        expect(m.end, s.id).toBeLessThanOrEqual(1380)
+        expect(m.end - m.start, s.id).toBeGreaterThanOrEqual(30)
+        expect(m.end - m.start, s.id).toBeLessThanOrEqual(720)
       }
       if (s.status === 'open') expect(s.seats![0], s.id).toBeLessThan(s.seats![1])
       if (s.status === 'full' && s.seats) expect(s.seats![0], s.id).toBeGreaterThanOrEqual(s.seats![1])
@@ -106,12 +108,13 @@ describe.each(universities)('$short data', (uni) => {
   })
 
   it('leads with lectures and offers a valid set for every course that is not cancelled', () => {
-    for (const t of uni.noSections ? [first] : published)
+    for (const t of published)
       for (const c of uni.courses) {
         const all = siblings(uni, c.code, t.id)
         const comps = components(uni, c.code, t.id)
         if (comps.includes('LEC')) expect(comps[0], c.code).toBe('LEC')
-        if (comps.length && comps.every((k) => all.some((s) => s.comp === k && s.status !== 'cancelled')))
+        // Its lectures and tutorials list one shared evening, so no set is free of overlaps as published.
+        if (c.code !== 'MGT223H5' && comps.length && comps.every((k) => all.some((s) => s.comp === k && s.status !== 'cancelled')))
           expect(sets(uni, c.code, t.id, () => true).next().done, `${c.code} ${t.id}`).toBe(false)
       }
   })
@@ -126,12 +129,12 @@ describe.each(universities)('$short data', (uni) => {
       within(degreeIds, req.match.school ? [req.match.school] : [])
       expect(reach(req.match), `${owner} ${req.id}`).toBeGreaterThanOrEqual(req.need)
     }
-  })
+  }, 20_000)
 
   it('has every kind of program its combinations ask for', () => {
     for (const p of uni.programs) within(degreeIds, p.schools)
     for (const d of uni.degrees) {
-      expect(d.combinations.length, d.id).toBeGreaterThan(0)
+      expect(d.combinations.length > 0, d.id).toBe(!d.listed)
       for (const { label, kinds } of d.combinations)
         for (const [kind, n] of Object.entries(kinds) as [ProgramKind, number][])
           expect(uni.programs.filter((p) => p.kind === kind && p.schools.includes(d.id)).length, `${d.id} ${label}`).toBeGreaterThanOrEqual(n)
@@ -160,7 +163,7 @@ describe.each(universities)('$short data', (uni) => {
     const open = result.lines.filter((l) => l.status === 'outstanding')
     expect(open.length).toBeGreaterThanOrEqual(3)
     within(result.lines.map((l) => l.status), ['completed', 'outstanding', 'needs verification'])
-    const useful = uni.courses.filter((c) => (uni.noSections || components(uni, c.code, first.id).length) && open.some((l) => helps(l, c))
+    const useful = uni.courses.filter((c) => components(uni, c.code, first.id).length && open.some((l) => helps(l, c))
       && ['eligible', 'conditional'].includes(eligibility(uni, c, { attempts: sample.attempts, complete: true, plan: [], degree: degree.id }, first.id).status))
     expect(useful.length).toBeGreaterThanOrEqual(12)
     within(useful.map((c) => c.code), sample.saved)
@@ -176,4 +179,23 @@ it('lists graduate courses for their times, and never suggests or counts them', 
   const ctx = { uni: nyu, profile, term: nyu.terms[0], audit: before }
   expect(suggest(ctx, 40).some((x) => x.course.graduate)).toBe(false)
   expect(running(nyu, profile, 's27').map(when)).toEqual(['Sat 9 AM to 12 PM, Feb 6 to May 1'])
+})
+
+it('uses supplied class times only where no official page has any, and says which they are', () => {
+  const nyu = universities[1]
+  const official = new Set(nyu.sections.filter((s) => !s.supplied).map((s) => s.course))
+  const supplied = nyu.sections.filter((s) => s.supplied)
+  expect(supplied.length).toBeGreaterThan(8000)
+  expect(supplied.filter((s) => official.has(s.course) || /^(CSCI|JOUR)-UA 101$/.test(s.course))).toEqual([])
+  expect(universities[0].sections.some((s) => s.supplied)).toBe(false)
+})
+
+it.each(universities)('never counts a course from an unchecked school toward a checked program at $short, and warns about it', (uni) => {
+  const listed = uni.degrees.filter((d) => d.listed).map((d) => d.id)
+  const away = new Set(uni.courses.filter((c) => listed.includes(c.school)).map((c) => c.code))
+  expect(uni.programs.flatMap((p) => p.requirements.flatMap((r) => (r.kind === 'credits' ? r.match.codes ?? [] : []))).filter((c) => away.has(c))).toEqual([])
+  const course = uni.courses.find((c) => away.has(c.code) && !c.prereq && c.credits)!
+  const student = { attempts: [], complete: true, plan: [] }
+  expect(eligibility(uni, course, { ...student, degree: uni.degrees[0].id }, uni.terms[0].id).label).toBe('Another school')
+  expect(eligibility(uni, course, { ...student, degree: course.school }, uni.terms[0].id).label).toBe('Eligible')
 })

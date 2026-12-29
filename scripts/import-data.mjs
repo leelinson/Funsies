@@ -1,4 +1,5 @@
 // Rebuilds src/data/*.json from the universities' public pages: node scripts/import-data.mjs <empty folder outside the repo>
+// Run scripts/import-supplied.mjs first: other NYU schools have too many courses to carry, so only the ones it says run this spring are read.
 // Pages are fetched one at a time and kept in that folder, so a second run is offline. Never commit the folder.
 // NYU's class search is left out on purpose: bulletins.nyu.edu/robots.txt disallows /class-search/api.
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
@@ -30,19 +31,22 @@ const by = (list, key) => new Map(list.map((x) => [x[key], x]))
 /* University of Toronto */
 
 const SESSIONS = { 20269: 'Fall 2026', 20271: 'Winter 2027' }
-const query = (page) => ({
+/** Other divisions, and the id of the Degree each belongs to. Pathway lists their courses and class times for this winter, not their rules. */
+const DIVISIONS = { ERIN: 'mississauga', SCAR: 'scarborough', APSC: 'engineering', ARCLA: 'architecture', MUSIC: 'music', FPEH: 'kinesiology', FIS: 'information' }
+const query = (page, division) => ({
   courseCodeAndTitleProps: { courseCode: '', courseTitle: '', courseSectionCode: '', searchCourseDescription: false },
-  departmentProps: [], campuses: [], sessions: [...Object.keys(SESSIONS), '20269-20271'], requirementProps: [], instructor: '', courseLevels: [], deliveryModes: [],
-  dayPreferences: [], timePreferences: [], divisions: ['ARTSC'], creditWeights: [], availableSpace: false, waitListable: false, page, pageSize: 20, direction: 'asc',
+  departmentProps: [], campuses: [], sessions: division === 'ARTSC' ? [...Object.keys(SESSIONS), '20269-20271'] : ['20271'], requirementProps: [], instructor: '', courseLevels: [], deliveryModes: [],
+  dayPreferences: [], timePreferences: [], divisions: [division], creditWeights: [], availableSpace: false, waitListable: false, page, pageSize: 20, direction: 'asc',
 })
 async function timetable() {
   const rows = []
-  for (let page = 1, total = 1; rows.length < total; page++) {
-    const { body, date } = await get(`ttb/${page}.json`, TTB, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(query(page)) })
+  for (const division of ['ARTSC', ...Object.keys(DIVISIONS)]) for (let page = 1, total = 1, read = 0; read < total; page++) {
+    const { body, date } = await get(`ttb/${division === 'ARTSC' ? '' : `${division}-`}${page}.json`, TTB, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(query(page, division)) })
     const found = JSON.parse(body).payload.pageableCourse
     if (!found.courses.length) break
     total = found.total
-    rows.push(...found.courses.map((c) => ({ ...c, date })))
+    read += found.courses.length
+    rows.push(...found.courses.map((c) => ({ ...c, date, ...(DIVISIONS[division] && { school: DIVISIONS[division] }) })))
   }
   return rows
 }
@@ -66,12 +70,14 @@ const GROUPS = [, 'Creative and cultural representations', 'Thought, belief and 
 
 async function uoft() {
   const [rows, pages] = [await timetable(), await calendar()]
-  const [offered, listed] = [Map.groupBy(rows, (r) => r.code), by(pages, 'code')]
-  // Codes that end in 3 or 5 are taught at Scarborough and Mississauga.
-  const keep = new Set([...offered.keys(), ...listed.keys()].filter((c) => /[01]$/.test(c)))
+  // Codes that end in 3 or 5 are taught at Scarborough and Mississauga, whoever else lists them.
+  const home = rows.filter((r) => !r.school && /[01]$/.test(r.code))
+  const own = new Set(home.map((r) => r.code))
+  const [offered, listed] = [Map.groupBy([...home, ...rows.filter((r) => r.school && !own.has(r.code))], (r) => r.code), by(pages, 'code')]
+  const keep = new Set([...offered.keys(), ...[...listed.keys()].filter((c) => /[01]$/.test(c))])
 
   // The 15-credit limit counts each three-letter code, so a department with several codes gets one name per code.
-  const names = new Map([...offered].map(([c, [r]]) => [c.slice(0, 3), r.department.name.replace(/^(Department|Dept\.?) of (the )?/i, '')]))
+  const names = new Map([...offered].filter(([, [r]]) => !r.school).map(([c, [r]]) => [c.slice(0, 3), r.department.name.replace(/^(Department|Dept\.?) of (the )?/i, '')]))
   const shared = Map.groupBy(names, ([, n]) => n)
   const dept = (code) => { const p = code.slice(0, 3); const n = names.get(p); return !n ? p : shared.get(n).length > 1 ? `${n} (${p})` : n }
 
@@ -91,18 +97,22 @@ async function uoft() {
   for (const code of [...keep].sort()) {
     const runs = offered.get(code) ?? []
     const page = listed.get(code)
+    // Another division can teach a course that the Arts & Science calendar lists as its own.
+    const school = page ? undefined : runs[0]?.school
     const info = runs[0]?.cmCourseInfo ?? {}
     const breadth = [...(page?.breadth || (info.breadthRequirements ?? []).join(', ')).matchAll(/\((\d)\)/g)].map((m) => +m[1])
     const own = runs.flatMap((r) => r.sections)
     const lectures = own.filter((s) => s.teachMethod === 'LEC')
     const every = (codes) => lectures.length > 0 && lectures.every((s) => codes.includes(s.enrolmentInd))
     const prereq = uoftRule(page?.prereq || text(info.prerequisitesText ?? ''), page?.coreq || text(info.corequisitesText ?? ''))
+    // Some pages list a course among its own corequisites.
+    if (prereq?.all) prereq.all = prereq.all.filter((r) => r.course !== code)
     const exclusions = (page?.exclusion || text(info.exclusionsText ?? '')).match(/\b[A-Z]{3}[A-Z\d]\d{2}[HY]\d\b/g)?.filter((c) => c !== code)
     const [about, more] = excerpt(page?.body || text(info.description ?? ''))
     courses.push({
-      code, title: page?.title ?? runs[0].name, credits: code[6] === 'Y' ? 1 : 0.5, level: +code[3] * 100, dept: dept(code), about, more,
+      code, title: page?.title ?? runs[0].name, credits: code[6] === 'Y' ? 1 : 0.5, level: (/\d/.test(code[3]) ? +code[3] : code.charCodeAt(3) - 64) * 100, dept: school ? '' : dept(code), ...(school && { school }), about, more,
       // shortcut: a course in two breadth categories is filed under the first, allow several when the audit can split credit
-      ...(breadth.length && { group: GROUPS[breadth[0]] }),
+      ...(!school && breadth.length && { group: GROUPS[breadth[0]] }),
       ...(prereq && { prereq }), ...(exclusions?.length && { exclusions: [...new Set(exclusions)] }),
       ...(every(['E']) && { permission: 'The department handles enrolment in this course. Contact it to ask for a place.' }),
       ...(every(['A', 'AP', 'AR1', 'AR2']) && { permission: 'The department has to approve your enrolment request.' }),
@@ -114,7 +124,7 @@ async function uoft() {
     for (const run of runs) {
       const terms = run.sessions.map((s) => SESSIONS[s])
       for (const s of run.sections) {
-        const who = s.cancelInd === 'Y' ? [] : s.instructors.map((i) => person(i, dept(code))).filter(Boolean)
+        const who = s.cancelInd === 'Y' ? [] : s.instructors.map((i) => person(i, school ? `@${school}` : dept(code))).filter(Boolean)
         for (const id of who) for (const t of terms) { const list = (people.get(id).taught[code] ??= []); if (!list.includes(t)) list.push(t) }
         // Full-year sections began in September. Their second half is kept apart, for students already in one.
         if (run.sectionCode === 'Y') {
@@ -125,12 +135,13 @@ async function uoft() {
         const links = (s.linkedMeetingSections ?? []).map((l) => l.teachMethod + l.sectionNumber)
         const online = s.deliveryModes.every((m) => m.mode === 'ASYNC')
         const rooms = [...new Set(s.meetingTimes.map((m) => m.building?.buildingCode ?? ''))]
-        const place = rooms.length === 1 && rooms[0] ? rooms[0].toLowerCase() : undefined
+        // Campuses reuse each other's building codes.
+        const place = rooms.length === 1 && rooms[0] ? `${rooms[0].toLowerCase()}${/^(miss|scar)/.test(school) ? `-${school}` : ''}` : undefined
         if (place) places.set(place, s.meetingTimes[0].building.buildingUrl)
         const capped = s.maxEnrolment > 0 && s.maxEnrolment < 9999
         sections.push({
           course: code, code: s.name, ...(who.length && { instructor: who[0] }), ...(who.length > 1 && { also: who.slice(1) }),
-          meetings: s.meetingTimes.length ? s.meetingTimes.map((m) => [m.start.day, m.start.millisofday / 60000, m.end.millisofday / 60000]).sort((a, b) => a[0] - b[0] || a[1] - b[1]) : online ? 'async' : 'tba',
+          meetings: s.meetingTimes.length ? s.meetingTimes.map((m) => [m.start.day, m.start.millisofday / 60000, m.end.millisofday / 60000, ...({ /* Alternating weeks, counted from the week term starts. */ FIRST_AND_THIRD_WEEK: [1], SECOND_AND_FOURTH_WEEK: [2] }[m.repetitionTime] ?? [])]).sort((a, b) => a[0] - b[0] || a[1] - b[1]) : online ? 'async' : 'tba',
           status: s.cancelInd === 'Y' || run.cancelInd === 'Y' ? 'cancelled' : !capped ? 'unknown' : s.currentEnrolment >= s.maxEnrolment ? 'full' : 'open',
           ...(s.cancelInd !== 'Y' && { seats: [s.currentEnrolment, capped ? s.maxEnrolment : 0, s.currentWaitlist] }), ...(place && { place }),
           ...(links.length && !lectures.every((l) => links.includes(l.name)) && { links }),
@@ -145,7 +156,7 @@ async function uoft() {
     sections, yearLong, places: [...places].sort().map(([id]) => ({ id })) })
   // "Philosophy courses" has to find PHL. A department with several codes gets all of them.
   const subjects = [...Map.groupBy(names, ([, n]) => n)].map(([n, codes]) => [n, codes.map(([p]) => p)])
-  return { courses: courses.length, sections: sections.length, yearLong: yearLong.length, people: people.size, programs: await uoftPrograms(courses, subjects) }
+  return { courses: courses.length, sections: sections.length, yearLong: yearLong.length, people: people.size, programs: await uoftPrograms(courses.filter((c) => !c.school), subjects) }
 }
 
 /** Lists such as "any 300-level ECO course" repeat across programs, so each is stored once and pointed to by number. */
@@ -198,6 +209,9 @@ async function pages(area, what) {
   const { body } = await get(`nyu/${area}_${what}.html`, `${NYU}/${area}/${what}/`)
   return [...new Set([...body.matchAll(new RegExp(`href="/undergraduate/${area}/${what}/([a-z0-9-]+)/"`, 'g'))].map((m) => m[1]))].sort()
 }
+const supplied = JSON.parse(readFileSync(new URL('../src/data/supplied.json', import.meta.url), 'utf8'))
+const running = by(supplied.courses, 'code')
+const OTHER_AREAS = ['arts', 'engineering', 'culture-education-human-development', 'individualized-study', 'liberal-studies', 'nursing', 'professional-studies', 'public-service', 'social-work', 'global-public-health', 'dentistry', 'abu-dhabi']
 const AREA = { 1: 'Quantitative reasoning', 2: 'Physical science', 3: 'Life science', 4: 'Texts and ideas', 5: 'Cultures and contexts', 7: 'Expressive culture' }
 // Department courses the bulletin says can replace a core course. Sequences that need two courses are left out.
 const REPLACES = {
@@ -235,7 +249,7 @@ async function nyuSections(known) {
     const comp = /recitation/i.test(r.title) ? 'RCT' : 'LEC'
     const [, words, h1, m1 = 0, first, h2, m2 = 0, half] = /^([A-Z ,]+)\|? ?(\d+)(?::(\d\d))? ?(?:([AP])M)? ?[-\u2013] ?(\d+)(?::(\d\d))? ?([AP])M$/i.exec(r.time) ?? []
     const days = words?.replace(/Mon|Tues?|Wed|Thur?s?|Fri/g, (d) => (d.startsWith('Th') ? 'R' : d[0])).replace(/[ ,]/g, '')
-    if (!/^[MTWRF]+$/.test(days ?? '') && r.time !== '-' && r.time !== 'Asynchronous') throw new Error(`Unread time "${r.time}" for ${r.course}`)
+    if (!/^[MTWRF]+$/.test(days ?? '') && r.time && r.time !== '-' && r.time !== 'Asynchronous') throw new Error(`Unread time "${r.time}" for ${r.course}`)
     const end = (h2 % 12 + (/p/i.test(half) ? 12 : 0)) * 60 + +m2
     // Often only the end says am or pm. Then the start is the latest reading before it.
     const start = first ? (h1 % 12 + (/p/i.test(first) ? 12 : 0)) * 60 + +m1 : [(h1 % 12 + 12) * 60 + +m1, (h1 % 12) * 60 + +m1].find((t) => t < end)
@@ -295,38 +309,51 @@ async function sternGraduate() {
   return { courses, sections }
 }
 
+/** Some schools number their courses in thousands. */
+const level = (number) => { const size = number < 1000 ? 100 : 1000; return Math.floor((number || 0) / size) * size }
+
 async function nyu() {
   const courses = []
   const names = []
-  for (const area of ['arts-science', 'business']) for (const subject of await pages(area, 'courses')) {
+  for (const area of ['arts-science', 'business', ...OTHER_AREAS]) for (const subject of await pages(area, 'courses')) {
+    const away = OTHER_AREAS.includes(area)
     const url = `${NYU}/${area}/courses/${subject}/`
     const { body, date } = await get(`nyu/${area}_courses_${subject}.html`, url)
     const dept = text(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(body)[1]).replace(/\s*\(.*\)$/, '')
-    names.push([dept, subject.toUpperCase()])
+    if (!away) names.push([dept, subject.toUpperCase()])
     for (const block of body.split('<div class="courseblock">').slice(1)) {
       const field = (name) => text(new RegExp(`detail-${name}[^>]*>([\\s\\S]*?)</span>\\s*</div>`).exec(block)?.[1] ?? '').replace(/^[^:]*:\s*/, '')
       const code = text(/detail-code[^>]*>([\s\S]*?)<\/span>/.exec(block)[1])
-      const number = Number(code.split(' ')[1])
+      const number = parseInt(code.split(' ')[1])
       const hours = text(/detail-hours_html[^>]*>([\s\S]*?)<\/span>/.exec(block)[1])
-      const credits = Number(/^\(([\d.]+) Credits?\)$/.exec(hours)?.[1])
-      // Courses at study away sites use numbers from 9000. Variable credit, such as independent study, can't be counted for you.
-      if (!(number < 9000) || !(credits > 0)) continue
+      const credits = Number(/^\(([\d.]+) Credits?\)$/.exec(hours)?.[1] ?? 0)
+      const runs = running.get(code)
+      // Courses at study away sites use numbers from 9000. Variable credit, such as independent study, can't be counted for you, so it is only here when it has class times.
+      if (away || !(credits > 0)) { if (!runs) continue } else if (!(number < 9000)) continue
       const when = text(/detail-typically_offered[^>]*>([\s\S]*?)<\/span>\s*<\/div>/.exec(block)?.[1] ?? '')
       const [about, more] = excerpt(nyuBody(text(/courseblockextra[^>]*>([\s\S]*?)<\/div>/.exec(block)?.[1] ?? '')))
       const prereq = nyuRule(field('prerequisites'))
       // A workshop that can be repeated names itself, which says nothing to someone who hasn't taken it.
       if (prereq?.any) prereq.any = prereq.any.filter((r) => r.course !== code)
       const group = code.startsWith('CORE-UA') ? AREA[Math.floor(number / 100)] : Object.keys(REPLACES).find((g) => REPLACES[g].includes(code))
-      courses.push({ code, title: text(/detail-title[^>]*>([\s\S]*?)<\/span>/.exec(block)[1]), credits, level: Math.floor(number / 100) * 100, dept, about, more,
+      courses.push({ code, title: text(/detail-title[^>]*>([\s\S]*?)<\/span>/.exec(block)[1]), credits, level: level(number), dept: away ? '' : dept, ...(away && { school: runs.school ?? 'other' }), about, more,
         ...(group && { group }), ...(prereq && { prereq }), seasons: NYU_SEASONS.filter(([, r]) => r.test(when)).map(([s]) => s), url, date })
     }
   }
+  // The bulletin leaves out some courses that run. Only their name is known, so their credits stay at zero and the app says so.
+  const has = new Set(courses.map((c) => c.code))
+  const depts = new Map(names.map(([dept, subject]) => [subject, dept]))
+  for (const { code, title, school } of supplied.courses) if (!has.has(code)) {
+    const [subject, number] = code.split(' ')
+    courses.push({ code, title, credits: 0, level: level(parseInt(number)), dept: school ? '' : depts.get(subject) ?? subject, ...(school && { school }), about: '', seasons: [], url: 'https://bulletins.nyu.edu/class-search/', date: supplied.date })
+  }
+  for (const c of courses) if (c.prereq?.course === c.code) delete c.prereq
   const timed = await nyuSections(by(courses, 'code'))
   // A course on the schedule runs that term, whatever the bulletin says is usual.
-  for (const c of courses) if (!c.seasons.includes('spring') && timed.sections.some((s) => s.course === c.code && s.status !== 'cancelled')) c.seasons.push('spring')
+  for (const c of courses) if (!c.seasons.includes('spring') && (running.has(c.code) || timed.sections.some((s) => s.course === c.code && s.status !== 'cancelled'))) c.seasons.push('spring')
   const graduate = await sternGraduate()
   save('nyu-courses', { date: courses.map((c) => c.date).sort().at(-1), courses: [...by([...courses, ...graduate.courses], 'code').values()], ...timed, sections: [...timed.sections, ...graduate.sections] })
-  return { courses: courses.length, sections: timed.sections.length, people: timed.instructors.length, programs: await nyuPrograms([...by(courses, 'code').values()], names) }
+  return { courses: courses.length, sections: timed.sections.length, people: timed.instructors.length, programs: await nyuPrograms([...by(courses.filter((c) => !c.school && c.credits), 'code').values()], names) }
 }
 
 async function nyuPrograms(courses, subjects) {
