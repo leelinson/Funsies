@@ -123,7 +123,7 @@ export function LandingWeeks({ demo }: { demo: Demo }) {
   const current = ctx.profile.plan.filter((p) => p.term === term.id).flatMap((p) => p.sections)
   return (
     <section className="landing-part landing-weeks" id="timetable" aria-labelledby="landing-weeks">
-      <header><h2 id="landing-weeks">Every week you could have, side by side</h2>
+      <header><h2 id="landing-weeks">Compare the weeks you could have</h2>
         <p>These come from the published sections of {listed(profile.plan.map((p) => p.code))}. Say what matters and the options change.</p>
         <div className="stack tight" role="group" aria-label="What matters to you">{WISHES.map((w) => <label key={w.id} className="check"><input type="checkbox" checked={on.includes(w.id)} onChange={(e) => setOn(e.target.checked ? [...on, w.id] : on.filter((x) => x !== w.id))} />{w.label}</label>)}</div>
       </header>
@@ -137,6 +137,7 @@ export function LandingWeeks({ demo }: { demo: Demo }) {
             <h3>{title(s.name)}</h3>
             <p className="small">{plural(days, 'day')} on campus{earliest !== null && `, ${clock(earliest)} to ${clock(latest!)}`}</p>
             <p className="small soft">{gaps ? `${Math.round(gaps / 30) / 2} hours between classes a week` : 'No gaps between classes'}</p>
+            {s.sections.filter((x) => x.meetings === 'async').map((x) => <p key={x.id} className="small">{x.course} is online, with no set time</p>)}
             {s.misses.length ? s.misses.slice(0, 2).map((m) => <Tag key={m} tone="warn">{m}</Tag>) : <Tag tone="good">{wishes.length ? 'Meets everything you asked' : 'No conflicts'}</Tag>}
             <button type="button" className="btn" aria-pressed={mine} onClick={() => demo.edit((p) => applySections(term.id, ids, uni)({ ...p, plan: profile.plan }), 'New week chosen')}>{mine ? 'Showing above' : 'Use this week'}<span className="sr">, {title(s.name)}</span></button>
           </li>

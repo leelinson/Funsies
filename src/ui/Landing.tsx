@@ -120,7 +120,7 @@ function Coverage({ uni, other, onSwitch }: { uni: University; other: University
       ? `Half and full credits, with ${uni.load.usual} in a usual term. Full-year courses${full ? `, such as ${full},` : ''} hold their place in both terms.`
       : `Mostly four-credit courses, with ${uni.load.usual} in a usual term and room for shorter ones. January and summer terms are planned apart.`],
     ['Programs', uni.degrees.map((d) => `${d.school}: ${d.combinations.map((c) => c.label.toLowerCase()).join(', or ')}.`).join(' ')],
-    [uni.id === 'uoft' ? 'Breadth' : 'Core', areas.map((a) => a.r.text.replace('Sample rule: ', '')).map((t) => t[0].toUpperCase() + t.slice(1)).join(' ')],
+    [uni.id === 'uoft' ? 'Breadth' : 'Core', areas.map(({ school, r }) => `${areas.length > 1 ? `${school}: ` : ''}${r.text.replace('Sample rule: ', '')}`).join(' ')],
     ['Counting twice', share!.shareLimit!.text.replace(/^Sample rule: (.)/, (_, c) => c.toUpperCase())],
     ...(held ? [['Other schools', `Some courses hold seats for their own students. For ${held.code}: ${held.reserved!.text.replace(/^Sample rule: /, '')}`] as [string, string]] : []),
   ]

@@ -55,7 +55,7 @@
 .landing-slot { display: grid; gap: 5px; justify-items: start; }
 
 .landing-weeks { grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); } .landing-weeks > header { order: 1; }
-.landing-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; } .landing-options > li { display: grid; gap: 6px; align-content: start; justify-items: start; } .landing-options .mini-week { width: 100%; margin-block: 4px 6px; } .landing-options .btn { margin-top: 8px; }
+.landing-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 28px; } .landing-options > li { display: grid; gap: 6px; align-content: start; justify-items: start; } .landing-options .mini-week { width: 100%; margin-block: 4px 6px; } .landing-options .btn { margin-top: 8px; }
 
 .landing-rules > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 4px 24px; padding: 13px 0; border-bottom: 1px solid var(--hair); } .landing-rules > div:first-child { border-top: 1px solid var(--line); } .landing-rules dt { font-weight: 560; } .landing-rules dd { max-width: 72ch; }
 .landing-end { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px 48px; padding: 64px var(--gutter); background: var(--canvas); border-block: 1px solid var(--line); } .landing-end p { color: var(--soft); font-size: 15px; max-width: 58ch; margin-top: 8px; }
