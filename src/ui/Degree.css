@@ -11,7 +11,7 @@
 .degree-about { padding: 8px 0 8px 20px; max-width: 76ch; }
 .degree .seg { justify-self: start; } .degree .note:has(.degree-warning .btn) { align-items: center; } .degree .note:has(.degree-warning .btn) > .icon { margin: 0; }
 .degree-warning { flex-wrap: wrap; } .degree-warning > span { flex: 1 1 320px; }
-.degree-total { display: grid; gap: 20px; } .degree-total strong { font-size: 20px; font-weight: 640; letter-spacing: -.012em; } .degree-total > .meter { height: 8px; border-radius: 4px; }
+.degree-total { display: grid; gap: 20px; } .degree-total strong { font-size: 20px; font-weight: 600; letter-spacing: -.012em; } .degree-total > .meter { height: 8px; border-radius: 4px; }
 .degree-line { display: flex; align-items: center; gap: 12px; margin-inline: -12px; padding-inline: 12px; border-radius: 8px; } .degree-line:hover { background: var(--hover); }
 .degree-flip { flex: 1; display: grid; grid-template-columns: 14px 16px minmax(0, 1fr) minmax(0, 1.25fr); align-items: center; gap: 12px; min-height: 64px; } .degree-flip:focus-visible { outline-offset: -2px; }
 .degree-chev { color: var(--soft); transition: transform .15s var(--ease); } .degree-req.open .degree-chev { transform: rotate(90deg); }
@@ -30,7 +30,7 @@
 .degree-links { gap: 4px 16px; } .degree-links a { gap: 3px; }
 
 /* Roadmap */
-.degree-finish { display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: flex-start; justify-content: space-between; } .degree-finish > .grow { flex: 1 1 320px; } .degree-finish strong { font-size: 24px; line-height: 1.25; font-weight: 660; letter-spacing: -.018em; }
+.degree-finish { display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: flex-start; justify-content: space-between; } .degree-finish > .grow { flex: 1 1 320px; } .degree-finish strong { font-size: 24px; line-height: 1.25; font-weight: 600; letter-spacing: -.018em; }
 .degree-caveats { display: grid; gap: 6px; max-width: 76ch; padding: 2px 0 4px 20px; color: var(--soft); }
 .degree-pace { display: flex; align-items: center; gap: 2px; } .degree-pace > :first-child { margin-inline-end: 8px; } .degree-pace output { min-width: 82px; text-align: center; }
 .degree-issue { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 9px 0; } .degree-issue p { flex: 1 1 200px; }
@@ -43,7 +43,7 @@
 .degree-term::before { content: ''; position: absolute; inset: -8px; border-radius: 10px; pointer-events: none; transition: background .12s; z-index: -1; } .degree { isolation: isolate; }
 .degree-term.over-it::before { background: var(--tint); box-shadow: inset 0 0 0 1.5px var(--accent); } .degree-term.trouble::before { background: var(--warn-tint); box-shadow: inset 0 0 0 1.5px var(--warn); }
 .degree-load { height: 3px; background: var(--line); border-radius: 1px; margin-bottom: 4px; } .degree-load i { display: block; height: 100%; background: var(--accent); border-radius: 1px; transition: width .25s var(--ease); } .degree-load.heavy i { background: var(--warn); }
-.degree-heavy { display: inline-flex; align-items: center; gap: 4px; color: var(--warn); font-weight: 550; }
+.degree-heavy { display: inline-flex; align-items: center; gap: 4px; color: var(--warn); font-weight: 500; }
 .degree-past { display: grid; gap: 4px; } .degree-was { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 38px; padding: 0 10px; border-radius: 6px; background: var(--b); color: var(--on-block); } .degree-was :is(.tag, .soft) { color: inherit; } .degree-was .dot { display: none; } .degree-was.now { background: repeating-linear-gradient(135deg, transparent 0 6px, rgb(255 255 255 / .42) 6px 12px), var(--b); } .degree-was.failed { background: var(--canvas); color: var(--ink); } .degree-was .degree-course { overflow: hidden; min-height: 24px; align-items: center; } .degree-was .degree-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
 .degree-undated { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); column-gap: 24px; }
 .degree-courses { display: grid; gap: 6px; } .degree-courses:empty { display: none; }
@@ -63,7 +63,7 @@
 /* Comparing plans */
 .degree-scenarios { gap: 36px; } .degree-wrap { flex-wrap: wrap; } .degree-wrap > div { flex: 1 1 340px; max-width: 70ch; }
 .degree-scroll:focus-visible { outline-offset: 2px; }
-.degree-compare { min-width: 620px; table-layout: fixed; } .degree-compare > thead td { width: 190px; } .degree-compare thead th { color: var(--ink); font-size: 14px; } .degree-compare ul { display: grid; gap: 3px; } .degree-compare tr > :last-child { padding-inline-end: 0; } .degree-compare .alike th[scope='rowgroup'] { padding-top: 28px; font-size: 14px; font-weight: 600; color: var(--ink); }
+.degree-compare { min-width: 620px; table-layout: fixed; } .degree-compare > thead td { width: 190px; } .degree-compare thead th { color: var(--ink); font-size: 14px; } .degree-compare ul { display: grid; gap: 3px; } .degree-compare tr > :last-child { padding-inline-end: 0; } .degree-compare .alike th[scope='rowgroup'] { padding-top: 28px; font-size: 14px; font-weight: 550; color: var(--ink); }
 .degree-plan-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; } .degree-plan-head > :first-child { display: grid; gap: 2px; justify-items: start; font-weight: 400; font-size: 13px; }
 .degree-stacked { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 0 12px; margin-top: 8px; } .degree-stacked > * { padding: 9px 0; border-top: 1px solid var(--hair); }
 .degree-what { display: grid; grid-template-columns: minmax(0, 1fr) 230px 130px auto; gap: 8px 24px; align-items: center; padding: 11px 0; } .degree-what .degree-progress { grid-template-columns: minmax(0, 1fr) 124px; }

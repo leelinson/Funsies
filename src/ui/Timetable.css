@@ -19,14 +19,14 @@
 .timetable-open { display: flex; gap: 10px; align-items: flex-start; } .timetable-open .dot { margin-top: 6px; }
 .timetable-row:has(> .timetable-open) { padding-block: 8px; align-items: flex-start; }
 .timetable-idea { align-items: flex-start; }
-.timetable-name { text-align: start; font-weight: 600; justify-self: start; } .timetable-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.timetable-name { text-align: start; font-weight: 550; justify-self: start; } .timetable-name:hover { text-decoration: underline; text-underline-offset: 3px; }
 .timetable-hatch { width: 10px; height: 10px; border-radius: 3px; flex: none; border: 1px solid var(--edge); background: repeating-linear-gradient(135deg, var(--edge) 0 1px, transparent 1px 4px); }
 .timetable-days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .timetable-days .pill { justify-content: center; padding: 0; }
 .timetable-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: end; }
 .timetable-fix { white-space: normal; text-align: start; font-size: 13px; min-height: 28px; padding: 3px 10px; }
 
 .timetable-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); flex: 1 1 100%; gap: 4px; }
-.timetable-strip button { display: grid; justify-items: center; align-content: center; min-height: 48px; border-radius: 8px; font-weight: 550; color: var(--soft); }
+.timetable-strip button { display: grid; justify-items: center; align-content: center; min-height: 48px; border-radius: 8px; font-weight: 500; color: var(--soft); }
 .timetable-strip button[aria-pressed='true'] { background: var(--tint); color: var(--accent); }
 
 .timetable-time { width: 62px; flex: none; }
