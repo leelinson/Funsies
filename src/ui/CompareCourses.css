@@ -1,0 +1,21 @@
+.versus-scroll { overflow: auto; overscroll-behavior-x: contain; } .versus-scroll:focus-visible { outline-offset: -2px; }
+.versus { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: calc(128px + var(--n) * 190px); }
+.versus :is(td, th) { text-align: start; vertical-align: top; padding: 11px 20px 11px 0; border-bottom: 1px solid var(--hair); font-weight: 400; }
+.versus tr > :first-child { width: 148px; } .versus tbody th { color: var(--soft); font-size: 13px; font-weight: 520; } .versus thead td { padding-top: 0; padding-bottom: 14px; border-bottom-color: var(--line); }
+.versus-modal .layer-body { grid-auto-rows: max-content; padding-top: 6px; } .versus-modal .section { padding-top: 12px; }
+.versus .versus-codes > * { position: sticky; top: -6px; z-index: 2; background: var(--raised); border: 0; padding-block: 8px 2px; }
+/* Column names stay in view wherever nothing has to scroll sideways. */
+@media (min-width: 1240px) { .versus-scroll { overflow: visible; } }
+.versus-prof { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; } .versus td ul { display: grid; gap: 3px; } .versus .mini-week { max-width: 200px; margin: 6px 0 4px; }
+.versus-name { font-size: 15px; font-weight: 600; line-height: 1.35; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; } .versus-name:hover { text-decoration-color: currentcolor; }
+.versus-do { display: flex; gap: 4px; align-items: center; margin-top: 10px; }
+.versus-best { display: grid; gap: 2px; margin-top: 10px; font-size: 13px; color: var(--accent); font-weight: 520; }
+.versus-find { display: flex; align-items: center; gap: 8px; padding: 0 9px; border-bottom: 1px solid var(--hair); } .versus-find input { flex: 1; min-height: 36px; border: 0; background: none; outline: 0; } .versus-none { padding: 6px 9px; }
+@media (max-width: 767px) {
+  /* The label gets its own line, so two courses still sit side by side. */
+  .versus, .versus :is(thead, tbody) { display: block; min-width: calc(var(--n) * 142px); } .versus thead.sr { display: none; }
+  .versus-scroll:is([data-n='1'], [data-n='2']) { overflow: visible; } .versus tr.versus-codes { position: sticky; top: -6px; z-index: 2; background: var(--raised); padding: 0; border: 0; } .versus .versus-codes > * { position: static; }
+  .versus tr { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0 14px; padding: 10px 0; border-bottom: 1px solid var(--hair); }
+  .versus :is(td, th) { padding: 0; border: 0; } .versus tr > :first-child { width: auto; grid-column: 1 / -1; padding-bottom: 5px; } .versus thead td:first-child { display: none; } .versus thead th:nth-child(2) { width: auto; grid-column: auto; }
+  .versus-do { flex-wrap: wrap; } .versus-find input { min-height: 44px; font-size: 16px; }
+}
