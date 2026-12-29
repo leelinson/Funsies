@@ -1,6 +1,5 @@
 import type { Attempt, Course, Degree, Instructor, Requirement, Rule, University } from '../domain/types'
 import { sections } from './sections'
-import { reviews } from './uoft-reviews'
 
 // Everything here is invented. Designators end in X so no code can be mistaken for a real course.
 const CREATIVE = 'Creative and cultural representations'
@@ -719,7 +718,7 @@ export const uoft: University = {
     { id: 'f30', name: 'Fall 2030', season: 'fall', start: '2030-09-03', end: '2030-12-03', published: false },
     { id: 'w31', name: 'Winter 2031', season: 'winter', start: '2031-01-06', end: '2031-04-04', published: false },
   ],
-  courses, sections: [...winter, ...fall], instructors, reviews,
+  courses, sections: [...winter, ...fall], instructors,
   places: [
     { id: 'sable', name: 'Sable Hall', area: 'Central quad' },
     { id: 'lantern', name: 'Lantern Building', area: 'Central quad' },

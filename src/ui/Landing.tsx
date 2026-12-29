@@ -2,7 +2,6 @@
 import { Moon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { universities } from '../data'
-import { hasReviews } from '../domain/reviews'
 import { encode } from '../domain/discover'
 import type { Profile, University } from '../domain/types'
 import { listed } from '../domain/audit'
@@ -13,7 +12,7 @@ import { LandingProfs, LandingSearch, LandingWeeks } from './LandingTools'
 import { sampleProfile, useStore, type Route, type View } from './store'
 import './Landing.css'
 
-const used = (p: Profile) => !!(p.degree || p.programs.length || p.attempts.length || p.plan.length || p.saved.length || p.reviews.length)
+const used = (p: Profile) => !!(p.degree || p.programs.length || p.attempts.length || p.plan.length || p.saved.length)
 
 export function Landing({ flipTheme }: { flipTheme: () => void }) {
   const { uni: mine, profile, enter, change, open } = useStore()
@@ -76,7 +75,7 @@ export function Landing({ flipTheme }: { flipTheme: () => void }) {
         </section>
       </main>
       <footer className="landing-foot">
-        <p><strong>This version runs on sample data.</strong> Courses, professors, reviews, times and degree rules are invented for {listed(universities.map((u) => u.name))}. Do not use them for real decisions.</p>
+        <p><strong>This version runs on sample data.</strong> Courses, professors, times and degree rules are invented for {listed(universities.map((u) => u.name))}. Do not use them for real decisions.</p>
         <p>Pathway is not affiliated with, endorsed by or connected to either university. It never registers you in anything: that still happens in {universities.map((u) => `${u.registrar.name} at ${u.short}`).join(' and ')}.</p>
       </footer>
       {ask && <Modal title={`You already have a ${uni.short} plan`} label="Replace your plan" width={460} onClose={() => setAsk(null)}
@@ -94,7 +93,7 @@ function Tabs({ uni }: { uni: University }) {
     ['What do I still need?', audit.name, 'Each requirement in plain words, with the courses that settle it'],
     ['Am I allowed to take it?', catalogue.name, 'Checked against the courses you have taken'],
     ['When does it run?', sections.name, 'Every section, marked fits or conflict against your week'],
-    ['Who is teaching, and how hard is it?', 'Rate My Professors', hasReviews(uni) ? 'Teaching, difficulty and workload beside the section you are choosing' : 'A link to each professor there, beside the section you are choosing'],
+    ['Who is teaching, and how hard is it?', 'Rate My Professors', 'A link to each professor there, beside the section you are choosing'],
     ['Does it all work together?', 'A spreadsheet, or your head', 'Your week and your degree update as you choose'],
     ['How do I enrol?', uni.registrar.name, `Still ${uni.registrar.name}. You leave here with the exact section codes`],
   ]

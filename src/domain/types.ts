@@ -62,32 +62,6 @@ export type Place = { id: string; name: string; area: string }
 
 export type Instructor = { id: string; name: string; title: string; dept: string; taught: Record<string, string[]> }
 
-export const TAGS = [
-  'Clear lectures', 'Fair grading', 'Tough exams', 'Heavy reading', 'Helpful feedback', 'Engaging', 'Fast paced',
-  'Group work', 'Well organized', 'Hard to follow', 'Lectures recorded', 'Attendance matters',
-] as const
-export type Review = {
-  id: string
-  instructor: string
-  course: string
-  /** Term name, such as 'Fall 2025'. */
-  term: string
-  /** 1 to 5. Difficulty 5 is hardest and is never treated as bad teaching. */
-  overall: number
-  difficulty: number
-  again: boolean
-  clarity?: number
-  organization?: number
-  fairness?: number
-  /** Hours a week outside class. */
-  hours?: number
-  tags: string[]
-  text?: string
-  date: string
-  /** 'demo' ships with the sample data. 'mine' was written in this browser and only its author sees it. */
-  source: 'demo' | 'mine'
-}
-
 export type Term = {
   id: string
   name: string
@@ -154,7 +128,6 @@ export type University = {
   /** Minutes before the listed end that classes actually finish. */
   endsEarly?: number
   instructors: Instructor[]
-  reviews: Review[]
   unsupported: string[]
   sample: { degree: string; programs: string[]; attempts: Attempt[]; saved: string[]; paste: string }
 }
@@ -200,5 +173,4 @@ export type Profile = {
   term: string
   /** Planned credits per main term, used only to project graduation. */
   pace: number
-  reviews: Review[]
 }

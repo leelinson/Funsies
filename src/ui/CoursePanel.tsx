@@ -1,16 +1,15 @@
 'use client'
-import { ArrowUpRight, CalendarCheck, CalendarDays, CalendarX, CircleCheck, CircleHelp, Clock, GitCompareArrows, GraduationCap, PenLine, type LucideIcon } from 'lucide-react'
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowUpRight, CalendarCheck, CalendarDays, CalendarX, CircleHelp, Clock, GitCompareArrows, GraduationCap, type LucideIcon } from 'lucide-react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { NO_FILTERS, encode, facts } from '../domain/discover'
 import { setSections } from '../domain/edit'
-import { digest, externalSources, hasReviews, reviewsFor } from '../domain/reviews'
 import { chain } from '../domain/roadmap'
 import { check, clashes, running, swaps, when } from '../domain/timetable'
-import type { Course, Review } from '../domain/types'
-import { CheckList, Demo, FitTag, Fold, Icon, IconButton, Menu, MiniWeek, Panel, Scale, Tag } from './kit'
-import { AddCourse, ProfScore, SaveCourse, SectionPicker } from './parts'
+import type { Course, } from '../domain/types'
+import { CheckList, FitTag, Fold, Icon, IconButton, MiniWeek, Panel } from './kit'
+import { AddCourse, RatingsLink, SaveCourse, SectionPicker } from './parts'
 import { counted as countedIn, hours, progress, timesOf } from './exploreFacts'
-import { courseOf, credits, plural, profOf, useUni } from './store'
+import { courseOf, credits, useUni } from './store'
 import './CoursePanel.css'
 
 /** A professor opens on top of this panel, so going back should land where the student was reading. */
@@ -86,7 +85,7 @@ function Body({ course }: { course: Course }) {
         <Answer icon={bad.length ? CalendarX : { fits: CalendarCheck, clash: CalendarX, unknown: CircleHelp, none: CalendarDays }[x.fitTimes.state]} tone={bad.length ? 'bad' : ({ fits: 'good', clash: 'bad', unknown: 'warn', none: 'none' } as const)[x.fitTimes.state]}>
           <p className="strong">{bad.length ? `${bad.map((s) => s.code).join(' and ')} overlaps your timetable` : planned.length ? `In your ${term.name} timetable` : x.fitTimes.text}</p>
           <p className="soft small">Usually runs in {seasons}.</p></Answer>
-        <Answer icon={Clock} tone="none">{work ? <><p className="strong">{work.text} hours a week outside class</p><p className="soft small">From {work.from}. This term may differ.</p></> : <p>Workload unknown. No past syllabus or reviews yet.</p>}</Answer>
+        <Answer icon={Clock} tone="none">{work ? <><p className="strong">{work.text} hours a week outside class</p><p className="soft small">From {work.from}. This term may differ.</p></> : <p>Workload unknown. No past syllabus yet.</p>}</Answer>
       </ul>
     </section>
 
@@ -99,7 +98,7 @@ function Body({ course }: { course: Course }) {
       <SectionPicker course={course} />
     </section>
 
-    <Reviews course={course} />
+    <Teachers course={course} />
 
     <section className="section"><h2>How you are graded</h2>
       {course.syllabus ? <>
@@ -112,49 +111,24 @@ function Body({ course }: { course: Course }) {
     <Leads code={code} />
 
     <section className="section"><h2>Check the official pages</h2>
-      <ul className="course-links">{[uni.links.catalogue, uni.links.sections, { name: uni.registrar.name, url: uni.registrar.url }, ...externalSources(uni)].map((l) => (
+      <ul className="course-links">{[uni.links.catalogue, uni.links.sections, { name: uni.registrar.name, url: uni.registrar.url }].map((l) => (
         <li key={l.name}><a href={l.url} target="_blank" rel="noreferrer">{l.name}<Icon as={ArrowUpRight} size={13} /><span className="sr"> opens in a new tab</span></a></li>))}</ul>
       <p className="soft small">This sample course is invented, so you won't find it there. Pathway doesn't register you: that happens in {uni.registrar.name}.</p>
     </section>
   </>
 }
 
-function Reviews({ course }: { course: Course }) {
-  const { uni, ctx, term, go } = useUni()
-  const [who, setWho] = useState('')
-  const [all, setAll] = useState(false)
-  const { rating } = facts(ctx, course)
-  const list = reviewsFor(ctx, { course: course.code, ...(who && { instructor: who }) })
-  const reviewed = new Set(reviewsFor(ctx, { course: course.code }).map((r) => r.instructor))
+function Teachers({ course }: { course: Course }) {
+  const { uni, term, go } = useUni()
   const now = new Set(uni.sections.flatMap((s) => (s.course === course.code && s.term === term.id && s.status !== 'cancelled' && s.instructor) || []))
-  const people = uni.instructors.filter((i) => now.has(i.id) || i.taught[course.code] || reviewed.has(i.id)).sort((a, b) => Number(now.has(b.id)) - Number(now.has(a.id)))
-  const shown = list.filter((r) => r.text)
-  return <section className="section"><header><h2>Professors and reviews</h2>{hasReviews(uni) && <Demo>Demo reviews</Demo>}</header>
-    {people.length > 0 && <ul className="list">{people.map((i) => <li key={i.id} className="course-prof">
+  const people = uni.instructors.filter((i) => now.has(i.id) || i.taught[course.code]).sort((a, b) => Number(now.has(b.id)) - Number(now.has(a.id)))
+  return <section className="section"><h2>Professors</h2>
+    {people.length ? <ul className="list">{people.map((i) => <li key={i.id} className="course-prof">
       <div className="grow"><button type="button" className="link" onClick={() => go({ prof: i.id })}>{i.name}</button>
-        <p className="soft small">{now.has(i.id) ? `Teaches it in ${term.name}` : i.taught[course.code] ? `Taught it in ${i.taught[course.code].at(-1)}` : 'Taught it before'}</p></div>
-      <ProfScore id={i.id} course={course.code} />
-    </li>)}</ul>}
-    {rating ? <>
-      <Scale rows={[['Teaching', rating.overall], ['Clear', rating.clarity], ['Organized', rating.organization], ['Fair grading', rating.fairness], ['Difficulty', rating.difficulty]]} />
-      <p className="soft small">Averages of {plural(rating.count, 'demo review')}, {rating.range}.{rating.few ? ' Too few to show a pattern.' : ` ${Math.round(rating.again * 100)}% would take it again.`} A high difficulty means hard, not badly taught.</p>
-      {digest(rating).length > 0 && <ul className="course-digest">{digest(rating).map((d) => <li key={d}><Icon as={CircleCheck} size={14} />{d}</li>)}</ul>}
-    </> : <p className="soft">{hasReviews(uni) ? 'No reviews of this course yet.' : 'Pathway has no ratings of its own yet. The links open each professor on Rate My Professors.'}</p>}
-    <div className="row wrap">
-      {reviewed.size > 1 && <select className="select course-who" aria-label="Show reviews about" value={who} onChange={(e) => setWho(e.target.value)}><option value="">Reviews about anyone</option>{people.filter((i) => reviewed.has(i.id)).map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</select>}
-      {people.length > 0 && <Menu trigger={<><Icon as={PenLine} />Write a review</>}><h3>Who taught you?</h3>{people.map((i) => <button key={i.id} type="button" onClick={() => go({ review: i.id })}>{i.name}</button>)}</Menu>}
-    </div>
-    {shown.length > 0 && <ul className="list">{(all ? shown : shown.slice(0, 2)).map((r) => <Quote key={r.id} review={r} />)}</ul>}
-    {shown.length > 2 && !all && <button type="button" className="btn course-all" onClick={() => setAll(true)}>Show all {shown.length} written reviews</button>}
+        <p className="soft small">{now.has(i.id) ? `Teaches it in ${term.name}` : `Taught it in ${i.taught[course.code].at(-1)}`}</p></div>
+      <RatingsLink uni={uni} name={i.name} />
+    </li>)}</ul> : <p className="soft">Not announced yet.</p>}
   </section>
-}
-
-const Quote = ({ review: r }: { review: Review }) => {
-  const { uni } = useUni()
-  return <li className="course-quote">
-    <p className="row wrap"><span className="nums strong">{r.overall} of 5</span><span className="soft small">Difficulty {r.difficulty} of 5</span><span className="grow" />{r.source === 'mine' ? <Tag>Yours, only you see it</Tag> : <Demo />}</p>
-    <p>{r.text}</p><p className="soft small">{profOf(uni, r.instructor)?.name}, {r.term}</p>
-  </li>
 }
 
 function Leads({ code }: { code: string }) {

@@ -1,7 +1,6 @@
 import type { Context } from '../domain/context'
 import { applySections, applyVariation } from '../domain/edit'
 import { carried } from '../domain/roadmap'
-import { reviewsFor, summarise } from '../domain/reviews'
 import { check, clash, clock, components, hitsBlock, measure, missed, running, siblings, walkMinutes, type Metrics, type Schedule } from '../domain/timetable'
 import type { Block, Day, Meeting, Planned, Profile, Section, University } from '../domain/types'
 
@@ -49,7 +48,7 @@ export function agenda(uni: University, day: Day, sections: Section[], blocks: B
   })
 }
 
-export type Option = Pick<Schedule, 'name' | 'sections' | 'metrics' | 'misses' | 'rating' | 'tight' | 'unknown'> & {
+export type Option = Pick<Schedule, 'name' | 'sections' | 'metrics' | 'misses' | 'tight' | 'unknown'> & {
   id: string
   kind: 'now' | 'saved' | 'found'
   conflicts: Conflict[]
@@ -60,10 +59,8 @@ export type Option = Pick<Schedule, 'name' | 'sections' | 'metrics' | 'misses' |
 function describe(ctx: Context, sections: Section[], plan: Planned[]) {
   const { uni, profile } = ctx
   const walking = { ...ctx, profile: { ...profile, prefs: { ...profile.prefs, travel: true } } }
-  const rated = [...new Set(sections.flatMap((s) => s.instructor ?? []))].flatMap((id) => summarise(reviewsFor(ctx, { instructor: id }))?.overall ?? [])
   return {
     sections, metrics: measure(sections), misses: missed(ctx, sections),
-    rating: rated.length ? rated.reduce((a, b) => a + b, 0) / rated.length : null,
     tight: sections.reduce((n, s, i) => n + check(walking, s, sections.slice(i + 1)).tight.length, 0),
     unknown: sections.filter((s) => s.meetings === 'tba').map((s) => `${s.course} ${s.code}`),
     conflicts: conflicts(uni, sections, profile.blocks),
@@ -95,7 +92,6 @@ const MEASURES: Measure[] = [
   { value: (o) => o.metrics.earliest && -o.metrics.earliest, step: 30, good: (o) => `Nothing before ${time('earliest')(o)}`, cost: (o) => `A ${time('earliest')(o)} start` },
   { value: (o) => o.metrics.latest, step: 30, good: (o) => `Done by ${time('latest')(o)}`, cost: (o) => `Class until ${time('latest')(o)}` },
   { value: (o) => o.metrics.gaps, step: 30, good: (o) => (o.metrics.gaps ? `Only ${minutes(o.metrics.gaps)} between classes all week` : 'No gaps between classes'), cost: (o) => `${minutes(o.metrics.gaps)} between classes over the week` },
-  { value: (o) => o.rating && -Math.round(o.rating * 10), step: 1, good: (o) => `Highest demo teaching average, ${o.rating!.toFixed(1)}`, cost: (o) => `Lowest demo teaching average, ${o.rating!.toFixed(1)}` },
 ]
 /** What picking this one gains and costs next to the others. Says nothing about a measure they all share. */
 export function tradeoff(o: Option, all: Option[]): { good: string[]; cost: string[] } {

@@ -1,13 +1,11 @@
 'use client'
 import { Clock, Lock, LockOpen, MapPin, Trash2 } from 'lucide-react'
-import { useState } from 'react'
 import { dropCourse, setSections, toggleLock } from '../domain/edit'
-import { digest, hasReviews, reviewsFor, summarise } from '../domain/reviews'
 import { around, check, clashes, components, explain, swaps, when } from '../domain/timetable'
 import type { Section } from '../domain/types'
-import { Demo, Icon, IconButton, Note, Panel, Scale, Segmented, Tag } from './kit'
-import { COMPONENTS, ProfScore, SectionPicker } from './parts'
-import { courseOf, plural, profOf, sectionsOf, useUni } from './store'
+import { Icon, IconButton, Note, Panel, Segmented, Tag } from './kit'
+import { COMPONENTS, RatingsLink, SectionPicker } from './parts'
+import { courseOf, profOf, sectionsOf, useUni } from './store'
 import { codes } from './TimetableFacts'
 
 export type Picked = { code: string; comp?: string }
@@ -55,7 +53,7 @@ export function TimetableInspector({ picked, onPick, onClose, preview }: { picke
       })}</ul>
     </section>}
 
-    {s?.instructor && <Teacher key={s.instructor} id={s.instructor} code={code} />}
+    {s?.instructor && <Teacher key={s.instructor} id={s.instructor} />}
 
     {!elsewhere && <SectionPicker course={course} only={comp} />}
   </Panel>
@@ -77,22 +75,13 @@ function Chosen({ s }: { s: Section }) {
   </div>
 }
 
-function Teacher({ id, code }: { id: string; code: string }) {
-  const { uni, ctx, profile, change, go } = useUni()
-  const [all, setAll] = useState(false)
-  const own = summarise(reviewsFor(ctx, { instructor: id, course: code }))
-  const sum = own ?? summarise(reviewsFor(ctx, { instructor: id }))
+function Teacher({ id }: { id: string }) {
+  const { uni, profile, change, go } = useUni()
   const who = profOf(uni, id)
   if (!who) return null
   const liked = profile.prefs.instructors.includes(id)
-  const themes = sum ? digest(sum) : []
   return <section className="section" aria-labelledby="timetable-teacher">
-    <header><h2 id="timetable-teacher"><button type="button" className="link" onClick={() => go({ prof: id })}>{who.name}</button></h2><ProfScore id={id} course={code} /></header>
-    {sum ? <>
-      <Scale rows={[['Clarity', sum.clarity], ['Organization', sum.organization], ['Fair grading', sum.fairness], ['Difficulty', sum.difficulty]]} />
-      <p className="small soft"><Demo>Demo reviews</Demo> {own ? `Of ${code}` : 'Of their other courses'}, {sum.range}.{sum.hours !== null && ` About ${Math.round(sum.hours)} hours a week outside class.`}{sum.few && ` Only ${plural(sum.count, 'review')}, too few to show a pattern.`}</p>
-      {themes.length > 0 && <ul className="small stack tight">{themes.slice(0, all ? undefined : 2).map((t) => <li key={t}>{t}</li>)}{themes.length > 2 && !all && <li><button type="button" className="link" onClick={() => setAll(true)}>{plural(themes.length - 2, 'more theme')}</button></li>}</ul>}
-    </> : hasReviews(uni) && <p className="small soft">Nobody has reviewed {who.name} yet, so there is nothing to go on here.</p>}
+    <header><h2 id="timetable-teacher"><button type="button" className="link" onClick={() => go({ prof: id })}>{who.name}</button></h2><RatingsLink uni={uni} name={who.name} /></header>
     <label className="check"><input type="checkbox" checked={liked} onChange={() => change((p) => ({ ...p, prefs: { ...p.prefs, instructors: liked ? p.prefs.instructors.filter((x) => x !== id) : [...p.prefs.instructors, id] } }))} />Prefer {who.name} when finding timetables</label>
   </section>
 }

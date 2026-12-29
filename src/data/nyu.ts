@@ -1,5 +1,4 @@
 import type { Attempt, Course, Degree, Instructor, Requirement, Season, Term, University } from '../domain/types'
-import { reviews } from './nyu-reviews'
 import { sections } from './sections'
 
 // Everything here is invented. Subjects end in UX so no code can be mistaken for a real course.
@@ -348,7 +347,6 @@ const instructors: Instructor[] = [
   { id: 'trevi', name: 'Giacinta Trevinholm', title: 'Senior lecturer', dept: 'Writing', taught: { 'EXPO-UX 5': ['Fall 2025', 'Spring 2026', 'Fall 2026'], 'CRWR-UX 220': ['Spring 2025'] } },
   { id: 'castl', name: 'Thandeka Castlemoor', title: 'Lecturer', dept: 'Creative writing', taught: { 'CRWR-UX 100': ['Fall 2025'], 'CRWR-UX 210': ['Spring 2026'], 'EXPO-UX 5': ['Fall 2026'] } },
   { id: 'okafo', name: 'Emeka Okaforde', title: 'Associate professor', dept: 'Core program', taught: { 'CORE-UX 20': ['Fall 2025', 'Fall 2026'], 'CORE-UX 51': ['Spring 2026'], 'CORE-UX 62': ['January 2026'] } },
-  // Has taught before but nobody has written a review.
   { id: 'vanho', name: 'Pieter Vanhollow', title: 'Professor', dept: 'Core program', taught: { 'CORE-UX 5': ['Spring 2026'], 'CORE-UX 8': ['Fall 2025'] } },
   { id: 'lysan', name: 'Petra Lysanderoth', title: 'Professor', dept: 'Biology', taught: { 'BIOL-UX 11': ['Spring 2025', 'Spring 2026'], 'CORE-UX 24': ['Fall 2025'] } },
   { id: 'quill', name: 'Odalys Quillfeather', title: 'Clinical associate professor', dept: 'Psychology', taught: { 'PSYC-UX 1': ['Fall 2024', 'Fall 2025', 'Fall 2026'], 'PSYC-UX 125': ['Spring 2026'], 'PSYC-UX 232': ['Spring 2025'] } },
@@ -764,7 +762,7 @@ export const nyu: University = {
     { id: 'f27', name: 'Fall 2027', season: 'fall', start: '2027-09-01', end: '2027-12-14', published: true },
     ...later,
   ],
-  degrees, courses, instructors, reviews,
+  degrees, courses, instructors,
   // Made-up class numbers, one per section.
   sections: [...spring, ...fall].map((s, i) => ({ ...s, officialId: String(10203 + i * 17) })),
   places: [

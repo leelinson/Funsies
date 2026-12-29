@@ -21,7 +21,7 @@ export const uni = (more: Partial<University> = {}): University => ({
   ],
   courses: [], sections: [], instructors: [], programs: [], unsupported: [], sample: { degree: '', programs: [], attempts: [], paste: '', saved: [] },
   city: '', links: { catalogue: { name: '', url: '' }, sections: { name: '', url: '' }, audit: { name: '', url: '' } },
-  load: { usual: 2.5, max: 3, summerMax: 1 }, degrees: [], places: [], walk: {}, walkWithin: 5, reviews: [], ...more,
+  load: { usual: 2.5, max: 3, summerMax: 1 }, degrees: [], places: [], walk: {}, walkWithin: 5, ...more,
 })
 export const LETTERS = ['F', 'D', 'D+', 'C-', 'C', 'C+', 'B-', 'B', 'B+', 'A-', 'A']
 

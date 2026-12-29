@@ -6,7 +6,7 @@ import { audit, helps, matches } from '../src/domain/audit'
 import { parseHistory } from '../src/domain/history'
 import { eligibility, evaluate } from '../src/domain/rules'
 import { clash, components, sets } from '../src/domain/timetable'
-import { TAGS, type Course, type Match, type ProgramKind, type Rule } from '../src/domain/types'
+import { type Course, type Match, type ProgramKind, type Rule } from '../src/domain/types'
 
 const flat = (r: Rule): Rule[] => [r, ...('all' in r ? r.all : 'any' in r ? r.any : 'of' in r ? r.of : []).flatMap(flat)]
 const unique = (list: string[]) => expect(list.filter((x, i) => list.indexOf(x) !== i)).toEqual([])
@@ -48,7 +48,7 @@ describe.each(universities)('$short data', (uni) => {
   }
 
   it('has unique ids and codes', () => {
-    for (const list of [uni.courses.map((c) => ({ id: c.code })), uni.sections, uni.instructors, uni.programs, uni.degrees, uni.terms, uni.places, uni.reviews])
+    for (const list of [uni.courses.map((c) => ({ id: c.code })), uni.sections, uni.instructors, uni.programs, uni.degrees, uni.terms, uni.places])
       unique(list.map((x) => x.id))
     unique(uni.instructors.map((i) => i.name))
     for (const p of [...uni.degrees, ...uni.programs]) unique(p.requirements.map((r) => r.id))
@@ -152,17 +152,8 @@ describe.each(universities)('$short data', (uni) => {
     }
   })
 
-  it('has teaching history and demo reviews that agree', () => {
+  it('has teaching history for courses that exist', () => {
     within(codes, uni.instructors.flatMap((i) => Object.keys(i.taught)))
-    within([...TAGS], uni.reviews.flatMap((r) => r.tags))
-    for (const r of uni.reviews) {
-      expect(uni.instructors.find((i) => i.id === r.instructor)?.taught[r.course] ?? [], `${r.id} ${r.instructor} ${r.course}`).toContain(r.term)
-      expect(r.source).toBe('demo')
-      expect(r.date, r.id).toMatch(ISO)
-      expect(r.date <= uni.dataAsOf, r.id).toBe(true)
-      for (const n of [r.overall, r.difficulty, r.clarity ?? 1, r.organization ?? 1, r.fairness ?? 1]) expect([1, 2, 3, 4, 5], r.id).toContain(n)
-      expect(r.hours ?? 1, r.id).toBeGreaterThan(0)
-    }
   })
 
   it('covers the awkward cases', () => {
@@ -174,9 +165,6 @@ describe.each(universities)('$short data', (uni) => {
     expect(requirements.some((r) => r.req.kind === 'manual')).toBe(true)
     const choice = uni.courses.filter((c) => new Set(all.filter((s) => s.course === c.code && s.term === first.id).flatMap((s) => s.instructor ?? [])).size > 1)
     expect(choice.length).toBeGreaterThanOrEqual(3)
-    const counts = uni.instructors.map((i) => uni.reviews.filter((r) => r.instructor === i.id).length)
-    expect(Math.min(...counts)).toBe(0)
-    expect(Math.max(...counts)).toBeGreaterThanOrEqual(10)
   })
 
   it('has a sample student with valid history and real choices left', () => {

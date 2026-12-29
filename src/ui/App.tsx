@@ -15,7 +15,6 @@ import { Overview } from './Overview'
 import { Palette, SCREENS } from './Palette'
 import { ProfPanel } from './ProfPanel'
 import { Professors } from './Professors'
-import { ReviewForm } from './ReviewForm'
 import { Saved } from './Saved'
 import { Setup } from './Setup'
 import { StoreProvider, credits, courseOf, hue, useStore, useUni, type Toast, type View } from './store'
@@ -121,7 +120,7 @@ function Shell({ flip }: { flip: () => void }) {
             <hr /><button type="button" onClick={() => open('degree', { tab: 'roadmap' })}>Plan later terms in the roadmap</button>
           </Menu>
           <span className="only-wide"><Menu className="demo" label="About the sample data" trigger={<><Icon as={FlaskConical} size={12} />Sample data</>}>
-            <p className="small" style={{ padding: 9, width: 280 }}>Courses, professors, reviews, times and rules here are invented for {uni.name}, so you can try everything. Nothing is official, and Pathway is not affiliated with the university.</p>
+            <p className="small" style={{ padding: 9, width: 280 }}>Courses, professors, times and rules here are invented for {uni.name}, so you can try everything. Nothing is official, and Pathway is not affiliated with the university.</p>
             <a href={uni.links.catalogue.url} target="_blank" rel="noreferrer">Official {uni.links.catalogue.name}</a>
           </Menu></span>
           <span className="only-wide"><IconButton icon={Sun} label="Switch light or dark" onClick={flip} /></span>
@@ -135,13 +134,12 @@ function Shell({ flip }: { flip: () => void }) {
         ))}
         <Menu className="" trigger={<><Icon as={Ellipsis} size={20} />More</>}>
           <button type="button" onClick={() => open('professors')}><Icon as={User} />Professors</button><button type="button" onClick={() => open('saved')}><Icon as={Bookmark} />Saved</button><hr />{more}{theme}
-          <p className="small soft" style={{ padding: 9 }}>Sample data. Courses, professors, reviews and rules are invented.</p>
+          <p className="small soft" style={{ padding: 9 }}>Sample data. Courses, professors and rules are invented.</p>
         </Menu>
       </nav>
       {route.prof ? <ProfPanel key={route.prof} id={route.prof} /> : route.course && <CoursePanel key={route.course} code={route.course} />}
       {kind === 'courses' && <CompareCourses codes={list.split(',')} />}
       {kind === 'profs' && <CompareProfs ids={list.split(',')} />}
-      {route.review && <ReviewForm id={route.review} />}
       {palette && <Palette flipTheme={flip} />}
       {help && <Modal title="Keyboard shortcuts" label="Keyboard shortcuts" width={440} onClose={() => setHelp(false)}>
         <dl className="shortcuts">

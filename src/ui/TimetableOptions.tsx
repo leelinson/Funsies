@@ -1,7 +1,6 @@
 'use client'
 import { Check, Minus, Plus, Trash2 } from 'lucide-react'
 import { useDeferredValue, useMemo, useState } from 'react'
-import { hasReviews } from '../domain/reviews'
 import { deleteVariation } from '../domain/edit'
 import { clock, generate, when } from '../domain/timetable'
 import type { Section } from '../domain/types'
@@ -52,7 +51,7 @@ export function TimetableOptions({ onEdit }: { onEdit: (d: Draft) => void }) {
           : 'There were too many combinations to check them all, so one that fits may still exist.'}</Note>}
         {!result.schedules.length && <Nothing problems={result.problems} fixes={result.fixes} />}
         {rows.length > 0 && <table className="timetable-table">
-          <thead><tr><th scope="col">Timetable</th><th scope="col">Class days</th><th scope="col">Starts</th><th scope="col">Ends</th><th scope="col">Between classes</th>{hasReviews(uni) && <th scope="col">Demo teaching</th>}<th scope="col"><span className="sr">Choose</span></th></tr></thead>
+          <thead><tr><th scope="col">Timetable</th><th scope="col">Class days</th><th scope="col">Starts</th><th scope="col">Ends</th><th scope="col">Between classes</th><th scope="col"><span className="sr">Choose</span></th></tr></thead>
           <tbody>{rows.map((o) => {
             const on = o !== now && same(o.sections, now.sections)
             const { good, cost } = fair.includes(o) ? tradeoff(o, fair) : { good: [], cost: [] }
@@ -70,7 +69,6 @@ export function TimetableOptions({ onEdit }: { onEdit: (d: Draft) => void }) {
               <td data-label="Starts">{m.earliest === null ? 'Not set' : clock(m.earliest)}</td>
               <td data-label="Ends">{m.latest === null ? 'Not set' : clock(m.latest)}</td>
               <td data-label="Between classes">{minutes(m.gaps)}</td>
-              {hasReviews(uni) && <td data-label="Demo teaching">{o.rating === null ? <span className="soft">No reviews</span> : `${o.rating.toFixed(1)} of 5`}</td>}
               <td className="timetable-act">{o === now ? null : <span className="row">{on ? <Tag tone="good" icon={Check}>In use</Tag> : <button type="button" className="btn" onClick={() => use(o)}>Use<span className="sr"> {o.name}</span></button>}
                 {o.kind === 'saved' && <IconButton icon={Trash2} label={`Delete ${o.name}`} onClick={() => change(deleteVariation(o.id), `${o.name} deleted`)} />}</span>}</td>
             </tr>

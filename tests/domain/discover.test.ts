@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { audit } from '../../src/domain/audit'
 import type { Context } from '../../src/domain/context'
 import { NO_FILTERS, decode, discover, encode, facts, parseIntent, suggest, type Filters } from '../../src/domain/discover'
-import type { Course, Day, Degree, Planned, Profile, Review, Section, University } from '../../src/domain/types'
+import type { Course, Day, Degree, Planned, Profile, Section, University } from '../../src/domain/types'
 import { at, course as base, random, section, uni } from './fixtures'
 
 const course = (code: string, title: string, dept: string, more: Partial<Course> = {}) =>
@@ -33,8 +33,6 @@ const sections = [
 ]
 const instructors = [['osei', 'Amara Osei'], ['garcia', 'Zoé García'], ['chen', 'Lee Chen']].map(([id, name]) => ({ id, name, title: '', dept: '', taught: {} }))
 let n = 0
-const reviews = (instructor: string, code: string, overall: number, difficulty: number, count = 5): Review[] => Array.from({ length: count }, () =>
-  ({ id: `r${n++}`, instructor, course: code, term: 'Fall 2025', overall, difficulty, again: true, tags: [], date: '2026-01-01', source: 'demo' }))
 const breadth = { id: 'breadth', label: 'Breadth', text: '', kind: 'spread' as const, groups: [LIVING, SOCIETY], each: 0.5, count: 2 }
 const degree = (more: Degree['requirements'] = []): Degree => ({
   id: 'arts', name: 'Arts', school: 'arts', combinations: [], limits: [],
@@ -47,11 +45,11 @@ const context = (profile: Partial<Profile> = {}, more: Partial<University> = {},
   const u = uni({
     groupLabel: 'Breadth', places: [], walk: {}, walkWithin: 5, degrees: deg ? [deg] : [], courses, sections, instructors,
     terms: from.terms.map((t) => ({ ...t, name: t.id === 'fall' ? 'Fall 2026' : 'Winter 2027', season: t.id as 'fall', published: true })),
-    reviews: [...reviews('osei', 'ECX320H1', 4.6, 2, 11), ...reviews('garcia', 'PSX240H1', 3, 4)], ...more,
+    ...more,
   })
   const p: Profile = {
     degree: 'arts', programs: [], attempts: [done('ECX101H1')], complete: true, saved: [], name: '', plan: [], away: [], scenarios: [], variations: [], blocks: [],
-    prefs: { daysOff: [], notBefore: null, notAfter: null, maxGap: null, avoidFull: false, travel: true, instructors: [] }, term: 'fall', pace: 2, reviews: [], ...profile,
+    prefs: { daysOff: [], notBefore: null, notAfter: null, maxGap: null, avoidFull: false, travel: true, instructors: [] }, term: 'fall', pace: 2, ...profile,
   }
   return { uni: u, profile: p, term: u.terms.find((t) => t.id === p.term)!, audit: deg && audit(u, deg, [], p.attempts, p.plan) }
 }
@@ -75,10 +73,7 @@ test('everyday phrases become filters, with nothing left over', () => {
     ['courses that count toward my degree', { counts: true }],
     ['courses that fit my timetable', { fits: true }, ['Fits your timetable']],
     ['fits in my schedule', { fits: true }],
-    ['courses with highly rated professors', { minRating: 4 }, ['Professor rated 4 or higher']],
-    ['good profs', { minRating: 4 }],
     ['courses with a manageable workload', { maxHours: 7 }, ['Up to 7 hours a week']],
-    ['easy 200-level psychology', { maxDifficulty: 2.5, level: [200], dept: ['Psychology'] }],
     ['economics after 11am', { dept: ['Economics'], notBefore: 660 }, ['Nothing before 11 AM', 'Economics']],
     ['300 level economics I can take', { level: [300], dept: ['Economics'], eligible: true }],
     ['nothing before 10', { notBefore: 600 }, ['Nothing before 10 AM']],
@@ -125,6 +120,8 @@ test('plain searches stay exactly as typed', () => {
 })
 
 test('a word that would empty the list is set aside, and said so', () => {
+  // Pathway has no ratings, so it says it can't sort by them instead of pretending to.
+  expect(parse('highly rated 200-level psychology')).toEqual({ text: 'psychology', level: [200], read: ['200-level', '"psychology"', 'Ignored "highly rated"'] })
   expect(parse('whimsical economics after 11')).toEqual({ text: 'economics', notBefore: 660, read: ['Nothing before 11 AM', '"economics"', 'Ignored "whimsical"'] })
   expect(parse('ECX999 no fridays')).toMatchObject({ text: 'ecx999' })
 })
@@ -164,17 +161,13 @@ test('unannounced times never pass a time filter; online without set times does'
   expect(why(ctx, { fits: true })).toMatchObject({ 'Times not announced yet': 1 })
 })
 
-test('unrated is not badly rated, and unknown workload or difficulty is said', () => {
-  expect(codes(ctx, { minRating: 4 })).toEqual(['BIX150H1', 'ECX320H1', 'ECX101H1'])
-  expect(why(ctx, { minRating: 4 })).toMatchObject({ 'No professor rating yet': 3, 'Professor rated under 4': 3 })
-  expect(codes(ctx, { maxDifficulty: 2.5 })).toEqual(['ECX320H1'])
-  expect(why(ctx, { maxDifficulty: 2.5 })).toEqual({ 'Difficulty above 2.5': 1, 'No demo reviews, so difficulty is unknown': 8 })
+test('unknown workload is said, not guessed', () => {
   expect(codes(ctx, { maxHours: 7 })).toEqual(['ECX320H1'])
   expect(why(ctx, { maxHours: 7 })).toMatchObject({ 'Workload unknown': 8, 'Can take more than 7 hours a week': 1 })
 })
 
 test('hidden counts match what turning the filter off brings back', () => {
-  const f = only({ eligible: true, daysOff: [5], open: true, minRating: 3, level: [200, 300] })
+  const f = only({ eligible: true, daysOff: [5], open: true, level: [200, 300] })
   const { results, hidden } = discover(ctx, f)
   expect(hidden.length).toBeGreaterThan(0)
   const by = Map.groupBy(hidden, (h) => JSON.stringify(h.off))
@@ -208,19 +201,15 @@ test('fit covers the whole course, names what is in the way, and offers one comp
 test('shown sections match the time filters', () => {
   const [x] = discover(ctx, only({ text: 'ECX320H1', daysOff: [1, 2, 3] })).results
   expect(x.fitTimes.sets!.map((s) => s.code)).toEqual(['LEC2', 'TUT1'])
-  expect(x.reasons.join()).not.toContain('Osei')
 })
 
 test('reasons are about this student, best first', () => {
   const c = context({ plan: [planned('PSX240H1', 'PSX240H1 LEC1')] })
   const say = (code: string, x = c) => facts(x, courses.find((k) => k.code === code)!).reasons
   expect(say('BIX150H1')).toEqual(['Counts toward Breadth: Living things', 'Fits your Fall 2026 timetable', 'No prerequisites'])
-  expect(say('ECX320H1')).toEqual(['Fits your Fall 2026 timetable', 'Taught by Amara Osei, rated 4.6 from 11 demo reviews', 'About 4 to 6 hours a week in one past syllabus'])
+  expect(say('ECX320H1')).toEqual(['Fits your Fall 2026 timetable', 'About 4 to 6 hours a week in one past syllabus'])
   expect(say('RSX230H1', ctx)).toEqual(['No prerequisites', 'Unlocks 1 later course'])
   expect(say('ECX101H1')).toEqual([])
-  // Too few reviews to recommend anyone by.
-  const few = context({}, { reviews: reviews('osei', 'ECX320H1', 5, 2, 4) })
-  expect(say('ECX320H1', few).join()).not.toContain('Osei')
 })
 
 test('with no search, useful courses lead and unavailable ones trail', () => {
@@ -247,12 +236,12 @@ test('suggestions are varied, open to the student and offered', () => {
 test('filters survive a link, and junk does not', () => {
   const all = only({
     text: "crème & co ~ 50% -_- 'x'", dept: ['Art history', 'Économie'], group: ['Thought, belief and behaviour'], level: [100, 300], credits: [0.5], daysOff: [1, 5], notBefore: 0, notAfter: 1020,
-    minRating: 4.5, maxDifficulty: 2.5, maxHours: 7, noPrereq: true, eligible: true, fits: true, open: true, offered: true, counts: true, req: 'uoft-economics:upper_1', instructor: 'a-b',
+    maxHours: 7, noPrereq: true, eligible: true, fits: true, open: true, offered: true, counts: true, req: 'uoft-economics:upper_1', instructor: 'a-b',
   })
   expect(decode(encode(all))).toEqual(all)
   expect(encode(all)).toMatch(/^[\w.~-]+$/)
   expect(encode(NO_FILTERS)).toBe('')
-  for (const junk of ['', '~~', 'level', 'level-', 'level-x', 'nope-1', '__proto__-1', 'constructor-1', 'eligible-true', 'minRating-abc', 'daysOff-9', 'text-_zzzzzzzzz_', '%%%'])
+  for (const junk of ['', '~~', 'level', 'level-', 'level-x', 'nope-1', '__proto__-1', 'constructor-1', 'eligible-true', 'maxHours-abc', 'daysOff-9', 'text-_zzzzzzzzz_', '%%%'])
     expect(decode(junk), junk).toEqual(NO_FILTERS)
   expect(decode('level-300-x~eligible-1~zz-3')).toEqual(only({ level: [300], eligible: true }))
 })
@@ -262,8 +251,7 @@ test('quick enough to run on each keystroke', () => {
   const int = (k: number) => Math.floor(rand() * k)
   const many = Array.from({ length: 60 }, (_, i) => course(`AAX${100 + i}H1`, `Topic ${i} economics`, i % 2 ? 'Economics' : 'Biology', { group: LIVING, ...(i > 20 && { prereq: { course: `AAX${100 + int(20)}H1` } }) }))
   const list = many.flatMap((x) => [0, 1, 2, 3].map((i) => section(`${x.code} ${i < 2 ? 'LEC' : 'TUT'}${i}`, [at((1 + int(5)) as Day, 9 + int(8), 18)], { instructor: 'osei' })))
-  const rated = many.flatMap((x) => reviews('osei', x.code, 4, 3, 4))
-  const c = context({ plan: many.slice(0, 4).map((x) => planned(x.code, `${x.code} LEC0`, `${x.code} TUT2`)) }, { courses: many, sections: list, reviews: rated })
+  const c = context({ plan: many.slice(0, 4).map((x) => planned(x.code, `${x.code} LEC0`, `${x.code} TUT2`)) }, { courses: many, sections: list })
   const times = ['e', 'economics after 11am that fit my timetable', 'economcs topc'].map((q) => {
     const start = performance.now()
     discover(c, parseIntent(c, q).filters)

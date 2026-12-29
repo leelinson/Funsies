@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react'
 import { DAYS, clock, siblings } from '../domain/timetable'
 import type { Block, Day, Prefs } from '../domain/types'
 import { Icon, IconButton, Modal } from './kit'
-import { ProfScore } from './parts'
 import { profOf, useUni } from './store'
 import { minutes } from './TimetableFacts'
 
@@ -121,7 +120,7 @@ export function Preferences() {
         <div role="group" aria-labelledby={`timetable-prof-${code}`}>{ids.map((id) => (
           <label key={id} className="check"><input type="checkbox" checked={prefs.instructors.includes(id)}
             onChange={() => set({ instructors: prefs.instructors.includes(id) ? prefs.instructors.filter((x) => x !== id) : [...prefs.instructors, id] })} />
-            <span className="grow">{profOf(uni, id)?.name}</span><span className="small"><ProfScore id={id} course={code} /></span></label>
+            <span className="grow">{profOf(uni, id)?.name}</span></label>
         ))}</div></div>)}
     </fieldset>}
   </div>

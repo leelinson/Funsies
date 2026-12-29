@@ -38,7 +38,7 @@
 .landing-tabs table { border-collapse: collapse; width: 100%; } .landing-tabs th, .landing-tabs td { text-align: start; vertical-align: top; padding: 13px 24px 13px 0; border-bottom: 1px solid var(--hair); } .landing-tabs thead th { font-size: 13px; font-weight: 520; color: var(--soft); padding-top: 0; border-bottom-color: var(--line); }
 .landing-tabs tbody th { font-weight: 560; width: 32%; } .landing-tabs tbody td:nth-child(2) { width: 25%; } .landing-only { display: none; }
 
-#search.landing-part { grid-template-columns: minmax(0, 1fr); } #search > header { justify-self: start; }
+#search.landing-part { grid-template-columns: minmax(0, 1fr); } #search > header { justify-self: start; position: static; }
 .landing-search { display: grid; gap: 14px; justify-items: start; } .landing-search > :is(.list, .landing-ask) { width: 100%; }
 .landing-ask { display: flex; align-items: center; gap: 12px; padding-inline: 18px; border: 1px solid var(--edge); border-radius: 10px; background: var(--raised); color: var(--soft); } .landing-ask:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .landing-ask input { flex: 1; min-height: 56px; border: 0; background: none; outline: 0; font-size: 18px; color: var(--ink); } .landing-ask input::placeholder { color: var(--soft); opacity: 1; }
@@ -50,7 +50,6 @@
 .landing-versus { width: 100%; border-collapse: collapse; table-layout: fixed; } .landing-versus th, .landing-versus td { text-align: start; vertical-align: top; padding: 11px 24px 11px 0; border-bottom: 1px solid var(--hair); } .landing-versus thead > tr > * { border-bottom-color: var(--line); } .landing-versus thead td { width: 24%; }
 .landing-versus tbody th { font-weight: 500; color: var(--soft); } .landing-versus tbody th small { display: block; font-weight: 400; font-size: 12.5px; }
 .landing-prof { display: block; font-size: 16px; letter-spacing: -.01em; }
-.landing-bar-cell { display: flex; align-items: center; gap: 10px; } .landing-bar-cell i { height: 8px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 62%, var(--page)); } .landing-bar-cell i.hard { background: repeating-linear-gradient(135deg, var(--edge) 0 2px, transparent 2px 5px); } .landing-bar-cell b { font-weight: 600; }
 .landing-slot { display: grid; gap: 5px; justify-items: start; }
 
 .landing-weeks { grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); } .landing-weeks > header { order: 1; }

@@ -3,11 +3,11 @@ import { Bookmark, CalendarPlus, Check, ChevronDown, Clock, ExternalLink, GitCom
 import { useLayoutEffect, useRef } from 'react'
 import { facts } from '../domain/discover'
 import { choose, dropCourse, moveCourse, planCourse, toggleSaved } from '../domain/edit'
-import { externalSources, hasReviews, reviewsFor, summarise } from '../domain/reviews'
+import { ratingsUrl } from '../domain/ratings'
 import { offering } from '../domain/roadmap'
 import { around, check, clashes, components, explain, when } from '../domain/timetable'
 import type { Course, Section, University } from '../domain/types'
-import { Icon, IconButton, Menu, Score, Tag } from './kit'
+import { Icon, IconButton, Menu, Tag } from './kit'
 import { hue, profOf, useUni } from './store'
 
 export const COMPONENTS: Record<string, string> = { LEC: 'Lecture', TUT: 'Tutorial', PRA: 'Practical', RCT: 'Recitation', LAB: 'Lab' }
@@ -73,17 +73,10 @@ export function AddCourse({ course, primary }: { course: Course; primary?: boole
   </span>
 }
 
-/** Ratings Pathway may not show, one click away. */
-export const RatingsLink = ({ uni, name }: { uni: University; name: string }) => externalSources(uni, name).map((x) => (
-  <a key={x.id} className="link small ratings-out" href={x.url} target="_blank" rel="noreferrer">{x.name}<Icon as={ExternalLink} size={13} /><span className="sr"> for {name} (opens in a new tab)</span></a>))
-
-/** Average teaching score of one instructor, for one course when enough reviews are about it, or where to find ratings when Pathway has none. */
-export function ProfScore({ id, course }: { id: string; course?: string }) {
-  const { uni, ctx } = useUni()
-  if (!hasReviews(uni)) return <RatingsLink uni={uni} name={profOf(uni, id)!.name} />
-  const own = course ? summarise(reviewsFor(ctx, { instructor: id, course })) : null
-  return <Score of={own && !own.few ? own : summarise(reviewsFor(ctx, { instructor: id }))} />
-}
+/** Pathway holds no ratings. This opens the person in Rate My Professors' own search. */
+export const RatingsLink = ({ uni, name }: { uni: University; name: string }) => (
+  <a className="link small ratings-out" href={ratingsUrl(uni, name)} target="_blank" rel="noreferrer">Rate My Professors<Icon as={ExternalLink} size={13} /><span className="sr"> for {name} (opens in a new tab)</span></a>
+)
 
 /**
  * Every section of a course in the term being planned, with who teaches it and whether it fits, chosen in place.
@@ -120,7 +113,7 @@ export function SectionPicker({ course, only }: { course: Course; /** One compon
               {s.links && <span className="small soft">Goes with {s.links.join(' or ')}</span>}
             </span>
           </label>
-          {who ? <div className="option-prof"><button type="button" className="link" onClick={() => go({ prof: who.id })}>{who.name}</button><ProfScore id={who.id} course={course.code} /></div>
+          {who ? <div className="option-prof"><button type="button" className="link" onClick={() => go({ prof: who.id })}>{who.name}</button><RatingsLink uni={uni} name={who.name} /></div>
             : comp === 'LEC' && <div className="option-prof soft small">Instructor not announced</div>}
         </div>
       })}

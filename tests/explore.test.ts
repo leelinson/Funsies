@@ -27,7 +27,7 @@ describe.each(universities.map((u) => u.id))('%s explore', (id) => {
   })
 
   it('gives every filter a chip that removes it', () => {
-    let f = { ...NO_FILTERS, dept: ['Economics', 'Statistics'], level: [200], credits: [1], daysOff: [1, 5] as (1 | 5)[], notBefore: 600, notAfter: 1020, minRating: 4, maxDifficulty: 3,
+    let f = { ...NO_FILTERS, dept: ['Economics', 'Statistics'], level: [200], credits: [1], daysOff: [1, 5] as (1 | 5)[], notBefore: 600, notAfter: 1020,
       maxHours: 7, noPrereq: true, eligible: true, fits: true, open: true, offered: true, counts: true, req: ctx.audit!.lines[0].key, instructor: ctx.uni.instructors[0].id, group: ['x'] }
     const ids = chips(ctx, f).map((c) => c.id)
     expect(new Set(ids).size).toBe(ids.length)
@@ -43,9 +43,7 @@ describe.each(universities.map((u) => u.id))('%s explore', (id) => {
     expect(groups[0].items.every((x) => x.helping.length && x.fit.status !== 'blocked')).toBe(true)
   })
 
-  it('never ranks a few reviews above enough of them, or unknown workload as light', () => {
-    const rank = sorted(all, 'rated').map((x) => (!x.rating ? 0 : x.rating.few ? 1 : 2))
-    expect(rank).toEqual(rank.toSorted((a, b) => b - a))
+  it('never ranks unknown workload as light', () => {
     const known = sorted(all, 'light').map((x) => hours(x) !== null)
     expect(known.indexOf(false)).toBeGreaterThan(known.lastIndexOf(true))
   })
@@ -58,12 +56,9 @@ describe.each(universities.map((u) => u.id))('%s explore', (id) => {
   })
 
   it('claims an advantage only when it is known and not shared', () => {
-    const rated = all.filter((x) => x.rating && !x.rating.few)
-    const few = all.find((x) => x.rating?.few)!
-    expect([...strengths([few, rated[0]]).values()].flat()).not.toContain('Highest rated')
-    expect([...strengths([rated[0], rated[0]]).values()].flat()).toEqual([])
-    expect([...strengths([rated[0]]).values()].flat()).toEqual([])
-    const [a, b] = [rated.find((x) => hours(x))!, all.find((x) => !hours(x))!]
+    expect([...strengths([all[0], all[0]]).values()].flat()).toEqual([])
+    expect([...strengths([all[0]]).values()].flat()).toEqual([])
+    const [a, b] = [all.find((x) => hours(x))!, all.find((x) => !hours(x))!]
     expect([...strengths([a, b]).values()].flat()).not.toContain('Lightest workload')
   })
 
