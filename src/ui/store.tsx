@@ -1,0 +1,254 @@
+'use client'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { universities } from '../data'
+import { audit, effect, type Audit } from '../domain/audit'
+import type { Context } from '../domain/context'
+import type { Attempt, Block, Course, Degree, Planned, Prefs, Profile, Program, Review, Scenario, Section, Term, University, UniversityId, Variation } from '../domain/types'
+
+type Doc = { v: 2; uni: UniversityId | null; profiles: Partial<Record<UniversityId, Profile>> }
+
+const KEY = 'pathway:v2'
+const OLD = 'pathway:v1'
+export const blank = (uni: University): Profile => ({
+  degree: null, programs: [], attempts: [], complete: false, saved: [], name: 'Main plan', plan: [], scenarios: [], variations: [],
+  blocks: [], prefs: { daysOff: [], notBefore: null, notAfter: null, maxGap: null, avoidFull: false, travel: true, instructors: [] },
+  term: uni.terms[0].id, pace: uni.load.usual, reviews: [],
+})
+
+/** Stored data can be old or hand-edited: keep known keys only and drop references that no longer exist. */
+export function clean(uni: University, p: Record<string, unknown>): Profile {
+  const base = blank(uni)
+  const list = <T,>(v: unknown): T[] => (Array.isArray(v) ? v.filter((x) => x && typeof x !== 'number') : [])
+  const course = (c: unknown) => uni.courses.some((x) => x.code === c)
+  const term = (t: unknown) => uni.terms.some((x) => x.id === t)
+  const text = (v: unknown, or: string) => (typeof v === 'string' && v ? v.slice(0, 80) : or)
+  const plan = (v: unknown) => {
+    const seen = new Set<string>()
+    return list<Planned>(v).filter((x) => course(x.code) && term(x.term) && !seen.has(x.code) && seen.add(x.code)).map((x): Planned => ({
+      code: x.code, term: x.term, ...(x.locked === true && { locked: true }),
+      sections: list<string>(x.sections).filter((id) => uni.sections.some((s) => s.id === id && s.course === x.code && s.term === x.term)),
+    }))
+  }
+  // Version 1 held one `program` and took the school from it.
+  const programs = (v: unknown) => list<string>(v).filter((id) => uni.programs.some((x) => x.id === id))
+  const chosen = programs(p.programs ?? [p.program])
+  const degree = (v: unknown, from: string[]) =>
+    uni.degrees.find((d) => d.id === v)?.id ?? uni.programs.find((x) => x.id === from[0])?.schools[0] ?? null
+  const prefs = (p.prefs ?? {}) as Partial<Prefs> & { freeFriday?: boolean }
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+  return {
+    degree: degree(p.degree, chosen), programs: chosen,
+    attempts: list<Attempt>(p.attempts).filter((a) => typeof a.code === 'string' && (a.status === 'done' || a.status === 'now')),
+    complete: p.complete === true, saved: [...new Set(list<string>(p.saved).filter(course))], name: text(p.name, base.name), plan: plan(p.plan),
+    scenarios: list<Scenario>(p.scenarios).filter((s) => typeof s.id === 'string').map((s) => {
+      const own = programs(s.programs)
+      return { id: s.id, name: text(s.name, 'Plan'), degree: degree(s.degree, own), programs: own, plan: plan(s.plan) }
+    }),
+    variations: list<Variation>(p.variations).filter((v) => typeof v.id === 'string' && term(v.term))
+      .map((v) => ({ id: v.id, name: text(v.name, 'Timetable'), term: v.term, plan: plan(v.plan).filter((x) => x.term === v.term) })),
+    blocks: list<Block>(p.blocks).filter((b) => typeof b.id === 'string' && Array.isArray(b.days) && num(b.start) !== null && num(b.end) !== null && b.start < b.end)
+      .map((b) => ({ ...b, label: text(b.label, 'Busy') })),
+    prefs: {
+      daysOff: Array.isArray(prefs.daysOff) ? prefs.daysOff.filter((d) => [1, 2, 3, 4, 5].includes(d)) : prefs.freeFriday ? [5] : [],
+      notBefore: num(prefs.notBefore), notAfter: num(prefs.notAfter), maxGap: num(prefs.maxGap),
+      avoidFull: prefs.avoidFull === true, travel: prefs.travel !== false,
+      instructors: list<string>(prefs.instructors).filter((id) => uni.instructors.some((i) => i.id === id)),
+    },
+    term: term(p.term) ? (p.term as string) : base.term,
+    pace: Math.min(uni.load.max, Math.max(Number(uni.creditStep), num(p.pace) ?? base.pace)),
+    reviews: list<Review>(p.reviews).filter((r) => typeof r.id === 'string' && course(r.course) && uni.instructors.some((i) => i.id === r.instructor) && num(r.overall) !== null)
+      .map((r) => ({ ...r, tags: list<string>(r.tags), source: 'mine' as const })),
+  }
+}
+
+function load(): Doc {
+  const empty: Doc = { v: 2, uni: null, profiles: {} }
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem(OLD) ?? 'null')
+    if (!raw || (raw.v !== 1 && raw.v !== 2)) return empty
+    const profiles: Doc['profiles'] = {}
+    for (const uni of universities) {
+      const p = raw.profiles?.[uni.id]
+      if (p && typeof p === 'object') profiles[uni.id] = clean(uni, p)
+    }
+    return { v: 2, uni: universities.some((u) => u.id === raw.uni) ? raw.uni : null, profiles }
+  } catch {
+    return empty
+  }
+}
+
+export const VIEWS = ['home', 'overview', 'degree', 'explore', 'timetable', 'professors', 'saved', 'setup'] as const
+export type View = (typeof VIEWS)[number]
+/**
+ * Everything on screen that Back, reload and links should restore.
+ * `course` and `prof` open side panels; `prof` sits on top of `course`. `compare` is 'courses:A,B' or 'profs:a,b'.
+ */
+export type Route = {
+  view: View
+  tab?: string
+  course?: string
+  prof?: string
+  compare?: string
+  /** Encoded course filters. */
+  f?: string
+  /** Instructor id to review. */
+  review?: string
+  checklist?: '1'
+}
+const FIELDS = ['tab', 'course', 'prof', 'compare', 'f', 'review', 'checklist'] as const
+
+function readRoute(uni: UniversityId | null): Route {
+  const p = new URLSearchParams(location.search)
+  const view = p.get('view') as View
+  return {
+    view: VIEWS.includes(view) ? view : uni ? 'overview' : 'home',
+    ...Object.fromEntries(FIELDS.flatMap((k) => (p.get(k) ? [[k, p.get(k)]] : []))),
+  }
+}
+
+export type Toast = { id: number; text: string; detail?: string; undo?: () => void }
+type Store = {
+  /** Null until a university is picked. */
+  uni: University | null
+  profile: Profile
+  term: Term
+  degree: Degree | null
+  programs: Program[]
+  audit: Audit | null
+  route: Route
+  toast: Toast | null
+  saveFailed: boolean
+  palette: boolean
+  setPalette: (open: boolean) => void
+  /** Opens a university, optionally replacing its profile. */
+  enter: (id: UniversityId, profile?: Profile) => void
+  /**
+   * Changes the profile. Pass `say` to show a message with Undo; what the change did to the degree is added to it.
+   * Prefer the edits in domain/edit.ts.
+   */
+  change: (fn: (p: Profile) => Profile, say?: string) => void
+  /** Merges into the current route. `replace` skips a new Back entry: use it for typing and for closing things. */
+  go: (to: Partial<Route>, replace?: boolean) => void
+  /** Opens a screen from a clean state: panels, filters and tabs are dropped unless given. */
+  open: (view: View, to?: Partial<Route>) => void
+  dismiss: () => void
+}
+const Ctx = createContext<Store | null>(null)
+
+export function auditOf(uni: University, p: Pick<Profile, 'degree' | 'programs' | 'attempts' | 'plan'>): Audit | null {
+  const degree = uni.degrees.find((d) => d.id === p.degree)
+  return degree ? audit(uni, degree, uni.programs.filter((x) => p.programs.includes(x.id)), p.attempts, p.plan) : null
+}
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [doc, setDoc] = useState<Doc>(load)
+  const [route, setRoute] = useState<Route>(() => readRoute(doc.uni))
+  const [toast, setToast] = useState<Toast | null>(null)
+  const [saveFailed, setSaveFailed] = useState(false)
+  const [palette, setPalette] = useState(false)
+  const latest = useRef(doc)
+  const routeRef = useRef(route)
+
+  const commit = useCallback((next: Doc) => {
+    latest.current = next
+    setDoc(next)
+    try {
+      localStorage.setItem(KEY, JSON.stringify(next))
+      setSaveFailed(false)
+    } catch {
+      setSaveFailed(true)
+    }
+  }, [])
+
+  useEffect(() => {
+    const back = (e: PopStateEvent) => {
+      routeRef.current = e.state?.route ?? readRoute(latest.current.uni)
+      setRoute(routeRef.current)
+    }
+    addEventListener('popstate', back)
+    return () => removeEventListener('popstate', back)
+  }, [])
+
+  const show = useCallback((replace: boolean, next: Route) => {
+    const query = new URLSearchParams(Object.entries(next).filter((e): e is [string, string] => !!e[1]))
+    const how = replace ? 'replaceState' : 'pushState'
+    // Embedded previews may refuse URL changes; the app still works from state.
+    try {
+      history[how]({ route: next }, '', `${location.pathname}?${query}`)
+    } catch {
+      try { history[how]({ route: next }, '') } catch { /* state only */ }
+    }
+    routeRef.current = next
+    setRoute(next)
+  }, [])
+  const go = useCallback<Store['go']>((to, replace = false) => show(replace, { ...routeRef.current, ...to }), [show])
+  const open = useCallback<Store['open']>((view, to) => show(false, { view, ...to }), [show])
+
+  const change = useCallback<Store['change']>((fn, say) => {
+    const before = latest.current
+    const uni = universities.find((u) => u.id === before.uni)
+    if (!uni) return
+    const old = before.profiles[uni.id] ?? blank(uni)
+    const next = fn(old)
+    if (next === old) return
+    commit({ ...before, profiles: { ...before.profiles, [uni.id]: next } })
+    if (say) setToast({
+      id: Date.now(), text: say, detail: effect(auditOf(uni, old), auditOf(uni, next)) || undefined,
+      undo: () => {
+        commit({ ...latest.current, profiles: { ...latest.current.profiles, [uni.id]: old } })
+        setToast(null)
+      },
+    })
+  }, [commit])
+
+  const dismiss = useCallback(() => setToast(null), [])
+  const enter = useCallback<Store['enter']>((id, profile) => {
+    const now = latest.current
+    commit({ ...now, uni: id, profiles: profile ? { ...now.profiles, [id]: profile } : now.profiles })
+    setToast(null)
+  }, [commit])
+
+  const value = useMemo<Store>(() => {
+    const uni = universities.find((u) => u.id === doc.uni) ?? null
+    const from = uni ?? universities[0]
+    const profile = (uni && doc.profiles[uni.id]) ?? blank(from)
+    return {
+      uni, profile, route, toast, saveFailed, palette, setPalette, enter, change, go, open,
+      term: from.terms.find((t) => t.id === profile.term) ?? from.terms[0],
+      degree: from.degrees.find((d) => d.id === profile.degree) ?? null,
+      programs: from.programs.filter((p) => profile.programs.includes(p.id)),
+      audit: uni ? auditOf(uni, profile) : null,
+      dismiss,
+    }
+  }, [doc, route, toast, saveFailed, palette, enter, change, go, open, dismiss])
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
+
+export function useStore() {
+  const s = useContext(Ctx)
+  if (!s) throw new Error('useStore outside StoreProvider')
+  return s
+}
+/** For everything shown after a university is picked. `ctx` is what the domain functions take. */
+export function useUni() {
+  const s = useStore()
+  const { uni, profile, term, audit } = s
+  if (!uni) throw new Error('No university picked')
+  const ctx = useMemo<Context>(() => ({ uni, profile, term, audit }), [uni, profile, term, audit])
+  return { ...s, uni, ctx }
+}
+
+export const courseOf = (uni: University, code: string): Course | undefined => uni.courses.find((c) => c.code === code)
+export const profOf = (uni: University, id?: string) => uni.instructors.find((i) => i.id === id)
+export const sectionsOf = (uni: University, ids: string[]): Section[] => ids.flatMap((id) => uni.sections.find((s) => s.id === id) ?? [])
+export const num = (uni: University, n: number) => n.toFixed(uni.creditStep === '0.5' ? 1 : 0)
+export const credits = (uni: University, n: number) => `${num(uni, n)} ${n === 1 ? 'credit' : 'credits'}`
+export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`
+/** A course keeps one colour everywhere: sidebar, roadmap, calendar and panels. */
+export const hue = (p: Profile, code: string) => {
+  const at = p.plan.findIndex((x) => x.code === code)
+  return `h${(at < 0 ? p.plan.length : at) % 8}`
+}
+export const sampleProfile = (uni: University): Profile => ({
+  ...blank(uni), degree: uni.sample.degree, programs: uni.sample.programs, attempts: uni.sample.attempts, saved: uni.sample.saved, complete: true,
+})

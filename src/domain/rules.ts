@@ -1,0 +1,88 @@
+import type { Attempt, Course, Planned, Rule, University } from './types'
+
+/** Ordered worst to best, so all-of is the minimum and any-of the maximum. */
+export const TRUTHS = ['unmet', 'unknown', 'conditional', 'met'] as const
+export type Truth = (typeof TRUTHS)[number]
+export type Check = { truth: Truth; text: string; parts?: Check[] }
+
+const rank = (t: Truth) => TRUTHS.indexOf(t)
+
+export function gradeAtLeast(uni: University, grade: string | undefined, min: string): boolean | undefined {
+  if (!grade) return undefined
+  const value = (g: string) => (uni.letters ? uni.letters.indexOf(g.trim().toUpperCase()) : g.trim() === '' ? NaN : Number(g))
+  const [a, b] = [value(grade), value(min)]
+  if (Number.isNaN(a) || a < 0 || Number.isNaN(b) || b < 0) return undefined
+  return a >= b
+}
+
+export const passed = (uni: University, a: Attempt) =>
+  // A finished course with no grade is taken as passed; a grade below the pass mark is not.
+  a.status === 'done' && gradeAtLeast(uni, a.grade, uni.pass) !== false
+
+export type Record_ = { attempts: Attempt[]; complete: boolean; plan: Planned[]; /** Degree id, for courses reserved for some schools. */ degree?: string | null }
+
+export function evaluate(uni: University, rule: Rule, rec: Record_, termId: string): Check {
+  if ('manual' in rule) return { truth: 'unknown', text: rule.manual }
+  if ('course' in rule) return checkCourse(uni, rule, rec, termId)
+  const parts = ('all' in rule ? rule.all : 'any' in rule ? rule.any : rule.of).map((r) => evaluate(uni, r, rec, termId))
+  const need = 'all' in rule ? parts.length : 'any' in rule ? 1 : rule.n
+  const best = parts.map((p) => p.truth).sort((a, b) => rank(b) - rank(a))
+  const truth = need === 0 ? 'met' : (best[need - 1] ?? 'unmet')
+  const text = 'all' in rule ? 'All of these' : need === 1 ? 'One of these' : `${need} of these`
+  return { truth, text, parts }
+}
+
+function checkCourse(uni: University, rule: { course: string; min?: string }, rec: Record_, termId: string): Check {
+  const label = rule.course + (rule.min ? `, at least ${rule.min}` : '')
+  const tries = rec.attempts.filter((a) => a.code === rule.course)
+  const results = tries.map((a): Check => {
+    if (a.status === 'now') return { truth: 'conditional', text: `${label}: in progress` }
+    if (!passed(uni, a)) return { truth: 'unmet', text: `${label}: not passed` }
+    if (!rule.min) return { truth: 'met', text: `${label}: completed` }
+    const ok = gradeAtLeast(uni, a.grade, rule.min)
+    if (ok === undefined) return { truth: 'unknown', text: `${label}: add your grade to check` }
+    return ok ? { truth: 'met', text: `${label}: you have ${a.grade}` } : { truth: 'unmet', text: `${label}: you have ${a.grade}` }
+  })
+  const order = (id: string) => uni.terms.findIndex((t) => t.id === id)
+  if (rec.plan.some((p) => p.code === rule.course && order(p.term) < order(termId)))
+    results.push({ truth: 'conditional', text: `${label}: planned for an earlier term` })
+  results.sort((a, b) => rank(b.truth) - rank(a.truth))
+  return results[0] ?? (rec.complete
+    ? { truth: 'unmet', text: `${label}: not in your history` }
+    : { truth: 'unknown', text: `${label}: not in the history you added` })
+}
+
+export type Eligibility = {
+  status: 'eligible' | 'conditional' | 'unknown' | 'blocked' | 'taken'
+  label: string
+  check?: Check
+  notes: string[]
+}
+
+export function eligibility(uni: University, course: Course, rec: Record_, termId: string): Eligibility {
+  const own = rec.attempts.filter((a) => a.code === course.code)
+  const notes: string[] = []
+  if (own.some((a) => passed(uni, a))) return { status: 'taken', label: 'Completed', notes }
+  if (own.some((a) => a.status === 'now')) return { status: 'taken', label: 'In progress', notes }
+  const check = course.prereq && evaluate(uni, course.prereq, rec, termId)
+  const have = [...rec.attempts.filter((a) => a.status === 'now' || passed(uni, a)), ...rec.plan].map((x) => x.code)
+  // Either course may be the one that lists the exclusion.
+  const clash = [...new Set(have)].filter(
+    (x) => course.exclusions?.includes(x) || uni.courses.find((c) => c.code === x)?.exclusions?.includes(course.code),
+  )
+  if (clash.length) {
+    notes.push(`You can't get credit for this and ${clash.join(', ')}.`)
+    return { status: 'blocked', label: 'Overlaps a course you have', check, notes }
+  }
+  const truth = check?.truth ?? 'met'
+  const outside = course.reserved && !(rec.degree && course.reserved.schools.includes(rec.degree))
+  if (outside) notes.push(course.reserved!.text)
+  if (course.permission) notes.push(course.permission)
+  // Without a degree nobody knows if the restriction applies, so only the note shows.
+  if (outside && rec.degree && truth !== 'unmet') return { status: 'conditional', label: 'Restricted for your school', check, notes }
+  if (course.permission && truth !== 'unmet') return { status: 'conditional', label: 'Needs permission', check, notes }
+  if (truth === 'unmet') return { status: 'blocked', label: 'Prerequisite missing', check, notes }
+  if (truth === 'unknown') return { status: 'unknown', label: 'Check prerequisites', check, notes }
+  if (truth === 'conditional') return { status: 'conditional', label: 'Eligible if you pass', check, notes }
+  return { status: 'eligible', label: 'Eligible', check, notes }
+}

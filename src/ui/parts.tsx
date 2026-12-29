@@ -1,0 +1,114 @@
+'use client'
+import { Bookmark, CalendarPlus, Check, ChevronDown, Clock, GitCompareArrows, MapPin, Trash2 } from 'lucide-react'
+import { facts } from '../domain/discover'
+import { dropCourse, moveCourse, planCourse, swapSection, toggleSaved } from '../domain/edit'
+import { reviewsFor, summarise } from '../domain/reviews'
+import { offering } from '../domain/roadmap'
+import { check, clashes, components, explain, running, when } from '../domain/timetable'
+import type { Course, Section } from '../domain/types'
+import { Icon, IconButton, Menu, Score, Tag } from './kit'
+import { hue, profOf, useUni } from './store'
+
+export const COMPONENTS: Record<string, string> = { LEC: 'Lecture', TUT: 'Tutorial', PRA: 'Practical', RCT: 'Recitation', LAB: 'Lab' }
+
+/** Course code with its colour. The colour appears only once the course is in the plan. */
+export function Code({ code }: { code: string }) {
+  const { profile } = useUni()
+  return <span className="row" style={{ gap: 7, display: 'inline-flex' }}>
+    {profile.plan.some((p) => p.code === code) && <i className={`dot ${hue(profile, code)}`} aria-hidden="true" />}<span className="code">{code}</span>
+  </span>
+}
+
+export function SaveCourse({ code, words }: { code: string; words?: boolean }) {
+  const { profile, change } = useUni()
+  const on = profile.saved.includes(code)
+  const flip = () => change(toggleSaved(code), on ? `${code} removed from saved` : `${code} saved`)
+  return words
+    ? <button type="button" className="btn" aria-pressed={on} onClick={flip}><Icon as={Bookmark} />{on ? 'Saved' : 'Save'}</button>
+    : <IconButton icon={Bookmark} label={on ? `Remove ${code} from saved` : `Save ${code}`} aria-pressed={on} onClick={flip} />
+}
+
+/**
+ * Adds a course to the term being planned, with sections that fit when there are any, or shows where it is planned.
+ * The menu moves it to another term or takes it out.
+ */
+export function AddCourse({ course, primary }: { course: Course; primary?: boolean }) {
+  const { uni, profile, term, change, ctx } = useUni()
+  const planned = profile.plan.find((p) => p.code === course.code)
+  const had = profile.attempts.some((a) => a.code === course.code)
+  const add = () => {
+    const sets = facts(ctx, course).fitTimes.sets
+    const offered = uni.sections.some((s) => s.course === course.code && s.term === term.id)
+    change(planCourse(course.code, term.id, sets?.map((s) => s.id)), sets
+      ? `${course.code} added to ${term.name} with ${sets.map((s) => s.code).join(' and ')}`
+      : `${course.code} added to ${term.name}${offered ? '. No times fit yet' : ''}`)
+  }
+  const elsewhere = uni.terms.filter((t) => t.id !== (planned?.term ?? term.id))
+  const seasons = { confirmed: 'Sections published', usual: 'Usually offered', unusual: 'Not usually offered' }
+  const terms = elsewhere.map((t) => (
+    <button key={t.id} type="button" onClick={() => change(planned ? moveCourse(course.code, t.id) : planCourse(course.code, t.id), `${course.code} ${planned ? 'moved' : 'added'} to ${t.name}`)}>
+      <span className="grow">{t.name}</span><span className="soft tiny">{seasons[offering(uni, course, t)]}</span>
+    </button>
+  ))
+  if (planned) return <Menu label={`${course.code} is planned for ${uni.terms.find((t) => t.id === planned.term)!.name}. Change`} trigger={<><Icon as={Check} />{uni.terms.find((t) => t.id === planned.term)!.name}<Icon as={ChevronDown} size={14} /></>}>
+    <button type="button" onClick={() => change(dropCourse(course.code), `${course.code} removed from your plan`)}><Icon as={Trash2} />Remove from plan</button><hr /><h3>Move to</h3>{terms}
+  </Menu>
+  if (had) return null
+  return <span className="split">
+    <button type="button" className={`btn${primary ? ' primary' : ''}`} onClick={add}><Icon as={CalendarPlus} /><span>Add<span className="sr"> {course.code}</span>{primary ? ` to ${term.name}` : <span className="sr"> to {term.name}</span>}</span></button>
+    <Menu className={`btn${primary ? ' primary' : ''}`} label={`Add ${course.code} to another term`} trigger={<Icon as={ChevronDown} size={14} />}><h3>Add to</h3>{terms}</Menu>
+  </span>
+}
+
+/** Average teaching score of one instructor, for one course when there are reviews of it. */
+export function ProfScore({ id, course }: { id: string; course?: string }) {
+  const { ctx } = useUni()
+  return <Score of={(course && summarise(reviewsFor(ctx, { instructor: id, course }))) || summarise(reviewsFor(ctx, { instructor: id }))} />
+}
+
+/**
+ * Every section of a course in the term being planned, with who teaches it and whether it fits, chosen in place.
+ * Used by the course panel and by the timetable, so both change the same plan.
+ */
+export function SectionPicker({ course, only }: { course: Course; /** One component, such as LEC. */ only?: string }) {
+  const { uni, profile, term, change, go, ctx } = useUni()
+  const planned = profile.plan.find((p) => p.code === course.code && p.term === term.id)
+  const rest = running(uni, profile, term.id, course.code)
+  const comps = components(uni, course.code, term.id).filter((c) => !only || c === only)
+  if (!comps.length) return <p className="soft">No sections published for {term.name}{course.seasons.includes(term.season) ? ' yet' : `. It usually runs in ${course.seasons.join(' and ')}`}.</p>
+  const pick = (s: Section) => {
+    const fit = check(ctx, s, rest)
+    change((p) => swapSection(uni, course.code, s.id)(planned ? p : planCourse(course.code, term.id)(p)), `${course.code} ${s.code} chosen${fit.ok ? '' : `. ${explain(uni, fit)}`}`)
+  }
+  return <div className="stack loose">{comps.map((comp) => {
+    const list = uni.sections.filter((s) => s.course === course.code && s.term === term.id && s.comp === comp)
+    const profs = [...new Set(list.flatMap((s) => s.instructor ?? []))]
+    return <fieldset key={comp} className="picker">
+      <legend className="sr">{COMPONENTS[comp] ?? comp} for {course.code}</legend>
+      <div className="between"><h3 aria-hidden="true">{COMPONENTS[comp] ?? comp}</h3>
+        {profs.length > 1 && <button type="button" className="btn plain" onClick={() => go({ compare: `profs:${profs.slice(0, 3)}` })}><Icon as={GitCompareArrows} />Compare professors</button>}</div>
+      {list.map((s) => {
+        const on = !!planned?.sections.includes(s.id)
+        const fit = check(ctx, s, rest)
+        const who = profOf(uni, s.instructor)
+        const where = uni.places.find((p) => p.id === s.place)
+        return <div key={s.id} className={`option${on ? ' on' : ''}`}>
+          <label>
+            <input type="radio" name={`${course.code} ${comp}`} checked={on} disabled={s.status === 'cancelled'} onChange={() => pick(s)} />
+            <span className="grow stack tight">
+              <span className="between"><span className="strong">{s.code}</span>
+                {s.status === 'cancelled' ? <Tag tone="bad">Cancelled</Tag> : clashes(fit) ? <Tag tone="bad">Conflict</Tag> : fit.unknown ? <Tag tone="warn">Time not set</Tag> : fit.tight.length ? <Tag tone="warn">Rushed walk</Tag> : <Tag tone="good">Fits</Tag>}</span>
+              <span className="meta"><Icon as={Clock} size={13} />{when(s)}</span>
+              {where && <span className="meta"><Icon as={MapPin} size={13} />{where.name}</span>}
+              {(clashes(fit) || !!fit.tight.length) && <span className="small">{explain(uni, fit)}</span>}
+              {s.status === 'full' && <span className="small">Full in the sample data. Check for a waitlist.</span>}
+              {s.links && <span className="small soft">Goes with {s.links.join(' or ')}</span>}
+            </span>
+          </label>
+          {who ? <div className="option-prof"><button type="button" className="link" onClick={() => go({ prof: who.id })}>{who.name}</button><ProfScore id={who.id} course={course.code} /></div>
+            : comp === 'LEC' && <div className="option-prof soft small">Instructor not announced</div>}
+        </div>
+      })}
+    </fieldset>
+  })}</div>
+}
