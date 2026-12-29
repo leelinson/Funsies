@@ -1,7 +1,7 @@
 import { breadth, helps, specific, type Line } from './audit'
 import type { Context } from './context'
 import { chain, offering } from './roadmap'
-import { ELSEWHERE, eligibility, type Eligibility } from './rules'
+import { ELSEWHERE, UNREAD, eligibility, type Eligibility } from './rules'
 import { FILLER, nearly, plain, search } from './search'
 import { DAY_NAMES, check, clock, components, explain, running, sets, siblings } from './timetable'
 import type { Course, Day, Planned, Section } from './types'
@@ -319,7 +319,7 @@ function reasonsFor(ctx: Context, { course, fit, helping, fitTimes }: Omit<Found
     const [low, high] = course.syllabus.hours
     out.push(`About ${low === high ? low : `${low} to ${high}`} hours a week in one past syllabus`)
   }
-  if (!course.prereq && fit.status === 'eligible') out.push('No prerequisites')
+  if (course.noPrereq && fit.status === 'eligible') out.push('No prerequisites listed')
   const later = chain(uni, course.code).unlocks.filter((c) => !profile.attempts.some((a) => a.code === c) && !profile.plan.some((p) => p.code === c))
   if (later.length) out.push(`Unlocks ${later.length} later ${later.length === 1 ? 'course' : 'courses'}`)
   return out.slice(0, 3)
@@ -374,7 +374,7 @@ export function discover(ctx: Context, filters: Filters): { results: Found[]; hi
     const hours = x.course.syllabus?.hours[1] ?? null
     return hours === null ? 'Workload unknown' : hours > f.maxHours! && `Can take more than ${f.maxHours} hours a week`
   } })
-  if (f.noPrereq) byCourse.push({ off: { noPrereq: false }, fails: (x) => x.course.prereq && 'Has prerequisites' })
+  if (f.noPrereq) byCourse.push({ off: { noPrereq: false }, fails: (x) => (x.course.prereq ? 'Has prerequisites' : !x.course.noPrereq && UNREAD) })
   if (f.eligible) byCourse.push({ off: { eligible: false }, fails: ({ fit }) =>
     fit.status === 'unknown' ? "Prerequisites we can't confirm" : fit.status === 'taken' ? 'Already completed or in progress' : fit.status === 'blocked' && fit.label })
   if (f.offered) byCourse.push({ off: { offered: false }, fails: (x) => ({ confirmed: '', usual: '', unusual: `Not offered in ${term.name}`, unknown: 'No usual term listed' })[offering(uni, x.course, term)] })

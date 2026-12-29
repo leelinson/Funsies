@@ -89,7 +89,7 @@ export function Explore() {
       <div className="explore-bar">
         {phone ? <button type="button" className="btn" onClick={() => setSheet(true)}><Icon as={ListFilter} />Filters{active.length > 0 && <span className="count">{active.length}</span>}</button>
           : <div className="pills" role="group" aria-label="Filters">
-            <button type="button" className="pill" aria-pressed={filters.eligible} onClick={() => set({ eligible: !filters.eligible })}>Can take now</button>
+            <button type="button" className="pill" aria-pressed={filters.eligible} onClick={() => set({ eligible: !filters.eligible })}>Prerequisites met</button>
             <button type="button" className="pill" aria-pressed={filters.fits} onClick={() => set({ fits: !filters.fits })}>Fits my week</button>
             {parts.map((p) => {
               const n = p.count(filters)
@@ -126,7 +126,7 @@ export function Explore() {
       <button type="button" className="btn" onClick={clear} disabled={!f}>Clear all</button>
       <button type="button" className="btn primary grow" onClick={() => setSheet(false)}>Show {plural(results.length, 'course')}</button></>}>
       <div className="stack tight">
-        <label className="check"><input type="checkbox" checked={filters.eligible} onChange={(e) => set({ eligible: e.target.checked })} />Can take now</label>
+        <label className="check"><input type="checkbox" checked={filters.eligible} onChange={(e) => set({ eligible: e.target.checked })} />Prerequisites met</label>
         <label className="check"><input type="checkbox" checked={filters.fits} onChange={(e) => set({ fits: e.target.checked })} />Fits my timetable</label>
       </div>
       {parts.map((p) => <section key={p.name} className="explore-part"><h2>{p.name}</h2><p.Body filters={filters} set={set} /></section>)}

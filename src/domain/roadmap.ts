@@ -106,7 +106,7 @@ function gap(c: Check): string {
 }
 
 function prereqIssue({ uni, profile }: Context, ends: Planned[], course: Course, p: Planned): Omit<PlanIssue, 'id' | 'code' | 'term'> | undefined {
-  if (!course.prereq) return
+  if (!course.prereq) return course.noPrereq || course.graduate ? undefined : { kind: 'prereq', tone: 'info', text: `Check the prerequisites for ${course.code}. Pathway found no official page that gives them.` }
   const rule = course.prereq
   const truth = (rec: Record_) => evaluate(uni, rule, rec, p.term)
   const check = truth({ ...profile, plan: ends })

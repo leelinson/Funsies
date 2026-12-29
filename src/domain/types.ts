@@ -32,6 +32,10 @@ export type Course = {
   /** Breadth category or core area. */
   group?: string
   prereq?: Rule
+  /** The official page was read and names no prerequisite. Without this or `prereq` nobody knows, so nothing may be claimed. */
+  noPrereq?: true
+  /** The official limit on who may register, in its own words. It is separate from prerequisites. */
+  restriction?: string
   /** Courses that rule this one out once you have them. One side alone may say so: CSC148H1 can follow CSC108H1, not the reverse. */
   exclusions?: string[]
   permission?: string

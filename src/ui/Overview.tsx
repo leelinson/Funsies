@@ -137,7 +137,7 @@ function Needs() {
       return <li key={l.key}><button type="button" className="item overview-need" onClick={() => open('explore', { f: encode({ ...NO_FILTERS, req: l.key }) })}>
         <span className="overview-what"><span className="strong">{l.req.label}</span><span className="soft small">{gaps?.length ? `Open areas: ${gaps.join('; ')}` : l.group}</span></span>
         <span className="overview-amount"><Meter line={l} /><span className="small nums">{l.unit === 'credits' ? credits(uni, left(l)) : plural(left(l), 'area')} left<span className="soft"> of {show(l, l.need)}</span></span></span>
-        <span className="overview-go"><span>{n ? plural(n, 'course') : 'See courses'}</span><small className="soft">{n ? `you can take in ${term.name}` : 'none you can take yet'}</small></span>
+        <span className="overview-go"><span>{n ? plural(n, 'course') : 'See courses'}</span><small className="soft">{n ? `to choose from in ${term.name}` : 'none open to you yet'}</small></span>
         <Icon as={ChevronRight} />
       </button></li>
     })}</ul>
@@ -163,7 +163,7 @@ function NextCourses() {
     <header><h2 id="overview-next">Good courses for {term.name}</h2>
       {total > codes.length && <button type="button" className="btn plain" onClick={() => open('explore', { f: encode({ ...NO_FILTERS, counts: !!audit, offered: true, eligible: true }) })}>See all {total}</button>}</header>
     {codes.length ? <ul className="list">{codes.map((c) => <Suggestion key={c} course={courseOf(uni, c)!} />)}</ul>
-      : <Empty title={`Nothing to suggest for ${term.name}`}><p>No course you can take this term moves an open requirement forward. Try another term or browse everything.</p><button type="button" className="btn" onClick={() => open('explore')}>Browse courses</button></Empty>}
+      : <Empty title={`Nothing to suggest for ${term.name}`}><p>No course with its prerequisites met this term moves an open requirement forward. Try another term or browse everything.</p><button type="button" className="btn" onClick={() => open('explore')}>Browse courses</button></Empty>}
   </section>
 }
 

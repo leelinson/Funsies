@@ -77,8 +77,12 @@ const SHARED = new RegExp(`(\\d{2})%(?: or (?:higher|more|above))? in \\(((?:\\s
 const together = (r) => ('course' in r ? { ...r, together: true } : 'manual' in r ? r : { [r.all ? 'all' : 'any']: (r.all ?? r.any).map(together) })
 
 export function uoftRule(words, coreq = '') {
-  const parts = clauses(words.replace(/[[{]/g, '(').replace(/[\]}]/g, ')').replace(/\.$/, '')).map((clause) => {
-    const tokens = uoftTokens(clause.replace(HALVES, '(($1, $2)/$3)').replace(/,?\s+and\s+(one of\s+)?(?=[A-Z(])/g, ', ').replace(/(?<!,)\s+or\s+(?=[A-Z(]|(?:by )?(?:permission|consent|equivalent))/g, '/')
+  const plain = words.replace(/\.?\s*(?:Students|Life sciences students) who (?:do not|don't) (?:meet|have)\b[^;]*$/i, '').replace(/ OR /g, ' or ').replace(/ AND /g, ' and ')
+  const parts = clauses(plain.replace(/[[{]/g, '(').replace(/[\]}]/g, ')').replace(/\.$/, '')).map((clause) => {
+    const tokens = uoftTokens(clause
+      // "14.0 credits, including A/ B" asks for the credits and for one of the two.
+      .replace(/(credits?),? including (?:one of )?(?=\(|[A-Z]{3}[A-Z\d]\d)/g, '$1, ').replace(/^(?:Successful )?completion of (?=\(|[A-Z]{3}[A-Z\d]\d)/i, '')
+      .replace(HALVES, '(($1, $2)/$3)').replace(/,?\s+and\s+(one of\s+)?(?=[A-Z(])/g, ', ').replace(/(?<!,)\s+or\s+(?=[A-Z(]|(?:by )?(?:permission|consent|equivalent))/g, '/')
       .replace(SHARED, (_, min, list) => `(${list.replace(new RegExp(UOFT, 'g'), `$&(${min}%)`)})`))
     const rule = tokens && parse(tokens, [[[','], 'all'], [['/'], 'any']])
     return rule && !suspicious(rule) && !wordy(rule) ? rule : { manual: clause }
@@ -94,7 +98,12 @@ const GRADES = '[A-D][+-]?'
 const NYU = new RegExp(`^([A-Z]{2,6}\\d?-[A-Z]{2,3} \\d{1,4})(?: with a minimum grade of (${GRADES}))?$`, 'i')
 export function nyuRule(words) {
   if (!words) return undefined
-  const [, min, all] = new RegExp(`^(?:Min(?:imum)? grade (?:of )?(${GRADES}) for(?: all reqs?:?)?)?\\s*(.*?)\\.?$`, 'i').exec(words)
+  const [, before, along] = /^(.*?)[\s,;.]*(?:\band )?(?:pre-? or )?\bCo-?requisites?:\s*(.+)$/i.exec(words) ?? []
+  if (along && !/requisite|\bor$/i.test(before) && !/requisite/i.test(along) && before.split('(').length === before.split(')').length) {
+    const parts = [before && nyuRule(before), alongside(along)].filter(Boolean)
+    return parts.length > 1 ? { all: parts.flatMap((p) => p.all ?? [p]) } : parts[0]
+  }
+  const [, min, all] = new RegExp(`^(?:Min(?:imum)? (?:grade )?(?:of )?(${GRADES}) for(?: all req(?:uisite)?s?)?)?[\\s:]*(.*?)\\.?$`, 'i').exec(words)
   const rest = all.replace(/ (and|or) /g, (w) => w.toUpperCase())
   const tokens = []
   for (const piece of rest.split(/(\(|\)|\bAND\b|\bOR\b)/).map((x) => x.trim()).filter(Boolean)) {
@@ -107,3 +116,25 @@ export function nyuRule(words) {
   for (const t of tokens) { if (t === '(') seen[++depth] = new Set(); else if (t === ')') depth--; else if (typeof t === 'string') (seen[depth] ??= new Set()).add(t); if (seen[depth]?.size > 1) return { manual: words } }
   return parse(tokens, [[['AND'], 'all'], [['OR'], 'any']]) ?? { manual: words }
 }
+/** Courses to take before or in the same term. */
+export function alongside(words) {
+  const rule = nyuRule(words)
+  return rule && !vague(rule) ? together(rule) : rule && { manual: `Taken before or at the same time: ${words}` }
+}
+const vague = (r) => 'manual' in r || (r.all ?? r.any ?? []).some(vague)
+
+/** What a description says about prerequisites when the page has no field for them: 'none', a rule, or undefined when it never mentions them. */
+export function stated(body) {
+  const found = (body.match(/[^.|]*\b(?:pre|co)-?requis[^.|]*(?:\.(?=\d)[^.|]*)*/gi) ?? []).map((x) => x.split(/ Fulfillment\b/)[0].trim())
+    .filter((x) => !/(?:is|as) (?:not )?(?:a|the) (?:prerequisite|requirement)[^:]* (?:for|to)\b/i.test(x))
+  if (!found.length) return undefined
+  const said = found.join('. ')
+  const [, words] = found.length === 1 && /^\W*pre-?requisites?\s*(?:\(s\))?\s*:\s*(.+)$/i.exec(said) || []
+  if (/^\W*none\W*$/i.test(words ?? '') || /\b(?:no|not have any|without) (?:pre- or co-?|pre-?)requisites?\b/i.test(said)) return 'none'
+  const rule = words && nyuRule(words)
+  // Words without a course are one sentence, and a bare number is half of a course code.
+  return rule && /"course"/.test(JSON.stringify(rule)) && !/"manual":"\W*\d*\W*"/.test(JSON.stringify(rule)) ? rule : { manual: said.slice(0, 400) }
+}
+
+/** A limit on who may register, which is separate from prerequisites. */
+export const restriction = (body) => /(?:^|[.|]\s*)((?:(?!requisit)[^.|])*\b(?:open only to|only open to|restricted to (?:\w+ ){0,6}(?:students|majors|minors|juniors|seniors)|not open to|limited to (?:\w+ ){0,3}(?:students|majors|juniors|seniors)|(?:requires|by) permission of)\b[^.|]*)/i.exec(body)?.[1].trim().replace(/^Restriction: (.)/, (_, a) => a.toUpperCase()).slice(0, 300)

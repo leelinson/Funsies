@@ -206,9 +206,9 @@ test('shown sections match the time filters', () => {
 test('reasons are about this student, best first', () => {
   const c = context({ plan: [planned('PSX240H1', 'PSX240H1 LEC1')] })
   const say = (code: string, x = c) => facts(x, courses.find((k) => k.code === code)!).reasons
-  expect(say('BIX150H1')).toEqual(['Counts toward Breadth: Living things', 'Fits your Fall 2026 timetable', 'No prerequisites'])
+  expect(say('BIX150H1')).toEqual(['Counts toward Breadth: Living things', 'Fits your Fall 2026 timetable', 'No prerequisites listed'])
   expect(say('ECX320H1')).toEqual(['Fits your Fall 2026 timetable', 'About 4 to 6 hours a week in one past syllabus'])
-  expect(say('RSX230H1', ctx)).toEqual(['No prerequisites', 'Unlocks 1 later course'])
+  expect(say('RSX230H1', ctx)).toEqual(['No prerequisites listed', 'Unlocks 1 later course'])
   expect(say('ECX101H1')).toEqual([])
 })
 

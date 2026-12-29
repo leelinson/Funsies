@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { dirname, join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { nyuConcentrations, nyuProgram, uoftProgram } from './import-programs.mjs'
-import { excerpt, nyuBody, nyuRule, slug, text, uoftRule } from './import-parse.mjs'
+import { alongside, excerpt, nyuBody, nyuRule, restriction, slug, stated, text, uoftRule } from './import-parse.mjs'
 
 const RAW = process.argv[2]
 if (!RAW) throw new Error('Usage: node scripts/import-data.mjs <folder for downloaded pages>')
@@ -66,6 +66,10 @@ async function calendar() {
   return out
 }
 
+/** No rule and no `noPrereq` means nobody knows, and the app says so. */
+const requires = (rule, said) => (rule ? { prereq: rule } : said && said !== 'none' ? { prereq: said } : { noPrereq: true })
+const codes = (r) => ('course' in r ? [r.course] : 'manual' in r ? [] : (r.all ?? r.any).flatMap(codes))
+
 const GROUPS = [, 'Creative and cultural representations', 'Thought, belief and behaviour', 'Society and its institutions', 'Living things and their environment', 'Physical and mathematical universes']
 
 async function uoft() {
@@ -107,13 +111,15 @@ async function uoft() {
     const prereq = uoftRule(page?.prereq || text(info.prerequisitesText ?? ''), page?.coreq || text(info.corequisitesText ?? ''))
     // Some pages list a course among its own corequisites.
     if (prereq?.all) prereq.all = prereq.all.filter((r) => r.course !== code)
+    // A calendar page or timetable record with an empty prerequisite field names none, unless its description does.
+    const said = prereq ? undefined : stated(page?.body || text(info.description ?? ''))
     const exclusions = (page?.exclusion || text(info.exclusionsText ?? '')).match(/\b[A-Z]{3}[A-Z\d]\d{2}[HY]\d\b/g)?.filter((c) => c !== code)
     const [about, more] = excerpt(page?.body || text(info.description ?? ''))
     courses.push({
       code, title: page?.title ?? runs[0].name, credits: code[6] === 'Y' ? 1 : 0.5, level: (/\d/.test(code[3]) ? +code[3] : code.charCodeAt(3) - 64) * 100, dept: school ? '' : dept(code), ...(school && { school }), about, more,
       // shortcut: a course in two breadth categories is filed under the first, allow several when the audit can split credit
       ...(!school && breadth.length && { group: GROUPS[breadth[0]] }),
-      ...(prereq && { prereq }), ...(exclusions?.length && { exclusions: [...new Set(exclusions)] }),
+      ...requires(prereq, said), ...(exclusions?.length && { exclusions: [...new Set(exclusions)] }),
       ...(every(['E']) && { permission: 'The department handles enrolment in this course. Contact it to ask for a place.' }),
       ...(every(['A', 'AP', 'AR1', 'AR2']) && { permission: 'The department has to approve your enrolment request.' }),
       ...(code.startsWith('RSM') && every(['R1', 'R1*']) && { reserved: true }),
@@ -332,12 +338,21 @@ async function nyu() {
       if (away || !(credits > 0)) { if (!runs) continue } else if (!(number < 9000)) continue
       const when = text(/detail-typically_offered[^>]*>([\s\S]*?)<\/span>\s*<\/div>/.exec(block)?.[1] ?? '')
       const [about, more] = excerpt(nyuBody(text(/courseblockextra[^>]*>([\s\S]*?)<\/div>/.exec(block)?.[1] ?? '')))
-      const prereq = nyuRule(field('prerequisites'))
+      const words = text(/courseblockextra[^>]*>([\s\S]*?)<\/div>/.exec(block)?.[1] ?? '')
+      const said = stated(words)
+      const along = field('corequisites') && alongside(field('corequisites'))
+      const parts = [nyuRule(field('prerequisites')) ?? (said !== 'none' && said), along].filter(Boolean)
+      // The page can disagree with itself. Then neither version is used to say a student may take the course.
+      const extra = field('prerequisites') && said && said !== 'none' ? codes(said).filter((c) => !field('prerequisites').includes(c)) : []
+      if (extra.length) parts.push({ manual: `The course description also names ${extra.join(', ')}. Check the official page.` })
+      const prereq = parts.length > 1 ? { all: parts.flatMap((p) => p.all ?? [p]) } : parts[0]
+      const barred = field('antirequisites').match(/\b[A-Z]{2,6}\d?-[A-Z]{2,3} \d{1,4}\b/g)?.filter((c) => c !== code)
+      const limit = restriction(words)
       // A workshop that can be repeated names itself, which says nothing to someone who hasn't taken it.
       if (prereq?.any) prereq.any = prereq.any.filter((r) => r.course !== code)
       const group = code.startsWith('CORE-UA') ? AREA[Math.floor(number / 100)] : Object.keys(REPLACES).find((g) => REPLACES[g].includes(code))
       courses.push({ code, title: text(/detail-title[^>]*>([\s\S]*?)<\/span>/.exec(block)[1]), credits, level: level(number), dept: away ? '' : dept, ...(away && { school: runs.school ?? 'other' }), about, more,
-        ...(group && { group }), ...(prereq && { prereq }), seasons: NYU_SEASONS.filter(([, r]) => r.test(when)).map(([s]) => s), url, date })
+        ...(group && { group }), ...requires(prereq, said), ...(barred?.length && { exclusions: [...new Set(barred)] }), ...(limit && { restriction: limit }), seasons: NYU_SEASONS.filter(([, r]) => r.test(when)).map(([s]) => s), url, date })
     }
   }
   // The bulletin leaves out some courses that run. Only their name is known, so their credits stay at zero and the app says so.
@@ -347,7 +362,7 @@ async function nyu() {
     const [subject, number] = code.split(' ')
     courses.push({ code, title, credits: 0, level: level(parseInt(number)), dept: school ? '' : depts.get(subject) ?? subject, ...(school && { school }), about: '', seasons: [], url: 'https://bulletins.nyu.edu/class-search/', date: supplied.date })
   }
-  for (const c of courses) if (c.prereq?.course === c.code) delete c.prereq
+  for (const c of courses) if (c.prereq?.course === c.code) { delete c.prereq; c.noPrereq = true }
   const timed = await nyuSections(by(courses, 'code'))
   // A course on the schedule runs that term, whatever the bulletin says is usual.
   for (const c of courses) if (!c.seasons.includes('spring') && (running.has(c.code) || timed.sections.some((s) => s.course === c.code && s.status !== 'cancelled'))) c.seasons.push('spring')

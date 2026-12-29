@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { facts, type Found } from '../domain/discover'
 import { search } from '../domain/search'
 import { chain } from '../domain/roadmap'
+import { UNREAD } from '../domain/rules'
 import { check, clashes, components, running, siblings, when } from '../domain/timetable'
 import type { Rule } from '../domain/types'
 import { FitTag, Fold, Icon, IconButton, Menu, MiniWeek, Modal, Tag } from './kit'
@@ -39,11 +40,11 @@ export function CompareCourses({ codes }: { codes: string[] }) {
       : none(components(uni, x.course.code, term.id).length ? (uni.sectionsFrom ? 'Not in Pathway' : 'Not announced') : 'Not running')) },
     { label: 'Hours a week', same: (x) => hours(x)?.text ?? '', cell: (x) => { const h = hours(x); return h ? <><span className="nums strong">{h.text}</span><p className="soft small">From {h.from}</p></> : none('Unknown') } },
     { label: 'Grading', same: (x) => exam(x) ?? '', cell: (x) => (exam(x) ? <><p>{exam(x)}</p><p className="soft small">{x.course.syllabus!.from}</p></> : none('Unknown')) },
-    { label: 'Prerequisites', same: (x) => (x.course.prereq ? say(x.course.prereq) : ''), cell: (x) => (x.course.prereq ? say(x.course.prereq) : none('None')) },
+    { label: 'Prerequisites', same: (x) => (x.course.prereq ? say(x.course.prereq) : x.course.noPrereq ? 'None listed' : UNREAD), cell: (x) => (x.course.prereq ? say(x.course.prereq) : none(x.course.noPrereq ? 'None listed' : UNREAD)) },
     { label: 'Helps you get into', same: (x) => chain(uni, x.course.code).unlocks.join(), cell: (x) => chain(uni, x.course.code).unlocks.join(', ') || none('No later course here') },
     { label: 'Credits', same: (x) => String(x.course.credits), cell: (x) => credits(uni, x.course.credits) },
     { label: 'Level', same: (x) => String(x.course.level), cell: (x) => levelText(x.course.level) },
-    { label: uni.groupLabel, same: (x) => x.course.group ?? '', cell: (x) => x.course.group ?? none('None') },
+    { label: uni.groupLabel, same: (x) => x.course.group ?? '', cell: (x) => x.course.group ?? none(x.course.noPrereq ? 'None listed' : UNREAD) },
   ]
   const differ = rows.filter((r) => new Set(list.map(r.same)).size > 1 || list.length < 2)
   const alike = rows.filter((r) => !differ.includes(r))

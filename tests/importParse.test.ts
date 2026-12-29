@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { excerpt, nyuBody, nyuRule, slug, text, uoftRule } from '../scripts/import-parse.mjs'
+import { alongside, excerpt, nyuBody, nyuRule, restriction, slug, stated, text, uoftRule } from '../scripts/import-parse.mjs'
 
 test('UofT prerequisites: slashes are choices, commas and semicolons are all needed, grades stay with their course', () => {
   expect(uoftRule('ECO101H1(63%), ECO102H1(63%); MAT133Y1/ (MAT135H1, MAT136H1)')).toEqual({ all: [
@@ -48,4 +48,29 @@ test('NYU descriptions lose the old teachers and terms in front, never a prerequ
   expect(nyuBody('Gollwitzer, West. Offered every semester. 4 points. Introduction to theories.')).toBe('Introduction to theories.')
   expect(nyuBody('Prerequisite: by application. Offered every year. 4 points. Trains students.')).toMatch(/^Prerequisite/)
   expect(nyuBody('Reed. Offered every year. 4 points.')).toBe('Reed. Offered every year. 4 points.')
+})
+
+test('NYU corequisites, and prerequisites that only the description states', () => {
+  expect(nyuRule('Minimum grade C for all requisites: ECON-UA 10 AND ECON-UA 12.')).toEqual({ all: [{ course: 'ECON-UA 10', min: 'C' }, { course: 'ECON-UA 12', min: 'C' }] })
+  expect(nyuRule('CM-UY 2211 AND Corequisite: CM-UY 2223')).toEqual({ all: [{ course: 'CM-UY 2211' }, { course: 'CM-UY 2223', together: true }] })
+  // A corequisite inside brackets belongs to one of several choices, so it is not pulled out.
+  expect(nyuRule('(BIOL-UA 12 AND Corequisite: BIOL-UA 21) OR CHEM-UA 881')).toHaveProperty('any')
+  expect(alongside('EX-UY 1.')).toEqual({ course: 'EX-UY 1', together: true })
+  expect(stated('Taught in English. Prerequisite: JOUR-UA 101 or permission of the instructor.')).toEqual({ any: [{ course: 'JOUR-UA 101' }, { manual: 'permission of the instructor' }] })
+  expect(stated('Prerequisite: None. Fulfillment: Humanities.')).toBe('none')
+  expect(stated('There is no prerequisite for this course.')).toBe('none')
+  expect(stated('Topics and prerequisites vary by semester.')).toEqual({ manual: 'Topics and prerequisites vary by semester' })
+  expect(stated('Prerequisites: SOCS-SHU 150 OR 160.')).toEqual({ manual: 'Prerequisites: SOCS-SHU 150 OR 160' })
+  expect(stated('It is a prerequisite for advanced courses.')).toBeUndefined()
+  expect(stated('A survey of film.')).toBeUndefined()
+})
+
+test('a limit on who may register is not a prerequisite', () => {
+  expect(restriction('Studies of finance. Restriction: not open to students from the Stern School of Business. Offered every year.')).toBe('Not open to students from the Stern School of Business')
+  expect(restriction('A course open to everyone.')).toBeUndefined()
+})
+
+test('UofT wording: credits that include courses, and advice after the rule', () => {
+  expect(uoftRule('10.0 credits including BMS100H1, BMS200Y1. Students who do not meet these prerequisites are encouraged to contact the unit')).toEqual({ all: [{ manual: '10.0 credits' }, { course: 'BMS100H1' }, { course: 'BMS200Y1' }] })
+  expect(uoftRule('9.0 credits including VPAB16H3 and VPAB17H3 (or its equivalent with permission)')).toEqual({ manual: '9.0 credits including VPAB16H3 and VPAB17H3 (or its equivalent with permission)' })
 })

@@ -194,8 +194,8 @@ it.each(universities)('never counts a course from an unchecked school toward a c
   const listed = uni.degrees.filter((d) => d.listed).map((d) => d.id)
   const away = new Set(uni.courses.filter((c) => listed.includes(c.school)).map((c) => c.code))
   expect(uni.programs.flatMap((p) => p.requirements.flatMap((r) => (r.kind === 'credits' ? r.match.codes ?? [] : []))).filter((c) => away.has(c))).toEqual([])
-  const course = uni.courses.find((c) => away.has(c.code) && !c.prereq && c.credits)!
+  const course = uni.courses.find((c) => away.has(c.code) && c.noPrereq && !c.restriction && c.credits)!
   const student = { attempts: [], complete: true, plan: [] }
   expect(eligibility(uni, course, { ...student, degree: uni.degrees[0].id }, uni.terms[0].id).label).toBe('Another school')
-  expect(eligibility(uni, course, { ...student, degree: course.school }, uni.terms[0].id).label).toBe('Eligible')
+  expect(eligibility(uni, course, { ...student, degree: course.school }, uni.terms[0].id).label).toBe('No prerequisites listed')
 })
