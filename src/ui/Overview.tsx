@@ -8,7 +8,7 @@ import { check, clashes, clock, measure, running, when } from '../domain/timetab
 import type { Course } from '../domain/types'
 import { Empty, FitTag, Fold, Icon, Menu, Meter, MiniWeek, Note, StatusTag, Tag } from './kit'
 import { issuesOf, needs, pathOf, type Issue } from './OverviewFacts'
-import { AddCourse, Code, SaveCourse } from './parts'
+import { AddCourse, Code, SaveCourse, NoSections } from './parts'
 import { courseOf, credits, num, plural, sampleProfile, useUni, type Route } from './store'
 import './Overview.css'
 
@@ -168,15 +168,15 @@ function NextCourses() {
 }
 
 export function Suggestion({ course }: { course: Course }) {
-  const { ctx, go } = useUni()
+  const { uni, ctx, go } = useUni()
   const { fit, reasons, fitTimes, planned } = facts(ctx, course)
   return <li className="item overview-course">
     <div className="grow stack tight">
       <button type="button" className="overview-name" onClick={() => go({ course: course.code, prof: undefined })}><Code code={course.code} /><span className="strong">{course.title}</span></button>
       <ul className="overview-why">{reasons.map((r) => <li key={r}>{r}</li>)}</ul>
       {/* Only what changes the decision: a clean fit is already among the reasons. */}
-      {(fit.status !== 'eligible' || (!planned && fitTimes.state !== 'fits')) && <div className="row wrap">
-        {fit.status !== 'eligible' && <FitTag fit={fit} />}{!planned && fitTimes.state !== 'fits' && <Tag tone={fitTimes.state === 'clash' ? 'bad' : 'warn'}>{fitTimes.text}</Tag>}
+      {(fit.status !== 'eligible' || (!uni.noSections && !planned && fitTimes.state !== 'fits')) && <div className="row wrap">
+        {fit.status !== 'eligible' && <FitTag fit={fit} />}{!uni.noSections && !planned && fitTimes.state !== 'fits' && <Tag tone={fitTimes.state === 'clash' ? 'bad' : 'warn'}>{fitTimes.text}</Tag>}
       </div>}
     </div>
     <div className="row"><SaveCourse code={course.code} /><AddCourse course={course} /></div>
@@ -191,17 +191,17 @@ function Week() {
   const m = measure(own)
   return <section className="section" aria-labelledby="overview-week">
     <header><h2 id="overview-week">Your {term.name} week</h2>{!!codes.length && <button type="button" className="btn plain" onClick={() => open('timetable')}>Timetable</button>}</header>
-    <MiniWeek profile={profile} sections={own} blocks={profile.blocks} bad={bad} tall={132} />
+    {uni.noSections ? <NoSections uni={uni} /> : <MiniWeek profile={profile} sections={own} blocks={profile.blocks} bad={bad} tall={132} />}
     {codes.length ? <>
-      <p className="soft small">{m.days ? `Class on ${plural(m.days, 'day')}, starting at ${clock(m.earliest!)} at the earliest and done by ${clock(m.latest!)}.` : 'No class times chosen yet.'}</p>
+      {!uni.noSections && <p className="soft small">{m.days ? `Class on ${plural(m.days, 'day')}, starting at ${clock(m.earliest!)} at the earliest and done by ${clock(m.latest!)}.` : 'No class times chosen yet.'}</p>}
       <ul>{codes.map((code) => {
         const list = own.filter((s) => s.course === code)
         return <li key={code}><button type="button" className="item overview-class" onClick={() => go({ course: code, prof: undefined })}>
           <Code code={code} />
-          <span className="small soft">{list.length ? list.map((s) => <span key={s.id}>{s.code}, {when(s)}</span>) : 'No section chosen'}</span>
+          <span className="small soft">{list.length ? list.map((s) => <span key={s.id}>{s.code}, {when(s)}</span>) : uni.noSections ? courseOf(uni, code)?.title : 'No section chosen'}</span>
         </button></li>
       })}</ul>
-    </> : <p className="soft">Nothing planned yet. Add a course to see its classes here.</p>}
+    </> : <p className="soft">Nothing planned yet. Add a course to see it here.</p>}
   </section>
 }
 
@@ -222,6 +222,6 @@ function Issues({ list }: { list: Issue[] }) {
       <Tag tone={i.tone}><span>{i.text}</span></Tag>
       <button type="button" className="btn" onClick={() => act(i)}>{i.fix.label}</button>
     </li>)}</ul>
-      : <p className="soft">Prerequisites, overlaps, credit load and class times in your plan all check out against the sample rules.</p>}
+      : <p className="soft">Prerequisites, overlaps, credit load and class times in your plan all check out against the rules Pathway has.</p>}
   </section>
 }

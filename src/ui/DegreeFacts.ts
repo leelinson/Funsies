@@ -106,7 +106,7 @@ export function shared(a: Audit): { code: string; programs: string[] }[] {
 }
 
 export type WhatIf = { program: Program; programs: string[]; /** Names of programs it would take the place of. */ instead: string[]; have: number; need: number; finish: string | null; fits: boolean }
-const subject = (p: Program) => p.name.replace(/ (specialist|major|minor|concentration)$/, '')
+const subject = (p: Program) => p.name.replace(/ (specialist|major|minor|concentration)(, .*)?$/, '')
 /** Programs this student could add, or switch to when the degree does not accept the mix, closest to finished first. */
 export function whatIf(ctx: Context): WhatIf[] {
   const { uni, profile } = ctx

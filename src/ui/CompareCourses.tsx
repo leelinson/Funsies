@@ -9,7 +9,7 @@ import { check, clashes, components, running, siblings, when } from '../domain/t
 import type { Rule } from '../domain/types'
 import { Demo, FitTag, Fold, Icon, IconButton, Menu, MiniWeek, Modal, Score, Tag } from './kit'
 import { AddCourse, ProfScore, SaveCourse } from './parts'
-import { counted, hours, similar, timesOf, strengths } from './exploreFacts'
+import { counted, hours, levelText, similar, timesOf, strengths } from './exploreFacts'
 import { courseOf, credits, plural, profOf, useUni } from './store'
 import './CompareCourses.css'
 
@@ -37,15 +37,15 @@ export function CompareCourses({ codes }: { codes: string[] }) {
     { label: 'Counts toward', same: (x) => counts(x).map((l) => l.key).join(), cell: (x) => (counts(x).length ? <ul>{counts(x).map((l) => <li key={l.key}>{l.req.label}{!x.helping.includes(l) && <span className="soft small"> (already counted)</span>}</li>)}</ul> : none(ctx.audit ? 'Nothing specific you still need' : 'Add your degree to see')) },
     { label: `Your ${term.name} week`, same: (x) => timesOf(ctx, x).set.map((s) => s.id).join() || x.fitTimes.text, cell: (x) => <Times found={x} /> },
     { label: `Professors in ${term.name}`, same: (x) => teach(x).join(), cell: (x) => (teach(x).length ? <ul>{teach(x).map((id) => <li key={id} className="versus-prof"><button type="button" className="link" onClick={() => go({ compare: undefined, prof: id })}>{profOf(uni, id)?.name}</button> <ProfScore id={id} course={x.course.code} /></li>)}</ul>
-      : none(components(uni, x.course.code, term.id).length ? 'Not announced' : 'Not running')) },
+      : none(components(uni, x.course.code, term.id).length ? 'Not announced' : uni.noSections ? 'Not in Pathway' : 'Not running')) },
     ...(hasReviews(uni) ? [{ label: 'Course rating', note: <Demo />, same: (x) => x.rating?.overall.toFixed(1) ?? '', cell: (x) => <Score of={x.rating} /> },
     { label: 'Difficulty', note: <Demo />, same: (x) => x.rating?.difficulty.toFixed(1) ?? '', cell: (x) => (x.rating ? <><span className="nums strong">{x.rating.difficulty.toFixed(1)}</span> <span className="soft small">of 5, {plural(x.rating.count, 'review')}</span></> : none('Unknown')) }] satisfies Line[] : []),
     { label: 'Hours a week', same: (x) => hours(x)?.text ?? '', cell: (x) => { const h = hours(x); return h ? <><span className="nums strong">{h.text}</span><p className="soft small">From {h.from}</p></> : none('Unknown') } },
-    { label: 'Grading', same: (x) => exam(x) ?? '', cell: (x) => (exam(x) ? <><p>{exam(x)}</p><p className="soft small">{x.course.syllabus!.from} sample</p></> : none('Unknown')) },
+    { label: 'Grading', same: (x) => exam(x) ?? '', cell: (x) => (exam(x) ? <><p>{exam(x)}</p><p className="soft small">{x.course.syllabus!.from}</p></> : none('Unknown')) },
     { label: 'Prerequisites', same: (x) => (x.course.prereq ? say(x.course.prereq) : ''), cell: (x) => (x.course.prereq ? say(x.course.prereq) : none('None')) },
     { label: 'Helps you get into', same: (x) => chain(uni, x.course.code).unlocks.join(), cell: (x) => chain(uni, x.course.code).unlocks.join(', ') || none('No later course here') },
     { label: 'Credits', same: (x) => String(x.course.credits), cell: (x) => credits(uni, x.course.credits) },
-    { label: 'Level', same: (x) => String(x.course.level), cell: (x) => `${x.course.level}-level` },
+    { label: 'Level', same: (x) => String(x.course.level), cell: (x) => levelText(x.course.level) },
     { label: uni.groupLabel, same: (x) => x.course.group ?? '', cell: (x) => x.course.group ?? none('None') },
   ]
   const differ = rows.filter((r) => new Set(list.map(r.same)).size > 1 || list.length < 2)
@@ -65,7 +65,7 @@ export function CompareCourses({ codes }: { codes: string[] }) {
   )
   return <Modal className="versus-modal" title="Compare courses" label="Compare courses" width={[0, 640, 820, 1040, 1200][list.length] || 640} onClose={close}
     actions={list.length < MOST && <AddTo codes={now} add={(c) => show([...now, c])} />}>
-    {!list.length && <p>Those courses are not in the sample catalogue for {uni.short}. Add one to start.</p>}
+    {!list.length && <p>Pathway does not have those courses for {uni.short}. Add one to start.</p>}
     {list.length === 1 && <Suggest codes={now} add={(c) => show([...now, c])} />}
     {list.length > 0 && <div className="versus-scroll" data-n={list.length} tabIndex={0} role="region" aria-label="Comparison">{table(differ, true)}</div>}
     {alike.length > 0 && <Fold summary={`Same for ${list.length === 2 ? 'both' : 'all'}: ${alike.map((r, i) => (i ? r.label.toLowerCase() : r.label)).join(', ')}`}><div className="versus-scroll" data-n={list.length} tabIndex={0} role="region" aria-label="Shared details">{table(alike, false)}</div></Fold>}
@@ -78,7 +78,7 @@ function Times({ found: x }: { found: Found }) {
   const rest = running(uni, profile, term.id, x.course.code)
   const bad = mine ? set.filter((s) => clashes(check(ctx, s, rest))).map((s) => s.id) : []
   const state = bad.length ? 'clash' : mine ? 'mine' : x.fitTimes.state
-  return <><Tag tone={({ mine: 'good', fits: 'good', clash: 'bad', unknown: 'warn', none: 'none' } as const)[state]}>{{ mine: 'In your timetable', fits: 'Fits', clash: 'Conflict', unknown: 'Times not announced', none: 'Not available' }[state]}</Tag>
+  return <><Tag tone={({ mine: 'good', fits: 'good', clash: 'bad', unknown: 'warn', none: 'none' } as const)[state]}>{{ mine: 'In your timetable', fits: 'Fits', clash: 'Conflict', unknown: 'Times not announced', none: uni.noSections ? 'No class times' : 'Not available' }[state]}</Tag>
     {set.length > 0 && <MiniWeek profile={profile} sections={mine ? [...rest, ...set] : rest} ghost={mine ? [] : set} blocks={profile.blocks} bad={bad} tall={72} />}
     {set.length ? set.map((s) => <p key={s.id} className="soft small">{s.code}, {when(s)}</p>) : <p className="soft small">{x.fitTimes.text}</p>}</>
 }

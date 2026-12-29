@@ -6,7 +6,7 @@ import type { Profile, Section } from '../src/domain/types'
 import { agenda, conflicts, continuing, differences, missingParts, options, tradeoff, type Option } from '../src/ui/TimetableFacts'
 import { auditOf, sampleProfile } from '../src/ui/store'
 
-const [uoft, nyu] = universities
+const [uoft] = universities
 const ctxOf = (uni: typeof uoft, more: Partial<Profile> = {}) => {
   const profile = { ...sampleProfile(uni), ...more }
   return { uni, profile, term: uni.terms.find((t) => t.id === profile.term)!, audit: auditOf(uni, profile) }
@@ -15,30 +15,30 @@ const id = (uni: typeof uoft, course: string, code: string) => uni.sections.find
 const get = (uni: typeof uoft, x: string) => uni.sections.find((s) => s.id === x)!
 
 test('a course is missing parts until each component is picked', () => {
-  const lec = id(uoft, 'ECX101H1', 'LEC0101')
-  expect(missingParts(uoft, { code: 'ECX101H1', term: 'w27', sections: [lec] })).toEqual(['TUT'])
-  expect(missingParts(uoft, { code: 'ECX101H1', term: 'w27', sections: [lec, id(uoft, 'ECX101H1', 'TUT0101')] })).toEqual([])
+  const lec = id(uoft, 'CSC258H1', 'LEC0101')
+  expect(missingParts(uoft, { code: 'CSC258H1', term: 'w27', sections: [lec] })).toEqual(['PRA'])
+  expect(missingParts(uoft, { code: 'CSC258H1', term: 'w27', sections: [lec, id(uoft, 'CSC258H1', 'PRA5101')] })).toEqual([])
 })
 
 test('a section fits around the parts of its course that stay, not those it replaces', () => {
-  const [lec, rct] = [id(nyu, 'ECON-UX 1', 'LEC 001'), id(nyu, 'ECON-UX 1', 'RCT 004')]
-  const ctx = ctxOf(nyu, { plan: [{ code: 'ECON-UX 1', term: 's27', sections: [lec, rct] }] })
-  expect(around(ctx, get(nyu, id(nyu, 'ECON-UX 1', 'RCT 005'))).map((s) => s.id)).toEqual([lec])
-  expect(around(ctx, get(nyu, id(nyu, 'ECON-UX 1', 'LEC 003')))).toEqual([])
+  const [lec, tut] = [id(uoft, 'CSC111H1', 'LEC0101'), id(uoft, 'CSC111H1', 'TUT0101')]
+  const ctx = ctxOf(uoft, { plan: [{ code: 'CSC111H1', term: 'w27', sections: [lec, tut] }] })
+  expect(around(ctx, get(uoft, id(uoft, 'CSC111H1', 'TUT0102'))).map((s) => s.id)).toEqual([lec])
+  const linked = ctxOf(uoft, { plan: [{ code: 'CSC258H1', term: 'w27', sections: [id(uoft, 'CSC258H1', 'LEC0101'), id(uoft, 'CSC258H1', 'PRA5101')] }] })
+  expect(around(linked, get(uoft, id(uoft, 'CSC258H1', 'LEC0201')))).toEqual([])
 })
 
 test('lists each overlap once, with classes and commitments', () => {
-  const [a, b] = [get(uoft, id(uoft, 'ECX101H1', 'LEC0101')), get(uoft, id(uoft, 'MTX223H1', 'LEC0101'))]
-  const block = { id: 'x', label: 'Work', days: [3 as const], start: 600, end: 660 }
+  const [a, b] = [get(uoft, id(uoft, 'CSC258H1', 'LEC0101')), get(uoft, id(uoft, 'LAT101H1', 'LEC0101'))]
+  const block = { id: 'x', label: 'Work', days: [3 as const], start: 660, end: 720 }
   expect(conflicts(uoft, [a, b], [])).toEqual([{ a, b }])
   expect(conflicts(uoft, [a], [block])).toEqual([{ a, block }])
 })
 
 test('full-year courses in progress are flagged until their time is blocked', () => {
-  expect(continuing(ctxOf(uoft)).map((a) => a.code)).toEqual(['ECX200Y1', 'LNX100Y1'])
-  expect(continuing(ctxOf(uoft, { blocks: [{ id: 'x', label: 'ECX200Y1', days: [1], start: 600, end: 700 }] })).map((a) => a.code)).toEqual(['LNX100Y1'])
+  expect(continuing(ctxOf(uoft)).map((a) => a.code)).toEqual(['ECO200Y1', 'ECO220Y1'])
+  expect(continuing(ctxOf(uoft, { blocks: [{ id: 'x', label: 'ECO200Y1', days: [1], start: 600, end: 700 }] })).map((a) => a.code)).toEqual(['ECO220Y1'])
   expect(continuing(ctxOf(uoft, { term: 'f27' }))).toEqual([])
-  expect(continuing(ctxOf(nyu)).map((a) => a.code).sort()).toEqual(['CORE-UX 20', 'SPAN-UX 9'])
 })
 
 test('a day lists breaks from the latest finish so far', () => {
@@ -53,20 +53,21 @@ test('trade-offs name what differs and stay silent on ties', () => {
   expect(tradeoff(a, [a, a])).toEqual({ good: [], cost: [] })
 })
 
-test('using an option gives exactly its sections, for both universities', () => {
-  for (const uni of universities) {
-    const ctx = ctxOf(uni, { plan: uni.sample.saved.slice(0, 2).map((code) => ({ code, term: uni.terms[0].id, sections: [] })) })
+test('using an option gives exactly its sections', () => {
+  for (const uni of [uoft]) {
+    const pair = ['CSC111H1', 'ECO364H1']
+    const ctx = ctxOf(uni, { plan: pair.map((code) => ({ code, term: uni.terms[0].id, sections: [] })) })
     const list = options(ctx, generate(ctx).schedules)
     expect(list.length).toBeGreaterThan(1)
     const best = list[1]
     expect(best.use!(ctx.profile).plan.flatMap((p) => p.sections).sort()).toEqual(best.sections.map((s) => s.id).sort())
     expect(differences(best.sections, best.sections)).toEqual([])
-    expect(differences([], best.sections).map((d) => d.code).sort()).toEqual(uni.sample.saved.slice(0, 2).sort())
+    expect(differences([], best.sections).map((d) => d.code).sort()).toEqual(pair)
   }
 })
 
 test('generating a heavy term stays quick enough to run while preferences change', () => {
-  const codes = ['ECX101H1', 'ECX306H1', 'ECX320H1', 'STX255H1', 'CSX148H1', 'RSX219H1']
+  const codes = ['MAT136H1', 'MAT223H1', 'STA238H1', 'ECO102H1', 'CSC148H1', 'BIO130H1']
   const profile = codes.reduce((p, c) => planCourse(c, 'w27')(p), sampleProfile(uoft))
   const t = performance.now()
   generate(ctxOf(uoft, profile))

@@ -1,6 +1,7 @@
 import { amount, audit, countable, listed, specific, type Audit, type Line } from './audit'
 import type { Context } from './context'
 import { evaluate, TRUTHS, type Check, type Record_ } from './rules'
+import { siblings } from './timetable'
 import type { Attempt, Course, Planned, Rule, Scenario, Term, University } from './types'
 
 export type PlanIssue = {
@@ -19,10 +20,22 @@ const at = (uni: University, id: string) => uni.terms.findIndex((t) => t.id === 
 const courseOf = (uni: University, code: string) => uni.courses.find((c) => c.code === code)
 
 /** Published sections confirm a course, and a published term without any is as good as a no. */
-export function offering(uni: University, course: Course, term: Term): 'confirmed' | 'usual' | 'unusual' {
-  if (uni.sections.some((s) => s.course === course.code && s.term === term.id && s.status !== 'cancelled')) return 'confirmed'
-  return !term.published && course.seasons.includes(term.season) ? 'usual' : 'unusual'
+export function offering(uni: University, course: Course, term: Term): 'confirmed' | 'usual' | 'unusual' | 'unknown' {
+  if (siblings(uni, course.code, term.id).some((s) => s.status !== 'cancelled')) return 'confirmed'
+  if (term.published) return 'unusual'
+  return !course.seasons.length ? 'unknown' : course.seasons.includes(term.season) ? 'usual' : 'unusual'
 }
+/** The same in words. One year's timetable is no promise, so it is named as such. */
+export const offeringText = (uni: University, course: Course, term: Term) => ({
+  confirmed: 'Sections published', usual: uni.seasonsFrom ? `Runs in ${term.season} this year` : 'Usually offered',
+  unusual: term.published ? 'No sections' : uni.seasonsFrom ? `Not in ${term.season} this year` : 'Not usually offered', unknown: 'No usual term listed',
+})[offering(uni, course, term)]
+/** When a course runs, as far as its source says. */
+export const runsIn = (uni: University, course: Course) =>
+  course.seasons.length ? `${uni.seasonsFrom ? 'Runs this year in' : 'Usually runs in'} ${listed(course.seasons)}` : uni.seasonsFrom ? "Not on this year's timetable" : `${uni.links.catalogue.name} gives no usual term`
+
+/** Terms a student can build now: the published ones, or the next three where no class times exist. */
+export const openTerms = (uni: University) => (uni.noSections ? uni.terms.slice(0, 3) : uni.terms.filter((t) => t.published))
 
 /** Goes by dates seen in any term, or by the UofT code, where Y means a full year. */
 const allYear = (uni: University, code: string) =>
@@ -71,8 +84,18 @@ const needsOf = (c: Course | undefined) => (c?.prereq ? [...new Set(leaves(c.pre
 
 export const chain = (uni: University, code: string) => ({
   needs: needsOf(courseOf(uni, code)),
-  unlocks: uni.courses.filter((c) => needsOf(c).includes(code)).map((c) => c.code),
+  unlocks: unlockedBy(uni).get(code) ?? [],
 })
+const reversed = new WeakMap<University, Map<string, string[]>>()
+/** Course codes by a course their prerequisites name. University data never changes once loaded. */
+function unlockedBy(uni: University) {
+  let hit = reversed.get(uni)
+  if (!hit) {
+    reversed.set(uni, (hit = new Map()))
+    for (const c of uni.courses) for (const code of needsOf(c)) hit.set(code, [...(hit.get(code) ?? []), c.code])
+  }
+  return hit
+}
 
 /** The part of a prerequisite that is not settled, in words. */
 function gap(c: Check): string {
@@ -116,7 +139,7 @@ function find(ctx: Context, span: Span, plan: Planned[]): PlanIssue[] {
         return [issue({ kind: 'taken', tone: 'warn', text: `${p.code} is already ${counted.stage === 'done' ? 'completed' : 'in progress'}, so planning it again adds no credit.` })]
       const why = !counted && ignored.find((i) => i.code === p.code)?.why
       const season = offering(uni, course, term) === 'unusual'
-        && (term.published ? `${p.code} has no sections in ${term.name}.` : `${p.code} usually runs in ${listed(course.seasons, 'or')}, not in ${term.season}.`)
+        && (term.published ? `${p.code} has no sections in ${term.name}.` : `${runsIn(uni, course).replace(/^./, (c) => `${p.code} ${c.toLowerCase()}`)}, not in ${term.season}.`)
       const prereq = prereqIssue(ctx, ends, course, p)
       return [
         ...(why ? [issue({ kind: 'exclusion', tone: 'bad', text: `${p.code} ${why[0].toLowerCase()}${why.slice(1)}` })] : []),

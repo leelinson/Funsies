@@ -4,7 +4,7 @@ import { useMemo, useState, type Dispatch, type DragEvent, type SetStateAction }
 import { left, specific } from '../domain/audit'
 import { NO_FILTERS, encode } from '../domain/discover'
 import { dropCourse, moveCourse, planCourse, toggleAway } from '../domain/edit'
-import { carried, offering, planIssues, project, type PlanIssue } from '../domain/roadmap'
+import { carried, offeringText, planIssues, project, type PlanIssue } from '../domain/roadmap'
 import { passed } from '../domain/rules'
 import { components } from '../domain/timetable'
 import type { Attempt, Term } from '../domain/types'
@@ -151,7 +151,7 @@ function TermCell({ cell, term, issues, finish, drag, setDrag, trouble, move, ad
   const max = term.season === 'summer' ? uni.load.summerMax : uni.load.max
   const over = drag?.over === term.id
   const lifted = drag && courseOf(uni, drag.code)
-  const runs = lifted && offering(uni, lifted, term)
+  const runs = lifted && offeringText(uni, lifted, term)
   const home = profile.plan.find((p) => p.code === drag?.code)?.term === term.id
   const enter = (e: DragEvent) => { if (!drag) return; e.preventDefault(); if (!over) setDrag({ code: drag.code, over: term.id }) }
   const heavy = load > max && term.season !== 'january'
@@ -175,7 +175,7 @@ function TermCell({ cell, term, issues, finish, drag, setDrag, trouble, move, ad
         {!continues && <Menu className="icon-btn" label={`Move or remove ${course.code}`} trigger={<Icon as={Ellipsis} />}>
           {!!comps.length && <><button type="button" onClick={times}><Icon as={CalendarDays} />Choose times</button><hr /></>}
           <h3>Move to</h3>
-          {elsewhere.map((t) => <button key={t.id} type="button" onClick={() => move(course.code, t.id)}><span className="grow">{t.name}</span><span className="soft tiny">{{ confirmed: 'Sections published', usual: 'Usually offered', unusual: 'Not usually offered' }[offering(uni, course, t)]}</span></button>)}
+          {elsewhere.map((t) => <button key={t.id} type="button" onClick={() => move(course.code, t.id)}><span className="grow">{t.name}</span><span className="soft tiny">{offeringText(uni, course, t)}</span></button>)}
           <hr /><button type="button" onClick={() => change(dropCourse(course.code), `${course.code} removed from your plan`)}><Icon as={Trash2} />Remove from plan</button>
         </Menu>}
         {(!!own.length || unset) && <span className="degree-flags">
@@ -185,7 +185,7 @@ function TermCell({ cell, term, issues, finish, drag, setDrag, trouble, move, ad
       </li>
     })}</ul>
     {drag && !home ? <p className={`degree-drop small${over ? ' on' : ''}`}>{over ? trouble ?? `Drop to ${profile.plan.some((p) => p.code === drag.code) ? 'move' : 'add'} ${drag.code} here`
-      : runs === 'confirmed' ? 'Sections published' : runs === 'usual' ? 'Usually offered' : 'Not usually offered'}</p>
+      : runs}</p>
       : <div className="between">{away ? <Tag icon={Plane}>Time away</Tag> : <button type="button" className="degree-add" onClick={add}><Icon as={Plus} size={14} />Add course<span className="sr"> to {term.name}</span></button>}
         {!load && <button type="button" className="btn plain degree-away" onClick={() => change(toggleAway(term.id), away ? `${term.name} is open again` : `${term.name} marked as time away`)}>{away ? 'Undo' : 'Time away'}<span className="sr"> in {term.name}</span></button>}</div>}
     {finish && <p className="degree-flag"><Tag tone="good" icon={Flag}>Estimated finish</Tag></p>}

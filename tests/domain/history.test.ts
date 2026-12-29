@@ -23,14 +23,14 @@ test('codes that begin other codes', () => {
   expect(one(num, 'ABC1 85')).toEqual(ok('ABC1', '85'))
   expect(one(num, 'ABC18 85')).toEqual(ok('ABC18', '85'))
   // Two catalogue codes continue this one, so it is not guessed.
-  expect(one(num, 'XYZ200 70')).toEqual({ code: 'XYZ200', status: 'done', grade: '70', issue: 'Not in the sample catalogue' })
+  expect(one(num, 'XYZ200 70')).toEqual({ code: 'XYZ200', status: 'done', grade: '70', issue: 'Not among the courses Pathway has' })
 })
 test('a digit in the code is never a grade', () => {
   expect(one(num, 'CSC108H1')).toEqual({ code: 'CSC108H1', status: 'done', grade: undefined, issue: 'No grade found' })
   expect(one(num, 'PHY 999')).toMatchObject({ code: 'PHY 999', grade: undefined })
 })
 test('unlisted codes keep their grade', () => {
-  expect(one(num, 'PHY999H1 78')).toEqual({ code: 'PHY999H1', status: 'done', grade: '78', issue: 'Not in the sample catalogue' })
+  expect(one(num, 'PHY999H1 78')).toEqual({ code: 'PHY999H1', status: 'done', grade: '78', issue: 'Not among the courses Pathway has' })
   expect(one(let_, 'phys-ua  11, A-')).toMatchObject({ code: 'PHYS-UA 11', grade: 'A-' })
 })
 test('in progress', () => {

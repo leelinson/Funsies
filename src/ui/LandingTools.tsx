@@ -15,10 +15,10 @@ import { credits, plural, profOf } from './store'
 
 const EXAMPLES = {
   uoft: ['Interesting electives without prerequisites', 'Courses that satisfy my remaining breadth requirements', 'Economics courses with no Friday classes', 'Highly rated professors that fit my timetable', 'Manageable workload, nothing before 10'],
-  nyu: ['Interesting electives without prerequisites', 'Courses that satisfy my remaining core requirements', 'Finance courses with no Friday classes', 'Highly rated professors that fit my timetable', 'Manageable workload, nothing before 10'],
+  nyu: ['Interesting electives without prerequisites', 'Courses that satisfy my remaining core requirements', 'Finance courses I can take', '300-level psychology'],
 }
 
-/** The real search over the sample catalogue, with how the words were read. */
+/** The real search over the whole catalogue, with how the words were read. */
 export function LandingSearch({ demo, onMore }: { demo: Demo; onMore: (f: Filters) => void }) {
   const { uni, ctx } = demo
   const examples = EXAMPLES[uni.id].filter((x) => hasReviews(uni) || !x.startsWith('Highly rated'))
@@ -46,7 +46,7 @@ export function LandingSearch({ demo, onMore }: { demo: Demo; onMore: (f: Filter
         ))}</ul>
         {results.length
           ? <button type="button" className="btn" onClick={() => onMore(filters)}>{results.length > 4 ? `See all ${results.length} in Pathway` : 'Open this search in Pathway'}</button>
-          : <p className="soft">Nothing in the sample catalogue matches. Try fewer conditions, or one of the examples.</p>}
+          : <p className="soft">No course matches. Try fewer conditions, or one of the examples.</p>}
       </div>
     </section>
   )
@@ -120,8 +120,10 @@ export function LandingWeeks({ demo }: { demo: Demo }) {
   const profile = useMemo(() => (ctx.profile.plan.some((p) => p.code === start.course) ? ctx.profile : planCourse(start.course, term.id)(ctx.profile)), [ctx, start, term])
   const result = useMemo(() => {
     const prefs = WISHES.filter((w) => wishes.includes(w.id)).reduce<Prefs>((p, w) => ({ ...p, ...w.prefs }), ctx.profile.prefs)
+    if (uni.noSections) return { schedules: [], problems: [] }
     return generate({ ...ctx, profile: { ...profile, prefs } }, { limit: 1500 })
-  }, [ctx, profile, wishes])
+  }, [uni, ctx, profile, wishes])
+  if (uni.noSections) return null
   const current = ctx.profile.plan.filter((p) => p.term === term.id).flatMap((p) => p.sections)
   return (
     <section className="landing-part landing-weeks" id="timetable" aria-labelledby="landing-weeks">

@@ -6,7 +6,7 @@ import { digest, hasReviews, reviewsFor, summarise } from '../domain/reviews'
 import { around, check, clashes, components, explain, swaps, when } from '../domain/timetable'
 import type { Section } from '../domain/types'
 import { Demo, Icon, IconButton, Note, Panel, Scale, Segmented, Tag } from './kit'
-import { COMPONENTS, ProfScore, SectionPicker } from './parts'
+import { COMPONENTS, Seats, ProfScore, SectionPicker } from './parts'
 import { courseOf, plural, profOf, sectionsOf, useUni } from './store'
 import { codes } from './TimetableFacts'
 
@@ -72,7 +72,7 @@ function Chosen({ s }: { s: Section }) {
     <span className="meta"><Icon as={Clock} size={13} />{when(s)}</span>
     <span className="meta"><Icon as={MapPin} size={13} />{place?.name ?? (s.meetings === 'async' ? 'Online' : 'Room not announced')}</span>
     {clashes(fit) || fit.tight.length > 0 || fit.unknown ? <Tag tone={clashes(fit) ? 'bad' : 'warn'}>{explain(uni, fit)}</Tag> : <Tag tone="good">{open ? 'Fits the times you have so far' : 'Fits your timetable'}</Tag>}
-    {s.status === 'full' && <Tag tone="warn">Full in the sample data. Check for a waitlist</Tag>}
+    <Seats s={s} />
     {s.status === 'cancelled' && <Tag tone="bad">Cancelled. Choose another section</Tag>}
   </div>
 }

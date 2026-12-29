@@ -2,7 +2,7 @@
 
 Helps UofT and NYU students go from a requirement they still need to an eligible course, a professor, a section, a timetable and an updated degree plan without opening another tab. It has to look and feel like a professionally funded consumer product (Linear, Notion Calendar, Airbnb and Stripe are the bar), never like a dashboard template or a student portal.
 
-Client only: no accounts, no backend. State lives in localStorage. All shipped data is invented and labelled as such.
+Client only: no accounts, no backend. State lives in localStorage. Course data is real, read from official public pages with a source link and date on each record. Only the sample student is invented, and says so.
 
 ## Run
 
@@ -11,7 +11,7 @@ Client only: no accounts, no backend. State lives in localStorage. All shipped d
 ## Map
 
 - `src/domain/`: pure logic. `types.ts` is the model, `context.ts` the `Context` that connected functions take, `edit.ts` every change to a plan, `audit.ts` requirements, `roadmap.ts` multi-term issues and projection, `discover.ts` search and reasons, `reviews.ts` ratings, `timetable.ts` conflicts and generation.
-- `src/data/`: one sample dataset per university.
+- `src/data/`: one file per university with its requirements, terms and sample student. The `*-courses.json` files are written by `scripts/import-data.mjs`: never edit them by hand. NYU has no sections (`noSections` says why), so every screen has to work without class times.
 - `src/ui/store.tsx`: saved state, URL route and toasts. `kit.tsx`: building blocks. `parts.tsx`: course pieces shared between screens (`AddCourse`, `SaveCourse`, `SectionPicker`, `ProfScore`). `Week.tsx`: the calendar. `App.tsx`: shell, palette, panels. `app.css`: tokens and shared classes.
 - One screen per file, with its own `<Screen>.css` imported by it.
 

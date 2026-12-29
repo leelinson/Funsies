@@ -156,7 +156,7 @@ function Next() {
     <ul className="list">{codes.map(({ course, why }) => <li key={course.code} className="item setup-next">
       <span className="grow"><button type="button" className="link" onClick={() => go({ course: course.code })}>{course.code} {course.title}</button><span className="small soft setup-sub">{why.slice(0, 2).join('. ') || course.about}</span></span>
       <AddCourse course={course} /></li>)}</ul>
-    <p className="small soft">Sample courses for {uni.short}. Adding one puts it in your plan, not in your real registration.</p>
+    <p className="small soft">Courses from {uni.links.catalogue.name}. Adding one puts it in your plan, not in your real registration.</p>
   </section>
 }
 

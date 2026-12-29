@@ -59,7 +59,7 @@ export function toICS(uni: University, terms: Term[], sections: Section[], stamp
         `RRULE:FREQ=WEEKLY${m.weeks ? ';INTERVAL=2' : ''};BYDAY=${BY[m.day]};UNTIL=${until}`,
         `SUMMARY:${esc(`${s.course} ${s.code}`)}`,
         ...(room ? [`LOCATION:${esc(room)}`] : []),
-        `DESCRIPTION:${esc('Proposed schedule from Pathway sample data. Not a registration.')}`,
+        `DESCRIPTION:${esc('Proposed schedule from Pathway. Not a registration.')}`,
         'END:VEVENT',
       )
     })

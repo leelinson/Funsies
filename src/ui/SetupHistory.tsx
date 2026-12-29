@@ -26,7 +26,7 @@ const read = (uni: University, text: string): Row[] => parseHistory(uni, text).m
 })
 /** Drops what only the check needs, and the grade of a course that has none yet. */
 const toAttempt = ({ code, grade, status, term }: Row): Attempt => ({ code, status, ...(status === 'done' && grade && { grade }), ...(term && { term }) })
-const doubt = (uni: University, r: Row) => !courseOf(uni, r.code) ? 'Not in the sample catalogue, so it will not count' : r.status === 'done' && !r.grade ? r.issue ?? 'No grade found' : r.issue
+const doubt = (uni: University, r: Row) => !courseOf(uni, r.code) ? 'Not among the courses Pathway has, so it will not count' : r.status === 'done' && !r.grade ? r.issue ?? 'No grade found' : r.issue
 
 export function SetupHistory({ onReview }: { /** Told when a pasted list is waiting to be confirmed. */ onReview?: (waiting: boolean) => void }) {
   const { uni, profile, term, audit, change } = useUni()
@@ -81,7 +81,7 @@ export function SetupHistory({ onReview }: { /** Told when a pasted list is wait
             {open.length ? <ul className="list">{open.slice(0, 6).map((c) => (
               <li key={c.code} className="item setup-pick"><span className="grow"><span className="code">{c.code}</span> {c.title}<span className="small soft setup-sub">{credits(uni, c.credits)}, {c.dept}</span></span>
                 <button type="button" className="btn" onClick={() => add(c.code, 'done')}>Completed<span className="sr"> {c.code}</span></button><button type="button" className="btn" onClick={() => add(c.code, 'now')}>Taking it now<span className="sr"> {c.code}</span></button></li>
-            ))}</ul> : <Empty title="No course like that"><p>Check the code, or search by title. The sample catalogue has {uni.courses.length} courses.</p></Empty>}
+            ))}</ul> : <Empty title="No course like that"><p>Check the code, or search by title. Pathway has {uni.courses.length} {uni.short} courses so far.</p></Empty>}
           </div>}
         </section>
       )}
@@ -111,7 +111,7 @@ function Rows({ uni, rows, check, onEdit, onRemove }: { uni: University; rows: R
         const on = editing === `${r.code} ${i}`
         return <li key={`${r.code} ${i}`} className="setup-row">
           <div className="item">
-            <span className="grow"><span className="code">{r.code}</span> <span className={course ? undefined : 'soft'}>{course?.title ?? (r.line ? `from "${r.line}"` : 'Not in the sample catalogue')}</span>
+            <span className="grow"><span className="code">{r.code}</span> <span className={course ? undefined : 'soft'}>{course?.title ?? (r.line ? `from "${r.line}"` : 'Not among the courses Pathway has')}</span>
               {why && <span className="setup-sub"><Tag tone="warn">{why}</Tag></span>}</span>
             <span className="nums small">{r.status === 'now' ? 'In progress' : r.grade ?? 'No grade'}</span>
             <IconButton icon={Pencil} label={`Edit ${r.code}`} aria-expanded={on} onClick={() => setEditing(on ? null : `${r.code} ${i}`)} />

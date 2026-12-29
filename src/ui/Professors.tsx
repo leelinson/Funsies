@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { NO_FILTERS, decode, encode, type Filters } from '../domain/discover'
 import { hasReviews } from '../domain/reviews'
 import { Demo, Empty, Icon, IconButton, Menu } from './kit'
-import { ProfScore } from './parts'
+import { NoSections, ProfScore } from './parts'
 import { SORTS, choices, difficultyWord, findProfs, surname, type Row, type Sort } from './ProfessorsFind'
 import { courseOf, plural, profOf, useUni } from './store'
 import './Professors.css'
@@ -36,6 +36,8 @@ export function Professors() {
   }
   const toggle = (key: 'offered' | 'counts' | 'fits', label: string) =>
     <button type="button" className="pill" aria-pressed={f[key]} onClick={() => set({ [key]: !f[key] })}>{label}</button>
+
+  if (uni.noSections) return <div className="page prof-page"><header className="page-head"><h1>Professors</h1></header><NoSections uni={uni} /></div>
 
   return <div className="page prof-page">
     <header className="page-head">

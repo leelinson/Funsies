@@ -6,7 +6,7 @@ import type { Course, Day, Degree, Planned, Profile, Review, Section, University
 import { at, course as base, random, section, uni } from './fixtures'
 
 const course = (code: string, title: string, dept: string, more: Partial<Course> = {}) =>
-  base(code, { title, dept, school: 'arts', official: '', seasons: ['fall'], level: Number(code[3]) * 100, credits: 0.5, ...more })
+  base(code, { title, dept, school: 'arts', seasons: ['fall'], level: Number(code[3]) * 100, credits: 0.5, ...more })
 const LIVING = 'Living things and their environment'
 const SOCIETY = 'Society and its institutions'
 const courses = [

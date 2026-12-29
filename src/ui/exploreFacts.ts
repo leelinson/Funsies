@@ -6,6 +6,9 @@ import { DAY_NAMES, clock } from '../domain/timetable'
 import type { Day, Section } from '../domain/types'
 import { num, plural, sectionsOf } from './store'
 
+/** Many NYU courses have numbers such as 10, which belong to no hundred. */
+export const levelText = (n: number) => (n ? `${n}-level` : 'Numbered under 100')
+
 /** What was typed wins; every other filter already set stays. */
 export const merge = (base: Filters, typed: Filters): Filters => ({
   ...base, ...Object.fromEntries(Object.entries(typed).filter(([k, v]) => (Array.isArray(v) ? v.length : v !== NO_FILTERS[k as keyof Filters]))),
@@ -14,7 +17,7 @@ export const merge = (base: Filters, typed: Filters): Filters => ({
 /** Reads a sentence on top of the filters in `base`. `lost` holds words that match nothing. */
 export function understand(ctx: Context, base: Filters, text: string) {
   const { filters, read } = parseIntent(ctx, text)
-  return { f: encode(merge(base, filters)), read: read.length > 0, lost: read.find((r) => r.startsWith('Ignored '))?.slice(8) }
+  return { f: encode(merge(base, filters)), read: read.length > 0, lost: read.find((r) => r.startsWith('Ignored '))?.slice(8), untimed: read.some((r) => r.startsWith('No class times')) }
 }
 
 export type Chip = { id: string; label: string; off: Partial<Filters> }
@@ -27,7 +30,7 @@ export function chips({ uni, term, audit }: Context, f: Filters): Chip[] {
   return [
     ...one('req', `Counts toward ${audit?.lines.find((l) => l.key === f.req)?.req.label ?? 'a requirement not in your plan'}`),
     ...one('counts', 'Counts toward something you need'), ...one('eligible', 'You can take it'), ...one('noPrereq', 'No prerequisites'),
-    ...each('dept', String), ...each('group', String), ...each('level', (v) => `${v}-level`), ...each('credits', (v) => `${num(uni, v)} ${v === 1 ? 'credit' : 'credits'}`),
+    ...each('dept', String), ...each('group', String), ...each('level', levelText), ...each('credits', (v) => `${num(uni, v)} ${v === 1 ? 'credit' : 'credits'}`),
     ...one('fits', 'Fits your timetable'), ...one('open', 'Open sections'), ...one('offered', `Offered in ${term.name}`),
     ...(f.daysOff.length > 2 && only.length
       ? [{ id: 'days', label: `Only ${only.map((d) => DAY_NAMES[d]).join(' and ')}`, off: { daysOff: [] } }]
@@ -63,7 +66,7 @@ export function timesOf({ uni, term }: Context, x: Found): { mine: boolean; set:
 export function hours({ course, rating }: Found): { text: string; high: number; from: string } | null {
   if (course.syllabus) {
     const [low, high] = course.syllabus.hours
-    return { text: low === high ? `${low}` : `${low} to ${high}`, high, from: `one ${course.syllabus.from} sample syllabus` }
+    return { text: low === high ? `${low}` : `${low} to ${high}`, high, from: `one ${course.syllabus.from} syllabus` }
   }
   return rating?.hours ? { text: `about ${Math.round(rating.hours)}`, high: rating.hours, from: plural(rating.count, 'demo review') } : null
 }
@@ -87,6 +90,7 @@ export function grouped(ctx: Context, list: Found[]): Group[] {
     if (x.planned || x.fit.status === 'taken') return 'have'
     if (x.fit.status === 'blocked') return 'blocked'
     if (offering(uni, x.course, term) === 'unusual') return 'away'
+    if (offering(uni, x.course, term) === 'unknown') return 'unknown'
     return x.helping.length ? 'helps' : 'other'
   }
   const by = Map.groupBy(list, kind)
@@ -94,6 +98,7 @@ export function grouped(ctx: Context, list: Found[]): Group[] {
   return [
     ...group('helps', 'Moves your degree forward'),
     ...group('other', audit ? `Also open to you in ${term.name}` : `Running in ${term.name}`),
+    ...group('unknown', 'Open to you, but no usual term is listed', true),
     ...group('away', `Not running in ${term.name}`, true), ...group('blocked', 'Not open to you yet', true), ...group('have', 'Already in your plan or record', true),
   ]
 }

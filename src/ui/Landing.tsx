@@ -45,7 +45,7 @@ export function Landing({ flipTheme }: { flipTheme: () => void }) {
     <div className="landing">
       <header className="landing-top">
         <span className="brand"><Logo size={22} />Pathway</span>
-        <nav aria-label="On this page"><a href="#search">Courses</a><a href="#professors">Professors</a><a href="#timetable">Timetable</a><a href="#coverage">What is covered</a></nav>
+        <nav aria-label="On this page"><a href="#search">Courses</a>{!uni.noSections && <><a href="#professors">Professors</a><a href="#timetable">Timetable</a></>}<a href="#coverage">What is covered</a></nav>
         <IconButton icon={Moon} label="Switch light or dark" onClick={flipTheme} />
         <button type="button" className="btn" onClick={mine && used(profile) ? carryOn : start}>{mine && used(profile) ? 'Continue planning' : 'Start planning'}</button>
       </header>
@@ -61,7 +61,7 @@ export function Landing({ flipTheme }: { flipTheme: () => void }) {
               <p className="small soft">No account and no password. What you enter stays in this browser. <button type="button" className="link" onClick={browse}>Just browse {uni.short} courses</button></p>
             </div>
           </div>
-          <p className="landing-hint">Try it here. Pick a requirement, choose who teaches it, and watch the week and the degree change.</p>
+          <p className="landing-hint">Try it here. {uni.noSections ? 'Pick a requirement, add a course for it, and watch the degree change.' : 'Pick a requirement, choose who teaches it, and watch the week and the degree change.'}</p>
           <LandingPreview key={id} demo={demo} onOpen={(p) => sample(p)} />
         </div>
         <Tabs uni={uni} />
@@ -76,7 +76,7 @@ export function Landing({ flipTheme }: { flipTheme: () => void }) {
         </section>
       </main>
       <footer className="landing-foot">
-        <p><strong>This version runs on sample data.</strong> Courses, professors, reviews, times and degree rules are invented for {listed(universities.map((u) => u.name))}. Do not use them for real decisions.</p>
+        <p><strong>Pathway is unofficial.</strong> Courses and rules come from {listed(universities.map((u) => u.source))}. They can be wrong or out of date, so check {listed(universities.map((u) => u.links.audit.name))} before you decide.</p>
         <p>Pathway is not affiliated with, endorsed by or connected to either university. It never registers you in anything: that still happens in {universities.map((u) => `${u.registrar.name} at ${u.short}`).join(' and ')}.</p>
       </footer>
       {ask && <Modal title={`You already have a ${uni.short} plan`} label="Replace your plan" width={460} onClose={() => setAsk(null)}
@@ -93,10 +93,10 @@ function Tabs({ uni }: { uni: University }) {
   const rows: [string, string, string][] = [
     ['What do I still need?', audit.name, 'Each requirement in plain words, with the courses that settle it'],
     ['Am I allowed to take it?', catalogue.name, 'Checked against the courses you have taken'],
-    ['When does it run?', sections.name, 'Every section, marked fits or conflict against your week'],
-    ['Who is teaching, and how hard is it?', 'Rate My Professors', hasReviews(uni) ? 'Teaching, difficulty and workload beside the section you are choosing' : 'A link to each professor there, beside the section you are choosing'],
-    ['Does it all work together?', 'A spreadsheet, or your head', 'Your week and your degree update as you choose'],
-    ['How do I enrol?', uni.registrar.name, `Still ${uni.registrar.name}. You leave here with the exact section codes`],
+    ['When does it run?', sections.name, uni.noSections ? `Usual terms only. Class times stay in ${sections.name}` : 'Every section, marked fits or conflict against your week'],
+    ...(uni.noSections ? [] : [['Who is teaching, and how hard is it?', 'Rate My Professors', hasReviews(uni) ? 'Teaching, difficulty and workload beside the section you are choosing' : 'A link to each professor there, beside the section you are choosing'] as [string, string, string]]),
+    ['Does it all work together?', 'A spreadsheet, or your head', uni.noSections ? 'Your degree and every later term update as you choose' : 'Your week and your degree update as you choose'],
+    ['How do I enrol?', uni.registrar.name, `Still ${uni.registrar.name}. You leave here with the exact ${uni.noSections ? 'course' : 'section'} codes`],
   ]
   return (
     <section className="landing-part landing-tabs" aria-labelledby="landing-tabs">
@@ -121,18 +121,18 @@ function Coverage({ uni, other, onSwitch }: { uni: University; other: University
       ? `Half and full credits, with ${uni.load.usual} in a usual term. Full-year courses${full ? `, such as ${full},` : ''} hold their place in both terms.`
       : `Mostly four-credit courses, with ${uni.load.usual} in a usual term and room for shorter ones. January and summer terms are planned apart.`],
     ['Programs', uni.degrees.map((d) => `${d.school}: ${d.combinations.map((c) => c.label.toLowerCase()).join(', or ')}.`).join(' ')],
-    [uni.id === 'uoft' ? 'Breadth' : 'Core', areas.map(({ school, r }) => `${areas.length > 1 ? `${school}: ` : ''}${r.text.replace('Sample rule: ', '')}`).join(' ')],
-    ['Counting twice', share!.shareLimit!.text.replace(/^Sample rule: (.)/, (_, c) => c.toUpperCase())],
-    ...(held ? [['Other schools', `Some courses hold seats for their own students. For ${held.code}: ${held.reserved!.text.replace(/^Sample rule: /, '')}`] as [string, string]] : []),
+    [uni.id === 'uoft' ? 'Breadth' : 'Core', areas.map(({ school, r }) => `${areas.length > 1 ? `${school}: ` : ''}${r.text}`).join(' ')],
+    ...(share ? [['Counting twice', share.shareLimit!.text] as [string, string]] : []),
+    ...(held ? [['Other schools', held.reserved!.text] as [string, string]] : []),
   ]
   return (
     <section className="landing-part" id="coverage" aria-labelledby="landing-cover">
       <header><h2 id="landing-cover">Built around how {uni.short} works</h2>
-        <p>The two universities do not share rules, so they do not share a template here. The rules below are samples in the shape of the real ones.</p>
+        <p>The two universities do not share rules, so they do not share a template here. The rules below were read from {uni.source}.</p>
         <button type="button" className="link" onClick={() => onSwitch(other.id)}>Show {other.short} instead</button></header>
       <div>
         <dl className="landing-rules">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-          <div><dt>Schools you can plan</dt><dd>{listed(uni.degrees.map((d) => d.school))}, with {uni.programs.length} programs.</dd></div>
+          <div><dt>Schools you can plan</dt><dd>{listed(uni.degrees.map((d) => d.school))}, with {uni.programs.length} programs and {uni.courses.length.toLocaleString('en-CA')} courses.</dd></div>
           <div><dt>Not covered yet</dt><dd className="soft">{listed(uni.unsupported)}. Pathway says so instead of applying the wrong rules.</dd></div>
         </dl>
       </div>

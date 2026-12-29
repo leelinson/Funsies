@@ -7,7 +7,7 @@ export type Rule =
   | { all: Rule[] }
   | { any: Rule[] }
   | { n: number; of: Rule[] }
-  | { course: string; min?: string }
+  | { course: string; min?: string; /** Can be taken in the same term. */ together?: true }
   | { manual: string }
 
 export type Course = {
@@ -18,19 +18,23 @@ export type Course = {
   dept: string
   /** Id of the Degree whose school teaches it. */
   school: string
-  /** Plain-language explanation, one or two sentences. */
+  /** How the official description opens. The whole text belongs to the university, so it stays on `url`. */
   about: string
-  /** Longer catalogue-style description. */
-  official: string
+  /** True when the official page says more than `about` does. */
+  more?: boolean
+  /** Official page this came from, and the day it was read. */
+  url?: string
+  date?: string
   topics: string[]
   /** Breadth category or core area. */
   group?: string
   prereq?: Rule
+  /** Courses that rule this one out once you have them. One side alone may say so: CSC148H1 can follow CSC108H1, not the reverse. */
   exclusions?: string[]
   permission?: string
   /** Students outside these schools (Degree ids) face a restriction, explained in `text`. */
   reserved?: { schools: string[]; text: string }
-  /** When it usually runs. Terms without published sections rely on this. */
+  /** When it runs, see `seasonsFrom`. Empty when the source names no term. Terms without published sections rely on this. */
   seasons: Season[]
   /** Facts from one past sample syllabus. Never a promise about a future term. */
   syllabus?: { from: string; hours: [number, number]; parts: { name: string; weight: number }[] }
@@ -46,6 +50,8 @@ export type Section = {
   code: string
   officialId: string
   instructor?: string
+  /** Ids of others teaching it with them. */
+  also?: string[]
   /** 'tba' is unknown, never conflict-free. 'async' has no set time. */
   meetings: Meeting[] | 'tba' | 'async'
   /** Set when the section runs outside its term, such as a full-year course. */
@@ -53,7 +59,10 @@ export type Section = {
   to?: string
   /** Codes of sections this one must be taken with. */
   links?: string[]
-  status: 'open' | 'full' | 'cancelled'
+  /** 'unknown' when the source sets no number of seats. */
+  status: 'open' | 'full' | 'cancelled' | 'unknown'
+  /** Taken, available in total, and waiting, on the university's `dataAsOf` day. */
+  seats?: [number, number, number]
   /** Place id. Missing means the room is not announced, or online. */
   place?: string
 }
@@ -106,7 +115,7 @@ export type Requirement = { id: string; label: string; text: string } & (
 )
 
 export type ProgramKind = 'specialist' | 'major' | 'minor' | 'concentration'
-export type Program = { id: string; name: string; kind: ProgramKind; /** Degree ids it can be added to. */ schools: string[]; requirements: Requirement[] }
+export type Program = { id: string; name: string; kind: ProgramKind; /** Degree ids it can be added to. */ schools: string[]; requirements: Requirement[]; /** Official page the requirements were read from. */ source?: { url: string; date: string } }
 
 /** Rules every student in a school shares, whatever program they add. */
 export type Degree = {
@@ -141,6 +150,10 @@ export type University = {
   groupLabel: string
   source: string
   dataAsOf: string
+  /** 'this year' when seasons come from one year's timetable and not from a stated pattern. */
+  seasonsFrom?: 'this year'
+  /** Why class times are missing for every term. */
+  noSections?: string
   /** In date order, from the next bookable term to a few years out. */
   terms: Term[]
   degrees: Degree[]

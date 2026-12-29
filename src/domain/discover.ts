@@ -147,6 +147,12 @@ export function parseIntent(ctx: Context, query: string): { filters: Filters; re
   take('(?:in the )?mornings?(?: classes| class)?(?: only)?', () => late(720))
   take('(?:not|no|nothing)(?: too)? early(?: classes)?|late starts?|sleep in', () => early(600))
 
+  const untimed = `No class times for ${uni.short} yet`
+  if (uni.noSections && read.length) {
+    Object.assign(f, { daysOff: [], notBefore: null, notAfter: null })
+    read.splice(0, read.length, untimed)
+  }
+
   take('(?:with |has |have )?(?:no|without|zero)(?: any)? prereq[a-z]*|prereq[a-z]* free', () => ((f.noPrereq = true), 'No prerequisites'))
   const levels = [...new Set(uni.courses.map((c) => c.level))].sort((a, b) => a - b)
   take('([1-9])00(\\+| plus)?(?: or (?:[1-9])00)? ?levels?(\\+| or (?:higher|above|up))?|([1-9])00(\\+)', (a, plus, up, b, plus2) => {
@@ -173,8 +179,8 @@ export function parseIntent(ctx: Context, query: string): { filters: Filters; re
   take('easy|easier|easiest|bird|not(?: too| very)? (?:hard|difficult)|low difficulty', () => ((f.maxDifficulty = EASY), `Difficulty ${EASY} or lower`))
   take('(?:that |which )?(?:i|im|i am) (?:can|could|may|am able to|able to|allowed to|qualify for|eligible (?:for|to))(?: (?:take|for|do))?(?: now)?|eligible', () => ((f.eligible = true), 'You can take it'))
   take('(?:that |which |will )*(?:fits?|fitting|works?|goes)(?: (?:in|into|with|around|on))?(?: (?:my|the|this))?(?: current)? (?:timetable|schedule|calendar|week|classes|commitments|job)|(?:no|without) (?:conflicts?|clash(?:es)?|overlaps?)|conflict free',
-    () => ((f.fits = true), 'Fits your timetable'))
-  take('(?:with )?open(?: (?:sections?|seats?|spots?|spaces?|classes|courses))?|(?:with )?(?:seats|spots|space|spaces)(?: (?:left|available|open))?|not full', () => ((f.open = true), 'Open sections'))
+    () => (uni.noSections ? untimed : ((f.fits = true), 'Fits your timetable')))
+  take('(?:with )?open(?: (?:sections?|seats?|spots?|spaces?|classes|courses))?|(?:with )?(?:seats|spots|space|spaces)(?: (?:left|available|open))?|not full', () => (uni.noSections ? untimed : ((f.open = true), 'Open sections')))
   const season = plain(term.name)
   take(`(?:offered|running|available)(?: (?:in|this|for))?(?: (?:${season}|${term.season}|term|semester))?|(?:in |this )?(?:${season}|${term.season})(?: term| semester)?|this (?:term|semester)`,
     () => ((f.offered = true), `Offered in ${term.name}`))
@@ -295,13 +301,13 @@ const pick = (ctx: Context, course: Course, ok: (s: Section) => boolean, some: (
   const first = (test: (s: Section) => boolean) => {
     for (const list of sets(ctx.uni, course.code, ctx.term.id, test)) if (list.some(some)) return list
   }
-  return first((s) => s.status === 'open' && ok(s)) ?? first(ok) ?? null
+  return first((s) => s.status === 'open' && ok(s)) ?? first((s) => s.status !== 'full' && ok(s)) ?? first(ok) ?? null
 }
 
 function timesFor(ctx: Context, course: Course): Found['fitTimes'] {
   const { uni, term, profile } = ctx
   const all = siblings(uni, course.code, term.id)
-  if (!all.length) return { state: 'none', text: term.published ? `No sections in ${term.name}` : `${term.name} sections are not published yet`, sets: null }
+  if (!all.length) return { state: 'none', text: uni.noSections ? 'Class times not in Pathway' : term.published ? `No sections in ${term.name}` : `${term.name} sections are not published yet`, sets: null }
   const set = pick(ctx, course, (s) => s.meetings !== 'tba' && free(ctx, s))
   if (set) {
     const full = set.filter((s) => s.status === 'full').map((s) => s.code)
@@ -400,7 +406,7 @@ export function discover(ctx: Context, filters: Filters): { results: Found[]; hi
   if (f.noPrereq) byCourse.push({ off: { noPrereq: false }, fails: (x) => x.course.prereq && 'Has prerequisites' })
   if (f.eligible) byCourse.push({ off: { eligible: false }, fails: ({ fit }) =>
     fit.status === 'unknown' ? "Prerequisites we can't confirm" : fit.status === 'taken' ? 'Already completed or in progress' : fit.status === 'blocked' && fit.label })
-  if (f.offered) byCourse.push({ off: { offered: false }, fails: (x) => offering(uni, x.course, term) === 'unusual' && `Not offered in ${term.name}` })
+  if (f.offered) byCourse.push({ off: { offered: false }, fails: (x) => ({ confirmed: '', usual: '', unusual: `Not offered in ${term.name}`, unknown: 'No usual term listed' })[offering(uni, x.course, term)] })
   if (f.counts) byCourse.push({ off: { counts: false }, fails: (x) => (!audit ? 'Choose a degree to see what counts' : !x.helping.length && 'Not counting toward anything you still need') })
   if (f.req !== null) {
     const line = audit?.lines.find((l) => l.key === f.req)
@@ -428,6 +434,9 @@ export function discover(ctx: Context, filters: Filters): { results: Found[]; hi
     ok: (s) => !!s.instructor && (person(ctx, s.instructor)?.overall ?? 0) >= f.minRating!,
     unsure: (s) => (s.instructor ? !person(ctx, s.instructor) : unnamed(s)),
   })
+
+  // Without class times nothing could pass, and that would say something about the courses that nobody knows.
+  if (uni.noSections) bySection.length = 0
 
   /** One set of sections has to pass every filter at once. */
   const setFor = (course: Course, list: SectionFilter[]) => {
@@ -485,7 +494,7 @@ export function suggest(ctx: Context, n: number): Found[] {
   const used = new Map<string, number>()
   const out: Found[] = []
   const options = uni.courses.map((c) => facts(ctx, c))
-    .filter((x) => (x.fit.status === 'eligible' || x.fit.status === 'conditional') && !x.planned && offering(uni, x.course, term) !== 'unusual')
+    .filter((x) => (x.fit.status === 'eligible' || x.fit.status === 'conditional') && !x.planned && ['confirmed', 'usual'].includes(offering(uni, x.course, term)))
     .map((x) => ({ x, score: usefulness(ctx, x) - (x.fitTimes.state === 'clash' ? 1e4 : 0) }))
     .sort((a, b) => b.score - a.score || a.x.course.code.localeCompare(b.x.course.code))
   for (const { x } of options) {

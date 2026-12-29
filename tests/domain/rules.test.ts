@@ -57,12 +57,22 @@ test('nested rules', () => {
   expect(evaluate(u, { all: [met, { any: [unmet, cond] }] }, r, 'fall').parts?.[1].parts).toHaveLength(2)
 })
 
-test('exclusions block in both directions, once each, and a failed attempt does not count', () => {
+test('a corequisite can be in the same term, and is only a question until it is planned', () => {
+  const r = { course: 'A', together: true } as const
+  const plan = (term: string) => rec({ plan: [{ code: 'A', term, sections: [] }] })
+  expect(truth(r, rec())).toBe('unknown')
+  expect(truth(r, plan('fall'), 'fall')).toBe('conditional')
+  expect(truth({ course: 'A' }, plan('fall'), 'fall')).toBe('unmet')
+})
+
+test('an exclusion blocks the course that names it, both in one term, and never after a failed attempt', () => {
   const [, b, c] = u.courses
   expect(eligibility(u, b, rec({ attempts: [done('C', '60')] }), 'fall').status).toBe('blocked')
-  const reverse = eligibility(u, c, rec({ attempts: [now('B')], plan: [{ code: 'B', term: 'fall', sections: [] }] }), 'fall')
+  const reverse = eligibility(u, c, rec({ plan: [{ code: 'B', term: 'fall', sections: [] }] }), 'fall')
   expect(reverse.status).toBe('blocked')
   expect(reverse.notes).toEqual(["You can't get credit for this and B."])
+  // B names C, so C can follow B. CSC148H1 after CSC108H1 works this way.
+  expect(eligibility(u, c, rec({ attempts: [now('B')] }), 'fall').status).toBe('eligible')
   expect(eligibility(u, c, rec({ attempts: [done('B', '30')] }), 'fall').status).toBe('eligible')
 })
 

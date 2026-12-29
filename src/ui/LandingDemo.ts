@@ -7,9 +7,9 @@ import type { Profile, Section, University, UniversityId } from '../domain/types
 import { auditOf, sampleProfile } from './store'
 
 /** Where the preview starts: a sample student with three lectures picked and one decision left. */
-const OPENING: Record<UniversityId, { plan: string[]; req: string; course: string }> = {
-  uoft: { plan: ['ECX320H1-w27-LEC0101', 'ASX101H1-w27-LEC0201', 'ECX358H1-w27-LEC0101'], req: 'uoft-economics:methods', course: 'STX255H1' },
-  nyu: { plan: ['ECON-UX10-s27-LEC001', 'CRWR-UX100-s27-LEC001', 'BIOL-UX11-s27-LEC001'], req: 'nyu-business-studies:practice', course: 'MKTG-UX 1' },
+const OPENING: Record<UniversityId, { /** Lecture ids, or course codes where there are no sections. */ plan: string[]; req: string; course: string }> = {
+  uoft: { plan: ['ECO358H1-w27-LEC5101', 'LIN200H1-w27-LEC5101', 'PSY230H1-w27-LEC0101'], req: 'uoft-economics:electives', course: 'ECO364H1' },
+  nyu: { plan: ['ECON-UA 10', 'CORE-UA 500'], req: 'nyu-psychology-minor:core-b', course: 'PSYCH-UA 32' },
 }
 
 const contextOf = (uni: University, profile: Profile): Context => ({ uni, profile, term: uni.terms[0], audit: auditOf(uni, profile) })
@@ -28,7 +28,8 @@ export function fullSet(ctx: Context, around: Section): Section[] {
 
 const opening = (uni: University): Profile =>
   OPENING[uni.id].plan.reduce((p, id) => {
-    const lecture = uni.sections.find((s) => s.id === id)!
+    const lecture = uni.sections.find((s) => s.id === id)
+    if (!lecture) return planCourse(id, uni.terms[0].id)(p)
     return planCourse(lecture.course, lecture.term, fullSet(contextOf(uni, p), lecture).map((s) => s.id))(p)
   }, sampleProfile(uni))
 

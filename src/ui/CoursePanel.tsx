@@ -1,15 +1,17 @@
 'use client'
 import { ArrowUpRight, CalendarCheck, CalendarDays, CalendarX, CircleCheck, CircleHelp, Clock, GitCompareArrows, GraduationCap, PenLine, type LucideIcon } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { listed } from '../domain/audit'
 import { NO_FILTERS, encode, facts } from '../domain/discover'
 import { setSections } from '../domain/edit'
 import { digest, externalSources, hasReviews, reviewsFor } from '../domain/reviews'
-import { chain } from '../domain/roadmap'
+import { chain, runsIn } from '../domain/roadmap'
 import { check, clashes, running, swaps, when } from '../domain/timetable'
 import type { Course, Review } from '../domain/types'
 import { CheckList, Demo, FitTag, Fold, Icon, IconButton, Menu, MiniWeek, Panel, Scale, Tag } from './kit'
+import { nice } from './TimetableFacts'
 import { AddCourse, ProfScore, SaveCourse, SectionPicker } from './parts'
-import { counted as countedIn, hours, progress, timesOf } from './exploreFacts'
+import { counted as countedIn, hours, levelText, progress, timesOf } from './exploreFacts'
 import { courseOf, credits, plural, profOf, useUni } from './store'
 import './CoursePanel.css'
 
@@ -28,7 +30,7 @@ export function CoursePanel({ code }: { code: string }) {
     return () => { if (box && !closing.current) left = { code, top: box.scrollTop } }
   }, [code])
   const close = () => { closing.current = true; go({ course: undefined }, true) }
-  if (!course) return <Panel title={code} label={code} onClose={close}><p>This course is not in the sample catalogue for {uni.short}. It may belong to the other university.</p></Panel>
+  if (!course) return <Panel title={code} label={code} onClose={close}><p>Pathway does not have this course for {uni.short}. It may belong to the other university.</p></Panel>
   const here = profile.plan.some((p) => p.code === code && p.term === term.id)
   return <Panel title={course.code} label={`${course.code} ${course.title}`} onClose={close}
     actions={<><IconButton icon={GitCompareArrows} label="Compare with other courses" onClick={() => go({ compare: `courses:${code}` })} /><SaveCourse code={code} /></>}
@@ -59,15 +61,16 @@ function Body({ course }: { course: Course }) {
   const bad = planned.filter((s) => clashes(check(ctx, s, rest)))
   const other = bad.length ? swaps(ctx, code) : []
   const counted = countedIn(ctx, code)
-  const seasons = course.seasons.map((s) => s[0].toUpperCase() + s.slice(1)).join(', ')
+  const barred = (course.exclusions ?? []).filter((c) => courseOf(uni, c))
+  const others = (course.exclusions?.length ?? 0) - barred.length
   const explore = (key: string) => open('explore', { f: encode({ ...NO_FILTERS, req: key }) })
 
   return <>
     <header className="stack tight">
       <h2 className="course-title">{course.title}</h2>
-      <p className="soft small">{credits(uni, course.credits)}, {course.dept}, {course.level}-level{course.group && `, ${course.group}`}</p>
+      <p className="soft small">{credits(uni, course.credits)}, {course.dept}, {levelText(course.level)}{course.group && `, ${course.group}`}</p>
       <p className="course-about">{course.about}</p>
-      <Fold summary="Catalogue description"><p>{course.official}</p></Fold>
+      {course.url && <p className="small"><a className="link" href={course.url} target="_blank" rel="noreferrer">{course.more ? 'Read the full description' : 'Official course page'}<Icon as={ArrowUpRight} size={13} /><span className="sr"> (opens in a new tab)</span></a> <span className="soft">{uni.links.catalogue.name}, read on {nice(course.date!)}</span></p>}
     </header>
 
     <section className="section"><h2>Does it work for you?</h2>
@@ -75,7 +78,7 @@ function Body({ course }: { course: Course }) {
         <li><FitTag fit={x.fit} />
           {x.fit.notes.map((n) => <p key={n} className="course-note">{n}</p>)}
           {x.fit.check ? <Fold open={x.fit.status !== 'eligible' && x.fit.status !== 'taken'} summary="Prerequisite check"><CheckList check={x.fit.check} /></Fold> : <p className="soft course-note">No prerequisites.</p>}
-          {!!course.exclusions?.length && <p className="soft course-note">No credit together with {course.exclusions.join(' or ')}.</p>}
+          {!!course.exclusions?.length && <p className="soft course-note">No credit if you already have {listed(barred, 'or')}{others > 0 && `${barred.length ? ', or ' : ''}one of ${plural(others, 'course')} at other campuses or no longer listed`}.</p>}
         </li>
         {!audit ? <Answer icon={CircleHelp} tone="none"><p>Add your degree to see what it counts toward.</p><p><button type="button" className="link" onClick={() => open('setup')}>Add your degree</button></p></Answer>
           : counted.length ? <Answer icon={GraduationCap} tone="good"><p className="strong">Counted in your degree</p>{counted.map((l) => <p key={l.key} className="between"><span>{l.req.label}</span><span className="soft nums small">{progress(ctx, l)}</span></p>)}</Answer>
@@ -85,12 +88,12 @@ function Body({ course }: { course: Course }) {
           : <Answer icon={GraduationCap} tone="none"><p>Not needed for a specific requirement</p><p className="soft small">It can still add to your total credits.</p></Answer>}
         <Answer icon={bad.length ? CalendarX : { fits: CalendarCheck, clash: CalendarX, unknown: CircleHelp, none: CalendarDays }[x.fitTimes.state]} tone={bad.length ? 'bad' : ({ fits: 'good', clash: 'bad', unknown: 'warn', none: 'none' } as const)[x.fitTimes.state]}>
           <p className="strong">{bad.length ? `${bad.map((s) => s.code).join(' and ')} overlaps your timetable` : planned.length ? `In your ${term.name} timetable` : x.fitTimes.text}</p>
-          <p className="soft small">Usually runs in {seasons}.</p></Answer>
+          <p className="soft small">{runsIn(uni, course)}.</p></Answer>
         <Answer icon={Clock} tone="none">{work ? <><p className="strong">{work.text} hours a week outside class</p><p className="soft small">From {work.from}. This term may differ.</p></> : <p>Workload unknown. No past syllabus or reviews yet.</p>}</Answer>
       </ul>
     </section>
 
-    <section className="section"><header><h2>{term.name} sections</h2><span className="soft small">Sample data, {new Date(uni.dataAsOf).toLocaleDateString('en', { dateStyle: 'medium', timeZone: 'UTC' })}</span></header>
+    <section className="section"><header><h2>{term.name} sections</h2>{!uni.noSections && <span className="soft small">Read on {nice(uni.dataAsOf)}</span>}</header>
       {set.length > 0 && <div className="course-week"><MiniWeek profile={profile} sections={planned.length ? [...rest, ...set] : rest} ghost={planned.length ? [] : set} blocks={profile.blocks} bad={bad.map((s) => s.id)} tall={84} />
         <p className="small"><span className="soft">{planned.length ? 'Your week with' : 'Dashed: how it could fit with'}</span> {set.map((s) => `${s.code}, ${when(s)}`).join('; ')}</p></div>}
       {other.length > 0 && <div className="note bad"><div className="grow stack tight"><p className="strong">Switch to a set that fits</p>{other.slice(0, 3).map((o) => (
@@ -105,7 +108,7 @@ function Body({ course }: { course: Course }) {
       {course.syllabus ? <>
         <div className="course-parts" aria-hidden="true">{course.syllabus.parts.map((p) => <i key={p.name} style={{ flexGrow: p.weight }} />)}</div>
         <ul className="course-weights">{course.syllabus.parts.map((p) => <li key={p.name}><span>{p.name}</span><span className="nums strong">{p.weight}%</span></li>)}</ul>
-        <p className="soft small">From one {course.syllabus.from} sample syllabus. Your term may be marked differently.</p>
+        <p className="soft small">From one {course.syllabus.from} syllabus. Your term may be marked differently.</p>
       </> : <p className="soft">No past syllabus yet, so the grading breakdown is unknown.</p>}
     </section>
 
@@ -114,7 +117,7 @@ function Body({ course }: { course: Course }) {
     <section className="section"><h2>Check the official pages</h2>
       <ul className="course-links">{[uni.links.catalogue, uni.links.sections, { name: uni.registrar.name, url: uni.registrar.url }, ...externalSources(uni)].map((l) => (
         <li key={l.name}><a href={l.url} target="_blank" rel="noreferrer">{l.name}<Icon as={ArrowUpRight} size={13} /><span className="sr"> opens in a new tab</span></a></li>))}</ul>
-      <p className="soft small">This sample course is invented, so you won't find it there. Pathway doesn't register you: that happens in {uni.registrar.name}.</p>
+      <p className="soft small">Pathway doesn't register you: that happens in {uni.registrar.name}.</p>
     </section>
   </>
 }

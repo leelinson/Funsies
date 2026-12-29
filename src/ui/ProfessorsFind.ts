@@ -7,7 +7,7 @@ import type { Instructor, Section, University } from '../domain/types'
 
 /** Sections someone teaches in a term. Cancelled ones can't be taken. */
 export const teaches = (uni: University, id: string, term: string) =>
-  uni.sections.filter((s) => s.instructor === id && s.term === term && s.status !== 'cancelled')
+  uni.sections.filter((s) => (s.instructor === id || s.also?.includes(id)) && s.term === term && s.status !== 'cancelled')
 const codes = (list: Section[]) => [...new Set(list.map((s) => s.course))]
 export const surname = (i: Instructor) => i.name.split(' ').at(-1)!
 

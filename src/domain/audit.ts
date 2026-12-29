@@ -1,4 +1,4 @@
-import { passed } from './rules'
+import { overlap, passed } from './rules'
 import type { Attempt, Course, Degree, Match, Planned, Program, ProgramKind, Requirement, University } from './types'
 
 export type Stage = 'done' | 'now' | 'planned'
@@ -51,17 +51,21 @@ export function countable(uni: University, attempts: Attempt[], plan: Planned[])
   // One reason per course is enough, however many times it was attempted.
   const skip = (code: string, why: string) => { if (!ignored.some((i) => i.code === code)) ignored.push({ code, why }) }
   const twice = 'Already counted. Credit counts once.'
-  const add = (code: string, stage: Stage) => {
+  const when = new Map<string, number>()
+  /** `at` puts courses in order of time, as far as it is known. */
+  const add = (code: string, stage: Stage, at: number) => {
     const course = uni.courses.find((c) => c.code === code)
-    if (!course) return skip(code, 'Not in this sample catalogue, so its credits are not counted.')
+    if (!course) return skip(code, 'Not among the courses Pathway has, so its credits are not counted.')
     if (items.some((i) => i.course.code === code)) return skip(code, twice)
-    const clash = items.find((i) => i.course.exclusions?.includes(code) || course.exclusions?.includes(i.course.code))
+    // Two finished courses in unknown order only overlap for certain when each names the other.
+    const clash = items.find((i) => (at || when.get(i.course.code) ? overlap(course, i.course, at - when.get(i.course.code)!) : overlap(course, i.course, 1) && overlap(i.course, course, 1)))
     if (clash) return skip(code, `Overlaps ${clash.course.code}, so it earns no extra credit.`)
     items.push({ course, stage })
+    when.set(code, at)
   }
-  for (const a of attempts) if (passed(uni, a)) add(a.code, 'done')
-  for (const a of attempts.filter((a) => a.status === 'now')) add(a.code, 'now')
-  for (const p of plan) add(p.code, 'planned')
+  for (const a of attempts) if (passed(uni, a)) add(a.code, 'done', 0)
+  for (const a of attempts.filter((a) => a.status === 'now')) add(a.code, 'now', 1)
+  for (const p of plan) add(p.code, 'planned', 2 + uni.terms.findIndex((t) => t.id === p.term))
   for (const a of attempts)
     if (a.status === 'done' && !passed(uni, a)) skip(a.code, items.some((i) => i.course.code === a.code) ? twice : 'Below the pass mark.')
   return { items, ignored }

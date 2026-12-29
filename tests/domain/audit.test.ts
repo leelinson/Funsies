@@ -26,11 +26,11 @@ test('failed then passed counts once with one plain reason', () => {
 
 test('earned beats in progress beats planned for the same or an excluded course', () => {
   expect(countable(u, [now('A'), done('A')], [plan('A')]).items).toMatchObject([{ stage: 'done' }])
-  for (const [first, second] of [['B', 'C'], ['C', 'B']]) {
-    const { items, ignored } = countable(u, [now(second), done(first)], [])
-    expect(codes(items)).toEqual([first])
-    expect(ignored[0]).toMatchObject({ code: second, why: expect.stringContaining(first) })
-  }
+  // B names C: no credit for B after C, but C can follow B.
+  const { items, ignored } = countable(u, [now('B'), done('C')], [])
+  expect(codes(items)).toEqual(['C'])
+  expect(ignored[0]).toMatchObject({ code: 'B', why: expect.stringContaining('C') })
+  expect(codes(countable(u, [now('C'), done('B')], []).items)).toEqual(['B', 'C'])
 })
 
 test('unlisted courses are reported, never counted', () => {

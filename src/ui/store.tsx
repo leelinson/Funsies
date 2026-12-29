@@ -15,6 +15,9 @@ export const blank = (uni: University): Profile => ({
   term: uni.terms[0].id, pace: uni.load.usual, reviews: [],
 })
 
+/** Course codes from the sample data Pathway shipped before it had real courses. */
+const INVENTED = /^[A-Z]{2}X\d|-UX /
+
 /** Stored data can be old or hand-edited: keep known keys only and drop references that no longer exist. */
 export function clean(uni: University, p: Record<string, unknown>): Profile {
   const base = blank(uni)
@@ -38,7 +41,7 @@ export function clean(uni: University, p: Record<string, unknown>): Profile {
   const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
   return {
     degree: degree(p.degree, chosen), programs: chosen,
-    attempts: list<Attempt>(p.attempts).filter((a) => typeof a.code === 'string' && (a.status === 'done' || a.status === 'now')),
+    attempts: list<Attempt>(p.attempts).filter((a) => typeof a.code === 'string' && (a.status === 'done' || a.status === 'now') && !INVENTED.test(a.code)),
     complete: p.complete === true, saved: [...new Set(list<string>(p.saved).filter(course))], name: text(p.name, base.name), plan: plan(p.plan), away: list<string>(p.away).filter(term),
     scenarios: list<Scenario>(p.scenarios).filter((s) => typeof s.id === 'string').map((s) => {
       const own = programs(s.programs)

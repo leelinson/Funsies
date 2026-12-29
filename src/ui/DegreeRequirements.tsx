@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { countable, left, listed, mostUrgent, specific, type Audit, type Item, type Line, type Stage, type Status } from '../domain/audit'
 import { NO_FILTERS, discover, encode, type Found } from '../domain/discover'
 import { chain, project } from '../domain/roadmap'
+import { nice } from './TimetableFacts'
 import { passed } from '../domain/rules'
 import { serious, shared, uses } from './DegreeFacts'
 import { CheckList, Empty, FitTag, Fold, Icon, Meter, MeterKey, Note, Segmented, Tag } from './kit'
@@ -48,10 +49,12 @@ export function Requirements() {
         {show === 'courses' ? <ByCourse audit={audit} used={used} /> : audit.groups.map((g) => {
           const lines = show === 'open' ? g.lines.filter(todo) : g.lines
           const met = g.lines.filter((l) => l.status === 'completed').length
+          const source = ctx.uni.programs.find((p) => p.id === g.id)?.source
           return <section key={g.id} className="section" aria-labelledby={g.id}>
             <header><h2 id={g.id}>{g.name}</h2><span className="soft small">{met} of {g.lines.length} complete</span></header>
             {lines.length ? <div className="list">{lines.map((l) => <Row key={l.key} line={l} used={used} open={opened.includes(l.key)} flip={() => flip(l.key)} />)}</div>
               : <p className="soft">Nothing left to plan here.</p>}
+            {source && <p className="small soft"><a className="link" href={source.url} target="_blank" rel="noreferrer">Official rules for this program<span className="sr"> (opens in a new tab)</span></a>, read on {nice(source.date)}</p>}
           </section>
         })}
       </div>
@@ -65,7 +68,7 @@ export function Requirements() {
         {!!audit.ignored.length && <section className="section"><h2>Not counted</h2>
           <ul className="stack">{audit.ignored.map((x) => <li key={x.code}><CourseLink code={x.code} /><span className="soft small degree-under">{x.why}</span></li>)}</ul></section>}
         <section className="section"><h2>Before you rely on this</h2>
-          <p className="soft small">These are sample rules from {new Date(uni.dataAsOf).toLocaleDateString('en-CA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, not official ones. Only {uni.links.audit.name} can confirm your degree.</p>
+          <p className="soft small">Pathway wrote these rules from {uni.source}, read on {nice(uni.dataAsOf)}. It can have missed something. Only {uni.links.audit.name} can confirm your degree.</p>
           <Official /></section>
       </aside>
     </div>
@@ -135,7 +138,7 @@ function Detail({ id, line, used, find }: { id: string; line: Line; used: Map<st
     })}</ul>}
     {stages.map(([stage, own]) => <Evidence key={stage} stage={stage} items={own} line={line} used={used} />)}
     {status === 'outstanding' && <section className="stack tight">
-      <h3>{options.length ? 'Courses that would count' : 'No course in the sample catalogue fills this'}</h3>
+      <h3>{options.length ? 'Courses that would count' : 'No course in Pathway fills this'}</h3>
       {!!options.length && <div className="list">{options.slice(0, 3).map((x) => <Option key={x.course.code} found={x} />)}</div>}
       {options.length > 3 && <p><button type="button" className="link" onClick={find}>See every course that counts</button></p>}
     </section>}

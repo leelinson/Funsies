@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import type { Context } from '../domain/context'
 import { NO_FILTERS, discover, facts, suggest } from '../domain/discover'
 import { dropCourse, moveCourse, planCourse } from '../domain/edit'
-import { offering } from '../domain/roadmap'
+import { offeringText } from '../domain/roadmap'
 import type { Term } from '../domain/types'
 import { inTerm } from './DegreeFacts'
 import { FitTag, Icon, Modal } from './kit'
@@ -32,7 +32,6 @@ export function AddToTerm({ term, onClose }: { term: Term; onClose: () => void }
       <ul className="list">{codes.map((code) => {
         const x = facts(here, courseOf(uni, code)!)
         const { course, planned } = x
-        const runs = offering(uni, course, term)
         const on = planned?.term === term.id
         const add = () => change(on ? dropCourse(code) : planned ? moveCourse(code, term.id) : planCourse(code, term.id, x.fitTimes.sets?.map((s) => s.id)),
           `${code} ${on ? 'removed from' : planned ? 'moved to' : 'added to'} ${term.name}`)
@@ -40,7 +39,7 @@ export function AddToTerm({ term, onClose }: { term: Term; onClose: () => void }
           <div className="stack tight">
             <p><span className="code">{code}</span> {course.title} <span className="soft small nums">{credits(uni, course.credits)}</span></p>
             <p className="row wrap degree-facts"><FitTag fit={x.fit} /><span className="soft small">{[
-              runs === 'confirmed' ? 'Sections published' : runs === 'usual' ? `Usually runs in ${term.season}` : `Not usually offered in ${term.season}`,
+              offeringText(uni, course, term),
               ...(planned && !on ? [`Planned for ${uni.terms.find((t) => t.id === planned.term)!.name}`] : []), ...x.reasons.filter((r) => /^(Counts|Unlocks)/.test(r)),
             ].join('. ')}</span></p>
           </div>

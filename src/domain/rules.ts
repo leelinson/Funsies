@@ -19,6 +19,10 @@ export const passed = (uni: University, a: Attempt) =>
   // A finished course with no grade is taken as passed; a grade below the pass mark is not.
   a.status === 'done' && gradeAtLeast(uni, a.grade, uni.pass) !== false
 
+/** Is there no credit for both? The later course has to name the earlier one; in the same term either may. `ahead` is above 0 when `a` comes later. */
+export const overlap = (a: Course, b: Course, ahead: number) =>
+  (ahead >= 0 && !!a.exclusions?.includes(b.code)) || (ahead <= 0 && !!b.exclusions?.includes(a.code))
+
 export type Record_ = { attempts: Attempt[]; complete: boolean; plan: Planned[]; /** Degree id, for courses reserved for some schools. */ degree?: string | null }
 
 export function evaluate(uni: University, rule: Rule, rec: Record_, termId: string): Check {
@@ -32,7 +36,7 @@ export function evaluate(uni: University, rule: Rule, rec: Record_, termId: stri
   return { truth, text, parts }
 }
 
-function checkCourse(uni: University, rule: { course: string; min?: string }, rec: Record_, termId: string): Check {
+function checkCourse(uni: University, rule: Extract<Rule, { course: string }>, rec: Record_, termId: string): Check {
   const label = rule.course + (rule.min ? `, at least ${rule.min}` : '')
   const tries = rec.attempts.filter((a) => a.code === rule.course)
   const results = tries.map((a): Check => {
@@ -46,8 +50,12 @@ function checkCourse(uni: University, rule: { course: string; min?: string }, re
   const order = (id: string) => uni.terms.findIndex((t) => t.id === id)
   if (rec.plan.some((p) => p.code === rule.course && order(p.term) < order(termId)))
     results.push({ truth: 'conditional', text: `${label}: planned for an earlier term` })
+  else if (rule.together && rec.plan.some((p) => p.code === rule.course && p.term === termId))
+    results.push({ truth: 'conditional', text: `${label}: planned for the same term` })
   results.sort((a, b) => rank(b.truth) - rank(a.truth))
-  return results[0] ?? (rec.complete
+  return results[0] ?? (rule.together
+    ? { truth: 'unknown', text: `${label}: take it before or in the same term` }
+    : rec.complete
     ? { truth: 'unmet', text: `${label}: not in your history` }
     : { truth: 'unknown', text: `${label}: not in the history you added` })
 }
@@ -65,11 +73,12 @@ export function eligibility(uni: University, course: Course, rec: Record_, termI
   if (own.some((a) => passed(uni, a))) return { status: 'taken', label: 'Completed', notes }
   if (own.some((a) => a.status === 'now')) return { status: 'taken', label: 'In progress', notes }
   const check = course.prereq && evaluate(uni, course.prereq, rec, termId)
-  const have = [...rec.attempts.filter((a) => a.status === 'now' || passed(uni, a)), ...rec.plan].map((x) => x.code)
-  // Either course may be the one that lists the exclusion.
-  const clash = [...new Set(have)].filter(
-    (x) => course.exclusions?.includes(x) || uni.courses.find((c) => c.code === x)?.exclusions?.includes(course.code),
-  )
+  const order = (id: string) => uni.terms.findIndex((t) => t.id === id)
+  const have = new Map([...rec.plan.map((p): [string, number] => [p.code, order(termId) - order(p.term)]), ...rec.attempts.filter((a) => a.status === 'now' || passed(uni, a)).map((a): [string, number] => [a.code, 1])])
+  const clash = [...have].flatMap(([x, ahead]) => {
+    const other = uni.courses.find((c) => c.code === x)
+    return course.exclusions?.includes(x) && ahead > 0 || (other && overlap(course, other, ahead)) ? [x] : []
+  })
   if (clash.length) {
     notes.push(`You can't get credit for this and ${clash.join(', ')}.`)
     return { status: 'blocked', label: 'Overlaps a course you have', check, notes }

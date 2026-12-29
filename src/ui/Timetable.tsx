@@ -6,6 +6,7 @@ import { around, DAYS, DAY_NAMES, check, clashes, clock, explain, measure, runni
 import type { Day, Section } from '../domain/types'
 import { Icon, Menu, Modal, Note, Segmented, Tabs, Tag, usePhone } from './kit'
 import { courseOf, credits, hue, plural, profOf, sectionsOf, useUni } from './store'
+import { NoSections } from './parts'
 import { TimetableChecklist } from './TimetableChecklist'
 import { agenda, both, codes, conflicts, minutes, nice, type Conflict } from './TimetableFacts'
 import { TimetableInspector, type Picked } from './TimetableInspector'
@@ -38,7 +39,7 @@ export function Timetable() {
   const current = saved(mine.flatMap((p) => p.sections))
   const today = day ?? WEEK.find((d) => agenda(uni, d, shown, []).length) ?? 1
   const look = view ?? (phone ? 'day' : 'week')
-  const options = route.tab === 'options'
+  const options = route.tab === 'options' && !uni.noSections
   const total = mine.reduce((n, p) => n + (courseOf(uni, p.code)?.credits ?? 0), 0)
   const m = measure(shown)
 
@@ -70,11 +71,11 @@ export function Timetable() {
           })}<hr /><button type="button" onClick={() => go({ tab: 'options' })}>Compare them</button></>}
         </Menu>
         <button type="button" className="btn" onClick={() => go({ checklist: '1' })}><Icon as={ClipboardCheck} />Review and export</button>
-        {!options && <button type="button" className="btn primary timetable-find" disabled={!mine.length} onClick={() => go({ tab: 'options' })}><Icon as={Sparkles} />Find timetables</button>}
+        {!options && !uni.noSections && <button type="button" className="btn primary timetable-find" disabled={!mine.length} onClick={() => go({ tab: 'options' })}><Icon as={Sparkles} />Find timetables</button>}
       </div>
     </header>
-    <Tabs label="Timetable views" value={options ? 'options' : 'week'} onChange={(t) => { setPicked(null); go({ tab: t === 'options' ? t : undefined }) }}
-      options={[{ value: 'week', label: 'My week' }, { value: 'options', label: 'Compare timetables' }]} />
+    {uni.noSections ? <Note><NoSections uni={uni} /><p>You can still draw your own classes and commitments on the week.</p></Note> : <Tabs label="Timetable views" value={options ? 'options' : 'week'} onChange={(t) => { setPicked(null); go({ tab: t === 'options' ? t : undefined }) }}
+      options={[{ value: 'week', label: 'My week' }, { value: 'options', label: 'Compare timetables' }]} />}
 
     {options ? <TimetableOptions key={term.id} onEdit={setDraft} /> : <div className={`timetable-work${mine.length ? '' : ' empty-week'}`}>
       <div className="stack timetable-cal">
@@ -89,7 +90,7 @@ export function Timetable() {
         {loose.length > 0 && <div className="pills"><span className="small soft">No set time</span>{loose.map((s) => (
           <button key={s.id} type="button" className="pill" onClick={() => pick({ code: s.course, comp: s.comp })}><i className={`dot ${hue(profile, s.course)}`} aria-hidden="true" />{s.course} {s.code}, {s.meetings === 'tba' ? 'not announced' : 'online'}</button>))}</div>}
         {look === 'list' ? <List sections={shown} troubles={troubles} onPick={pick} onEdit={setDraft} /> : <Week {...calendar} days={look === 'day' ? [today] : WEEK} />}
-        <p className="tiny soft">Sample times from {nice(uni.dataAsOf)}. A plan, not a booking.</p>
+        <p className="tiny soft">{uni.noSections ? 'A plan, not a booking.' : `Times from ${uni.links.sections.name}, read on ${nice(uni.dataAsOf)}. A plan, not a booking.`}</p>
       </div>
       <TimetableRail shown={shown} onPick={pick} onEdit={setDraft} preview={setGhost} />
     </div>}

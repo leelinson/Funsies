@@ -29,7 +29,7 @@ export function TimetableChecklist({ shown, onFix }: { shown: Section[]; onFix: 
       return [
         ...(missing.length ? [{ tone: 'warn' as const, text: `${p.code} still needs a ${missing.map((c) => (COMPONENTS[c] ?? c).toLowerCase()).join(' and a ')}`, code: p.code }] : []),
         ...list.filter((s) => s.status === 'cancelled').map((s) => ({ tone: 'bad' as const, text: `${p.code} ${s.code} is cancelled`, code: p.code })),
-        ...list.filter((s) => s.status === 'full').map((s) => ({ tone: 'warn' as const, text: `${p.code} ${s.code} is full in the sample data`, code: p.code })),
+        ...list.filter((s) => s.status === 'full').map((s) => ({ tone: 'warn' as const, text: `${p.code} ${s.code} is full`, code: p.code })),
         ...list.filter((s) => s.meetings === 'tba').map((s) => ({ tone: 'warn' as const, text: `${p.code} ${s.code} has no announced time, so it may still overlap`, code: p.code })),
       ]
     }),
@@ -60,7 +60,7 @@ export function TimetableChecklist({ shown, onFix }: { shown: Section[]; onFix: 
       <button type="button" className="btn" disabled={!list} onClick={() => put(list, 'Section codes')}><Icon as={Copy} />Copy all codes</button>
       {preview ? <button type="button" className="btn" disabled={!timed.length} onClick={() => put(ics(), 'Calendar file text')}><Icon as={CalendarArrowDown} />Copy calendar file</button>
         : <button type="button" className="btn" disabled={!timed.length} onClick={download}><Icon as={CalendarArrowDown} />Download calendar</button>}</>}>
-    <p>This is a proposal. Nothing is booked until you choose these sections in {uni.registrar.name} yourself. Times are sample data from {nice(uni.dataAsOf)}.</p>
+    <p>This is a proposal. Nothing is booked until you choose these sections in {uni.registrar.name} yourself. Times and seats were read on {nice(uni.dataAsOf)} and may have changed.</p>
     <section className="section" aria-labelledby="timetable-todo">
       <header><h2 id="timetable-todo">{todo.length ? 'Settle first' : 'Ready'}</h2></header>
       {todo.length ? <ul className="list">{todo.map((t) => <li key={t.text} className="item"><span className="grow"><Tag tone={t.tone}>{t.text}</Tag></span>

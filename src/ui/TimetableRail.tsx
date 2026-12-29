@@ -38,7 +38,7 @@ export function TimetableRail({ shown, onPick, onEdit, preview }: { shown: Secti
               <i className={`dot ${hue(profile, p.code)}`} aria-hidden="true" />
               <span className="grow stack tight" style={{ gap: 0 }}><span className="code">{p.code}</span><span className="small soft clip">{courseOf(uni, p.code)?.title}</span>
                 {bad ? <Tag tone="bad">Conflict</Tag> : own.some((s) => s.status === 'cancelled') ? <Tag tone="bad">Section cancelled</Tag>
-                  : !own.length ? <Tag tone="warn">{missing.length ? 'Choose times' : 'No sections published'}</Tag>
+                  : !own.length ? <Tag tone="warn">{missing.length ? 'Choose times' : uni.noSections ? 'No class times' : 'No sections published'}</Tag>
                   : missing.length ? <Tag tone="warn">Needs a {missing.map((c) => (COMPONENTS[c] ?? c).toLowerCase()).join(' and ')}</Tag>
                   : <span className="small soft">{own.map((s) => s.code).join(', ')}</span>}</span>
             </button>

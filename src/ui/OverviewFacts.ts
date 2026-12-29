@@ -46,7 +46,7 @@ function sectionIssues(ctx: Context): Issue[] {
   const seen = new Set<string>()
   const clear = (s: Section) => {
     const fit = check(ctx, s)
-    return !clashes(fit) && !fit.tight.length && s.status === 'open' && s.meetings !== 'tba'
+    return !clashes(fit) && !fit.tight.length && s.status !== 'full' && s.meetings !== 'tba'
   }
   /** Swaps one of these courses to sections without any problem, leaving locked ones alone. */
   const swap = (codes: string[], term: string): Issue['fix'] => {
@@ -85,7 +85,7 @@ function sectionIssues(ctx: Context): Issue[] {
           id, tone: clashes(fit) ? 'bad' : 'warn', text: clashes(fit) ? `${name} o${why.slice(1)}.` : `${why} for ${name}.`, fix: swap([...new Set([p.code, ...others])], p.term),
         })
         seen.add(id)
-      } else if (s.status === 'full') out.push({ id: `full:${s.id}`, tone: 'warn', text: `${name} is full in the sample data.`, fix: swap([p.code], p.term) })
+      } else if (s.status === 'full') out.push({ id: `full:${s.id}`, tone: 'warn', text: `${name} is full.`, fix: swap([p.code], p.term) })
     }
     return out
   }

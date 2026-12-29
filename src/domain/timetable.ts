@@ -71,6 +71,14 @@ function indexed(uni: University) {
   }
   return hit
 }
+/** Seats as last read, in words. Nothing when the source gave no numbers. */
+export const seatText = (uni: University, s: Section) => {
+  if (!s.seats) return ''
+  const [taken, of, waiting] = s.seats
+  const on = new Date(uni.dataAsOf).toLocaleDateString('en-CA', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+  return `${s.status === 'unknown' ? `${taken} enrolled, no seat limit listed` : `${taken} of ${of} seats taken`}${waiting ? `, ${waiting} on the waitlist` : ''} on ${on}`
+}
+
 export const siblings = (uni: University, code: string, term: string) => indexed(uni).groups.get(`${code}|${term}`) ?? []
 
 /** Picked sections with classes between two dates, whichever term they were planned in. */

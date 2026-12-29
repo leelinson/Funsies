@@ -18,7 +18,7 @@ export function parseHistory(uni: University, text: string): Parsed[] {
     const short = known || !/\d$/.test(typed) ? [] : codes.filter((c) => new RegExp(`^${pattern(typed)}[^A-Za-z0-9]*[A-Z]`, 'i').test(c.code))
     const code = known?.code ?? (short.length === 1 ? short[0].code : typed.trim().replace(/\s+/g, ' ').toUpperCase())
     const rest = clean.slice(typed.length)
-    const issue = known || short.length === 1 ? undefined : 'Not in the sample catalogue'
+    const issue = known || short.length === 1 ? undefined : 'Not among the courses Pathway has'
     if (/\b(in[\s-]*progress|ipr?)\b|\bcurrent(ly)?\W*$/i.test(rest)) return { line, code, status: 'now', issue }
     // Titles can hold a stray letter or number ("Calculus 1"), so the grade is the last candidate.
     const found = [...new Set(rest.match(grades)?.map((g) => g.toUpperCase()))]

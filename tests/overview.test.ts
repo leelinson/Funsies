@@ -39,7 +39,7 @@ describe.each(universities)('$id', (uni) => {
     expect(list.every((l) => l.status === 'outstanding')).toBe(true)
     expect(list.some((l) => l.req.label === 'Total credits')).toBe(false)
   })
-  it('reports an overlap once, and its fix clears it', () => {
+  it.skipIf(uni.noSections)('reports an overlap once, and its fix clears it', () => {
     const [a, b] = pair(uni)
     const plan = [a, b].map((s) => ({ code: s.course, term: s.term, sections: [s.id] }))
     const ctx = context(uni, { plan })
@@ -50,11 +50,14 @@ describe.each(universities)('$id', (uni) => {
     if (!('edit' in fix)) return expect(fix.to.view).toBe('timetable')
     expect(issuesOf(context(uni, fix.edit(ctx.profile))).some((i) => i.id === found[0].id)).toBe(false)
   })
-  it('asks for sections when a course has none, and leaves a clean plan alone', () => {
+  it('leaves a clean plan alone', () => {
+    const ctx = context(uni)
+    expect(issuesOf(ctx).filter((i) => !i.id.startsWith('mix'))).toEqual([])
+  })
+  it.skipIf(uni.noSections)('asks for sections when a course has none', () => {
     const term = uni.terms[0].id
     const code = uni.sample.saved.find((c) => components(uni, c, term).length)!
     const ctx = context(uni)
-    expect(issuesOf(ctx).filter((i) => !i.id.startsWith('mix'))).toEqual([])
     expect(issuesOf(context(uni, planCourse(code, term)(ctx.profile))).map((i) => i.id)).toContain(`times:${code}`)
   })
 })

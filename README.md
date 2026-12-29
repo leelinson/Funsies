@@ -1,6 +1,6 @@
 # Pathway
 
-Course and degree planning for University of Toronto and New York University students. Runs entirely in the browser on made-up sample data. Not affiliated with either university.
+Course and degree planning for University of Toronto and New York University students. Runs entirely in the browser on public course data from both universities, with source links and dates. Not affiliated with either university.
 
 ## Run it
 
@@ -16,13 +16,18 @@ npm run dev        # http://localhost:3000
 | `npm test` | Rule, solver and data tests |
 | `npm run e2e` | Browser and accessibility tests (first run `npx playwright install chromium`, or set `CH` to a Chromium path) |
 | `npm run typecheck` | Type check |
+| `node scripts/import-data.mjs <folder>` | Reads the official pages again into `src/data/*.json`, keeping a copy in the folder |
 | `npm run preview:page` | Builds the whole app into `dist/index.html`, which opens without a server |
 
 See `CLAUDE.md` for how the code is organised and how screens connect.
 
 ## Known limits
 
-- All courses, instructors, times and rules are invented. No permission for real data yet.
+- Course facts come from official public pages and stay the property of the universities, which hold the copyright. Neither has given permission, so ask them before publishing this widely. Only the opening of each description is kept, with a link to the rest.
+- UofT covers Economics, Commerce, Computer Science, Statistics, Mathematics, Actuarial Science and Psychology, every first-year course, and what those need. NYU covers 20 College of Arts and Science subjects and Stern.
+- NYU has no class times, rooms or professors: its class search asks automated readers to stay out.
+- Seats and times are as read on the date shown, not live. Prerequisites the importer could not read keep their official wording and ask the student to check.
+- Requirements were written by hand from the official pages. Only Degree Explorer or Albert can confirm a degree.
 - Plans are kept in one browser. There are no accounts or sync.
 - Calendar export does not skip holidays or reading week.
-- Walking times between buildings are invented along with the buildings.
+- Walking times between buildings are unknown.

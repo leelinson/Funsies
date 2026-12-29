@@ -25,37 +25,37 @@ test('years run from fall to summer, with January before spring and unreadable t
 
 test('a full-year course shows in both terms with half its credits in each', () => {
   const { uni } = ctx('uoft')
-  const plan = [put('ECX220Y1', 'f27')]
+  const plan = [put('ECO202Y1', 'f27')]
   expect(inTerm(uni, plan, 'f27')).toMatchObject({ credits: 0.5, courses: [{ continues: false }] })
   expect(inTerm(uni, plan, 'w28')).toMatchObject({ credits: 0.5, courses: [{ continues: true }] })
   expect(inTerm(uni, plan, 's28').courses).toEqual([])
 })
 
 test('problems join issues of one course, and a missing prerequisite can be added first', () => {
-  const c = ctx('uoft', { plan: [put('STX302H1', 'f27'), put('BIX220H1', 'f28')] })
-  expect(problems(c)).toMatchObject([{ code: 'STX302H1', tone: 'bad', issues: [{ kind: 'prereq' }, { kind: 'season' }] }, { code: 'BIX220H1', issues: [{ kind: 'prereq' }] }])
-  const issue = planIssues(c).find((i) => i.code === 'BIX220H1')!
-  expect(missingFirst(c, issue)).toMatchObject({ code: 'BIX150H1', term: { id: 'w27' } })
-  // MTX223H1 has its own unmet grade, so adding it would only move the problem.
+  const c = ctx('uoft', { plan: [put('CSC309H1', 'f27'), put('PSY372H1', 'f28')] })
+  expect(problems(c)).toMatchObject([{ code: 'CSC309H1', tone: 'warn', issues: [{ kind: 'prereq' }, { kind: 'season' }] }, { code: 'PSY372H1', issues: [{ kind: 'prereq' }] }])
+  const issue = planIssues(c).find((i) => i.code === 'PSY372H1')!
+  expect(missingFirst(c, issue)).toMatchObject({ code: 'PSY260H1', term: { id: 'w27' } })
+  // CSC209H1 has prerequisites of its own, so adding it would only move the problem.
   expect(missingFirst(c, planIssues(c)[0])).toBeUndefined()
 })
 
 test('a move is judged only by the problems it adds', () => {
-  const c = ctx('uoft', { plan: [put('BIX150H1', 'w27'), put('BIX220H1', 'f27')] })
-  expect(problemWith(c, 'BIX150H1', 'f27')).toContain('finished first')
-  expect(problemWith(c, 'BIX220H1', 'f28')).toBeUndefined()
+  const c = ctx('uoft', { plan: [put('PSY260H1', 'w27'), put('PSY372H1', 'f27')] })
+  expect(problemWith(c, 'PSY260H1', 'f27')).toContain('finished first')
+  expect(problemWith(c, 'PSY372H1', 'f28')).toBeUndefined()
 })
 
 test('uses leaves out credit totals, and shared lists courses in two programs', () => {
-  const a = ctx('uoft', { programs: ['uoft-economics', 'uoft-statistics'] }).audit!
-  expect(uses(a).get('STX220H1')!.map((l) => l.group)).toEqual(['Honours BA or BSc', 'Economics major', 'Statistics major'])
-  expect(shared(a).find((x) => x.code === 'STX220H1')!.programs).toEqual(['Economics major', 'Statistics major'])
+  const a = ctx('uoft', { programs: ['uoft-economics', 'uoft-statistics-minor'] }).audit!
+  expect(uses(a).get('ECO220Y1')!.map((l) => l.group)).toEqual(['Honours BA or BSc', 'Economics major', 'Statistics minor'])
+  expect(shared(a).find((x) => x.code === 'ECO220Y1')!.programs).toEqual(['Economics major', 'Statistics minor'])
 })
 
 test('what if: joins when accepted, otherwise gives up a minor before a major', () => {
   const nyu = whatIf(ctx('nyu'))
   expect(nyu.find((o) => o.program.id === 'nyu-computer-science')).toMatchObject({ instead: [], fits: true })
-  expect(nyu.find((o) => o.program.id === 'nyu-psychology')).toMatchObject({ instead: ['Business studies minor'], fits: true })
+  expect(nyu.find((o) => o.program.id === 'nyu-psychology')).toMatchObject({ instead: ['Psychology minor'], fits: true })
   expect(nyu.some((o) => o.program.id === 'nyu-economics-minor')).toBe(false)
   expect(whatIf(ctx('uoft')).find((o) => o.program.id === 'uoft-economics-specialist')!.instead).toContain('Economics major')
   expect(whatIf(ctx('uoft', { degree: null }))).toEqual([])

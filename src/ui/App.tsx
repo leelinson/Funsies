@@ -1,8 +1,9 @@
 'use client'
-import { ArrowLeftRight, Bookmark, CalendarDays, ChevronsUpDown, Compass, Ellipsis, FlaskConical, GraduationCap, House, Keyboard, Moon, PanelLeft, Search, Settings, Sun, User } from 'lucide-react'
+import { ArrowLeftRight, Bookmark, CalendarDays, ChevronsUpDown, Compass, Ellipsis, GraduationCap, House, Info, Keyboard, Moon, PanelLeft, Search, Settings, Sun, User } from 'lucide-react'
 import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { universities } from '../data'
+import { openTerms } from '../domain/roadmap'
 import { check, clashes, running } from '../domain/timetable'
 import { CompareCourses } from './CompareCourses'
 import { CompareProfs } from './CompareProfs'
@@ -20,6 +21,7 @@ import { Saved } from './Saved'
 import { Setup } from './Setup'
 import { StoreProvider, credits, courseOf, hue, useStore, useUni, type Toast, type View } from './store'
 import { Timetable } from './Timetable'
+import { nice } from './TimetableFacts'
 
 const PAGES: Record<Exclude<View, 'home'>, () => ReactNode> = {
   overview: Overview, degree: Degree, explore: Explore, timetable: Timetable, professors: Professors, saved: Saved, setup: Setup,
@@ -91,6 +93,7 @@ function Shell({ flip }: { flip: () => void }) {
       <Icon as={icon} /><span>{label}</span>{!!count && <span className="count">{count}</span>}
     </button>
   )
+  const about = `Courses and rules come from ${uni.source}, read on ${nice(uni.dataAsOf)}. They can be wrong or out of date, so check the official pages. Pathway is not affiliated with ${uni.name}.`
   const more = <>
     <h3>University</h3>
     {universities.map((u) => <button key={u.id} type="button" aria-checked={u.id === uni.id} role="menuitemradio" onClick={() => { enter(u.id); open('overview') }}><Icon as={u.id === uni.id ? GraduationCap : ArrowLeftRight} />{u.name}</button>)}
@@ -117,11 +120,11 @@ function Shell({ flip }: { flip: () => void }) {
           <button type="button" className="finder" aria-keyshortcuts="Control+K Meta+K" onClick={() => setPalette(true)}><Icon as={Search} /><span>Search anything</span><kbd aria-hidden="true">Ctrl K</kbd></button>
           <Menu className="btn" label={`Planning ${term.name}. Change term`} trigger={<><Icon as={CalendarDays} />{term.name}</>}>
             <h3>Term you are planning</h3>
-            {uni.terms.filter((t) => t.published).map((t) => <button key={t.id} type="button" role="menuitemradio" aria-checked={t.id === term.id} onClick={() => change((p) => ({ ...p, term: t.id }))}>{t.name}</button>)}
+            {openTerms(uni).map((t) => <button key={t.id} type="button" role="menuitemradio" aria-checked={t.id === term.id} onClick={() => change((p) => ({ ...p, term: t.id }))}>{t.name}</button>)}
             <hr /><button type="button" onClick={() => open('degree', { tab: 'roadmap' })}>Plan later terms in the roadmap</button>
           </Menu>
-          <span className="only-wide"><Menu className="demo" label="About the sample data" trigger={<><Icon as={FlaskConical} size={12} />Sample data</>}>
-            <p className="small" style={{ padding: 9, width: 280 }}>Courses, professors, reviews, times and rules here are invented for {uni.name}, so you can try everything. Nothing is official, and Pathway is not affiliated with the university.</p>
+          <span className="only-wide"><Menu className="demo" label="About this data" trigger={<><Icon as={Info} size={12} />Unofficial</>}>
+            <p className="small" style={{ padding: 9, width: 280 }}>{about}</p>
             <a href={uni.links.catalogue.url} target="_blank" rel="noreferrer">Official {uni.links.catalogue.name}</a>
           </Menu></span>
           <span className="only-wide"><IconButton icon={Sun} label="Switch light or dark" onClick={flip} /></span>
@@ -135,7 +138,7 @@ function Shell({ flip }: { flip: () => void }) {
         ))}
         <Menu className="" trigger={<><Icon as={Ellipsis} size={20} />More</>}>
           <button type="button" onClick={() => open('professors')}><Icon as={User} />Professors</button><button type="button" onClick={() => open('saved')}><Icon as={Bookmark} />Saved</button><hr />{more}{theme}
-          <p className="small soft" style={{ padding: 9 }}>Sample data. Courses, professors, reviews and rules are invented.</p>
+          <p className="small soft" style={{ padding: 9 }}>{about}</p>
         </Menu>
       </nav>
       {route.prof ? <ProfPanel key={route.prof} id={route.prof} /> : route.course && <CoursePanel key={route.course} code={route.course} />}

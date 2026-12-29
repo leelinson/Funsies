@@ -1,3 +1,4 @@
+import { siblings } from './timetable'
 import type { Course, University } from './types'
 
 export const plain = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f'\u2019]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
@@ -30,22 +31,34 @@ export function search(uni: University, query: string, term: string): Course[] {
   return exact.length ? exact : rank(uni, q, words, term, true)
 }
 
+type Entry = { code: string; /** Words of each field, and what a match there is worth. */ fields: [string[], number][] }
+const indexes = new WeakMap<University, Map<string, Map<Course, Entry>>>()
+/** Every course split into words once per term, since search runs on each keystroke. */
+function index(uni: University, term: string): Map<Course, Entry> {
+  const terms = indexes.get(uni) ?? indexes.set(uni, new Map()).get(uni)!
+  const hit = terms.get(term)
+  if (hit) return hit
+  const names = new Map(uni.instructors.map((i) => [i.id, i.name]))
+  const words = (s: string) => plain(s).split(' ').filter(Boolean)
+  const made = new Map(uni.courses.map((c): [Course, Entry] => {
+    const teachers = siblings(uni, c.code, term).flatMap((s) => [s.instructor ?? '', ...(s.also ?? [])].map((id) => names.get(id) ?? ''))
+    return [c, { code: tight(c.code), fields: [[words(c.title), 30], [words(c.topics.join(' ')), 20], [words(teachers.join(' ')), 20], [words(c.dept), 10], [words(c.about), 4]] }]
+  }))
+  terms.set(term, made)
+  return made
+}
+
 function rank(uni: University, q: string, words: string[], term: string, typos: boolean): Course[] {
   const scored = uni.courses.map((course) => {
-    const code = tight(course.code)
+    const { code, fields } = index(uni, term).get(course)!
     if (code === q) return { course, score: 1000 }
     if (code.startsWith(q)) return { course, score: 500 }
     if (/\d/.test(q) && code.includes(q)) return { course, score: 400 }
-    const teachers = uni.sections
-      .filter((s) => s.course === course.code && s.term === term)
-      .map((s) => uni.instructors.find((i) => i.id === s.instructor)?.name ?? '')
-    const fields: [string, number][] = [[course.title, 30], [course.topics.join(' '), 20], [teachers.join(' '), 20], [course.dept, 10], [course.about, 4]]
     let score = 0
     for (const w of words) {
       let best = code.startsWith(w) || (/\d/.test(w) && code.includes(w)) || plain(course.code).split(' ').includes(w) ? 40 : 0
       for (const [text, weight] of fields)
-        for (const t of plain(text).split(' ')) {
-          if (!t) continue
+        for (const t of text) {
           if (t === w || (w.length > 2 && t.startsWith(w))) best = Math.max(best, weight)
           else if (t === SYNONYMS[w]) best = Math.max(best, weight * 0.8)
           else if (typos && w.length > 3 && !/\d/.test(w) && nearly(w, t)) best = Math.max(best, weight * 0.5)
