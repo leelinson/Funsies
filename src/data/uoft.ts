@@ -1,7 +1,8 @@
 import type { Attempt, Degree, Program, ProgramKind, Requirement, University } from '../domain/types'
-import { courses as read, programs as more, rules, sections, type Raw, type RawPrograms } from './load'
+import { courses as read, listed, programs as more, rules, sections, suppliedPrograms, type Raw, type RawPrograms, type Supplied } from './load'
 import data from './uoft-courses.json' with { type: 'json' }
 import imported from './uoft-programs.json' with { type: 'json' }
+import list from './supplied.json' with { type: 'json' }
 
 // Courses, sections, seats and instructors come from scripts/import-data.mjs. Requirements below are read from the calendar by hand:
 // https://artsci.calendar.utoronto.ca/hbahbsc-requirements, /bcom-requirements and /search-programs (2026-27), checked 2026-12-29.
@@ -10,11 +11,14 @@ const ARTSCI = 'uoft-artsci'
 const ROTMAN = 'uoft-rotman'
 const BREADTH = ['Creative and cultural representations', 'Thought, belief and behaviour', 'Society and its institutions', 'Living things and their environment', 'Physical and mathematical universes']
 
+const others = listed('uoft', {
+  mississauga: 'UofT Mississauga', scarborough: 'UofT Scarborough', engineering: 'Applied Science & Engineering', architecture: 'Architecture, Landscape and Design', kinesiology: 'Kinesiology & Physical Education', music: 'Faculty of Music', information: 'Faculty of Information',
+})
 // Seminars numbered 190 to 199: https://artsci.calendar.utoronto.ca/section/First-Year-Foundations
-const courses = read(raw, (code) => (/^(RSM|MGT)/.test(code) ? ROTMAN : ARTSCI), (code) => `https://artsci.calendar.utoronto.ca/course/${code.toLowerCase()}`, {
+const courses = read(raw, (code) => (/^(RSM|MGT)/.test(code) ? ROTMAN : ARTSCI), (code) => `https://artsci.calendar.utoronto.ca/course/${code.toLowerCase()}`, others, {
   schools: [ROTMAN], text: 'Enrolment is restricted to certain students, mostly in Rotman Commerce. See who can enrol in Timetable Builder.',
 }, /^[A-Z]{3}19\d/)
-const { need, manual } = rules(courses)
+const { need, manual } = rules(courses.filter((c) => c.school === ARTSCI || c.school === ROTMAN))
 
 const general = (upper: Requirement[] = []): Requirement[] => [
   { id: 'total', label: 'Total credits', kind: 'credits', need: 20, match: {}, shared: true, text: '20.0 credits, at least 10.0 of them from the Faculty of Arts & Science.' },
@@ -222,9 +226,9 @@ export const uoft: University = {
     { id: 'f30', name: 'Fall 2030', season: 'fall', start: '2030-09-03', end: '2030-12-03', published: false },
     { id: 'w31', name: 'Winter 2031', season: 'winter', start: '2031-01-06', end: '2031-04-04', published: false },
   ],
-  courses, sections: sections(raw, 'w27'), yearLong: sections(raw, 'w27', raw.yearLong), instructors: raw.instructors!,
+  courses, sections: sections(raw, 'w27'), yearLong: sections(raw, 'w27', raw.yearLong), instructors: raw.instructors!.map((i) => ({ ...i, dept: others.find((d) => i.dept === `@${d.id.slice(5)}`)?.school ?? i.dept })),
   // The timetable gives building codes only, and no walking times, so walks between buildings stay unknown.
-  places: raw.places!.map(({ id }) => ({ id, name: `Building ${id.toUpperCase()}`, area: id })),
+  places: raw.places!.map(({ id }) => ({ id, name: `Building ${id.split('-')[0].toUpperCase()}${id.endsWith('-mississauga') ? ', Mississauga' : id.endsWith('-scarborough') ? ', Scarborough' : ''}`, area: id })),
   walkWithin: 0, walk: {}, endsEarly: 10,
   degrees: [
     {
@@ -239,9 +243,9 @@ export const uoft: University = {
       requirements: general([{ id: 'fourth', label: '400-level credits', kind: 'credits', need: 1, match: { minLevel: 400 }, shared: true, text: 'At least 1.0 credit at the 400 level.' }]),
       combinations: [{ label: 'One specialist', kinds: { specialist: 1 } }, ...extra],
     },
+    ...others,
   ],
-  programs: [...programs, ...more(imported as RawPrograms, 'uoft', { both: BOTH, arts: [ARTSCI], commerce: [ROTMAN] }, programs)],
-  unsupported: ['Applied Science & Engineering', 'Architecture, Landscape and Design', 'Kinesiology & Physical Education', 'Music', 'UofT Mississauga', 'UofT Scarborough'],
+  programs: [...programs, ...more(imported as RawPrograms, 'uoft', { both: BOTH, arts: [ARTSCI], commerce: [ROTMAN] }, programs), ...suppliedPrograms('uoft', list as Supplied)],
   sample: {
     degree: ARTSCI,
     // A major needs a second minor, so there is a program choice left to make.

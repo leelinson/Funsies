@@ -8,8 +8,8 @@ import { check, clashes, clock, measure, running, when } from '../domain/timetab
 import type { Course } from '../domain/types'
 import { Empty, FitTag, Fold, Icon, Menu, Meter, MiniWeek, Note, StatusTag, Tag } from './kit'
 import { issuesOf, needs, pathOf, type Issue } from './OverviewFacts'
-import { AddCourse, Code, SaveCourse, NoSections } from './parts'
-import { courseOf, credits, num, plural, sampleProfile, useUni, type Route } from './store'
+import { AddCourse, Code, SaveCourse } from './parts'
+import { courseOf, credits, num, plural, sampleProfile, unchecked, useUni, type Route } from './store'
 import './Overview.css'
 
 const SHOWN = 5
@@ -120,7 +120,7 @@ function Track({ projection, issues }: { projection: Projection | null; issues: 
 }
 
 function Needs() {
-  const { uni, audit, term, ctx, open } = useUni()
+  const { uni, audit, degree, term, ctx, open } = useUni()
   const [all, setAll] = useState(false)
   const list = useMemo(() => needs(audit!), [audit])
   const options = useMemo(() => new Map(list.map((l) => [l.key, uni.courses.filter((c) =>
@@ -130,7 +130,7 @@ function Needs() {
   const show = (l: Line, n: number) => (l.unit === 'credits' ? num(uni, n) : String(n))
   return <section className="section" aria-labelledby="overview-needs">
     <header><h2 id="overview-needs">What you still need</h2><button type="button" className="btn plain" onClick={() => open('degree')}>Degree plan</button></header>
-    {!list.length && <p className="overview-clear"><Icon as={CircleCheck} />Every requirement Pathway can check is complete, in progress or planned.</p>}
+    {!list.length && <p className="overview-clear">{degree?.listed ? unchecked(degree.school) : <><Icon as={CircleCheck} />Every requirement Pathway can check is complete, in progress or planned.</>}</p>}
     <ul className="list">{(all ? list : list.slice(0, SHOWN)).map((l) => {
       const n = options.get(l.key)!
       const gaps = l.groups?.filter((g) => g.all < g.each).map((g) => g.name)
@@ -170,14 +170,13 @@ function NextCourses() {
 export function Suggestion({ course }: { course: Course }) {
   const { uni, ctx, go } = useUni()
   const { fit, reasons, fitTimes, planned } = facts(ctx, course)
-  const untimed = uni.noSections && fitTimes.state === 'none'
   return <li className="item overview-course">
     <div className="grow stack tight">
       <button type="button" className="overview-name" onClick={() => go({ course: course.code, prof: undefined })}><Code code={course.code} /><span className="strong">{course.title}</span></button>
       <ul className="overview-why">{reasons.map((r) => <li key={r}>{r}</li>)}</ul>
       {/* Only what changes the decision: a clean fit is already among the reasons. */}
-      {(fit.status !== 'eligible' || (!untimed && !planned && fitTimes.state !== 'fits')) && <div className="row wrap">
-        {fit.status !== 'eligible' && <FitTag fit={fit} />}{!untimed && !planned && fitTimes.state !== 'fits' && <Tag tone={fitTimes.state === 'clash' ? 'bad' : 'warn'}>{fitTimes.text}</Tag>}
+      {(fit.status !== 'eligible' || (!planned && fitTimes.state !== 'fits')) && <div className="row wrap">
+        {fit.status !== 'eligible' && <FitTag fit={fit} />}{!planned && fitTimes.state !== 'fits' && <Tag tone={fitTimes.state === 'clash' ? 'bad' : 'warn'}>{fitTimes.text}</Tag>}
       </div>}
     </div>
     <div className="row"><SaveCourse code={course.code} /><AddCourse course={course} /></div>
@@ -192,14 +191,14 @@ function Week() {
   const m = measure(own)
   return <section className="section" aria-labelledby="overview-week">
     <header><h2 id="overview-week">Your {term.name} week</h2>{!!codes.length && <button type="button" className="btn plain" onClick={() => open('timetable')}>Timetable</button>}</header>
-    {uni.noSections && !own.length ? <NoSections uni={uni} /> : <MiniWeek profile={profile} sections={own} blocks={profile.blocks} bad={bad} tall={132} />}
+    <MiniWeek profile={profile} sections={own} blocks={profile.blocks} bad={bad} tall={132} />
     {codes.length ? <>
-      {(!uni.noSections || own.length > 0) && <p className="soft small">{m.days ? `Class on ${plural(m.days, 'day')}, starting at ${clock(m.earliest!)} at the earliest and done by ${clock(m.latest!)}.` : 'No class times chosen yet.'}</p>}
+      <p className="soft small">{m.days ? `Class on ${plural(m.days, 'day')}, starting at ${clock(m.earliest!)} at the earliest and done by ${clock(m.latest!)}.` : 'No class times chosen yet.'}</p>
       <ul>{codes.map((code) => {
         const list = own.filter((s) => s.course === code)
         return <li key={code}><button type="button" className="item overview-class" onClick={() => go({ course: code, prof: undefined })}>
           <Code code={code} />
-          <span className="small soft">{list.length ? list.map((s) => <span key={s.id}>{s.code}, {when(s)}</span>) : uni.noSections ? courseOf(uni, code)?.title : 'No section chosen'}</span>
+          <span className="small soft">{list.length ? list.map((s) => <span key={s.id}>{s.code}, {when(s)}</span>) : 'No section chosen'}</span>
         </button></li>
       })}</ul>
     </> : <p className="soft">Nothing planned yet. Add a course to see it here.</p>}

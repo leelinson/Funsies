@@ -15,9 +15,9 @@ const context = (uni: University, more: Partial<Profile> = {}): Context => {
 /** Two single lectures of different courses that overlap in the first term. */
 function pair(uni: University) {
   const ctx = context(uni)
-  const own = uni.sections.filter((s) => s.term === uni.terms[0].id && s.status === 'open' && Array.isArray(s.meetings))
-  const all = own.flatMap((a) => own.filter((b) => a.course < b.course && clashes(check(ctx, a, [b]))).map((b) => [a, b] as const))
-  return all.find(([a, b]) => [a, b].every((s) => components(uni, s.course, s.term).length === 1)) ?? all[0]
+  const own = uni.sections.filter((s) => s.term === uni.terms[0].id && s.status !== 'cancelled' && Array.isArray(s.meetings) && components(uni, s.course, s.term).length === 1)
+  for (const a of own) for (const b of own) if (a.course < b.course && clashes(check(ctx, a, [b]))) return [a, b]
+  throw new Error('No overlap found')
 }
 
 describe.each(universities)('$id', (uni) => {
@@ -39,7 +39,7 @@ describe.each(universities)('$id', (uni) => {
     expect(list.every((l) => l.status === 'outstanding')).toBe(true)
     expect(list.some((l) => l.req.label === 'Total credits')).toBe(false)
   })
-  it.skipIf(uni.noSections)('reports an overlap once, and its fix clears it', () => {
+  it('reports an overlap once, and its fix clears it', () => {
     const [a, b] = pair(uni)
     const plan = [a, b].map((s) => ({ code: s.course, term: s.term, sections: [s.id] }))
     const ctx = context(uni, { plan })
@@ -54,7 +54,7 @@ describe.each(universities)('$id', (uni) => {
     const ctx = context(uni)
     expect(issuesOf(ctx).filter((i) => !i.id.startsWith('mix'))).toEqual([])
   })
-  it.skipIf(uni.noSections)('asks for sections when a course has none', () => {
+  it('asks for sections when a course has none', () => {
     const term = uni.terms[0].id
     const code = uni.sample.saved.find((c) => components(uni, c, term).length)!
     const ctx = context(uni)

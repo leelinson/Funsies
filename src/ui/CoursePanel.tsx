@@ -60,7 +60,8 @@ function Body({ course }: { course: Course }) {
   const bad = planned.filter((s) => clashes(check(ctx, s, rest)))
   const other = bad.length ? swaps(ctx, code) : []
   const counted = countedIn(ctx, code)
-  const sourced = uni.sections.some((s) => s.course === code && s.term === term.id && !profile.own?.includes(s)) && uni.sectionsFrom?.find((f) => code.includes(f.code))
+  const read = uni.sections.find((s) => s.course === code && s.term === term.id && !profile.own?.includes(s))
+  const sourced = read && uni.sectionsFrom?.find((f) => (read.supplied ? !f.code : f.code && code.includes(f.code)))
   const barred = (course.exclusions ?? []).filter((c) => courseOf(uni, c))
   const others = (course.exclusions?.length ?? 0) - barred.length
   const explore = (key: string) => open('explore', { f: encode({ ...NO_FILTERS, req: key }) })
@@ -93,7 +94,7 @@ function Body({ course }: { course: Course }) {
       </ul>
     </section>
 
-    <section className="section"><header><h2>{term.name} sections</h2>{uni.noSections ? sourced && <a className="link small" href={sourced.url} target="_blank" rel="noreferrer">{sourced.name}, read on {nice(sourced.date)}<span className="sr"> (opens in a new tab)</span></a> : <span className="soft small">Read on {nice(uni.dataAsOf)}</span>}</header>
+    <section className="section"><header><h2>{term.name} sections</h2>{uni.sectionsFrom ? sourced && <a className="link small" href={sourced.url} target="_blank" rel="noreferrer">{sourced.code ? `${sourced.name}, read on ${nice(sourced.date)}` : `Check in ${sourced.name}`}<span className="sr"> (opens in a new tab)</span></a> : <span className="soft small">Read on {nice(uni.dataAsOf)}</span>}</header>
       {sourced && sourced.note && <p className="small soft">{sourced.note}</p>}
       {set.length > 0 && <div className="course-week"><MiniWeek profile={profile} sections={planned.length ? [...rest, ...set] : rest} ghost={planned.length ? [] : set} blocks={profile.blocks} bad={bad.map((s) => s.id)} tall={84} />
         <p className="small"><span className="soft">{planned.length ? 'Your week with' : 'Dashed: how it could fit with'}</span> {set.map((s) => `${s.code}, ${when(s)}`).join('; ')}</p></div>}
@@ -132,7 +133,7 @@ function Teachers({ course }: { course: Course }) {
       <div className="grow"><button type="button" className="link" onClick={() => go({ prof: i.id })}>{i.name}</button>
         <p className="soft small">{now.has(i.id) ? `Teaches it in ${term.name}` : `Taught it in ${i.taught[course.code].at(-1)}`}</p></div>
       <RatingsLink uni={uni} name={i.name} />
-    </li>)}</ul> : <p className="soft">{uni.noSections ? 'Not in Pathway' : 'Not announced yet'}.</p>}
+    </li>)}</ul> : <p className="soft">{uni.sectionsFrom ? 'Not in Pathway' : 'Not announced yet'}.</p>}
   </section>
 }
 

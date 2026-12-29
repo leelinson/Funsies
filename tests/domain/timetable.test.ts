@@ -329,3 +329,8 @@ test('swaps keep other courses in place and say what gets better', () => {
   const open = context({ sections: list.map((s) => ({ ...s, status: 'open' as const })) }, ctx.profile)
   expect(swaps(open, 'A')[0].why).toBe('Frees up Friday')
 })
+
+test('sets: a lab and the tutorial it goes with may share an hour, because they take turns', () => {
+  const list = [section('A PRA1', [at(1, 9, 11)], { links: ['TUT1'] }), section('A TUT1', [at(1, 9, 11)])]
+  expect([...sets(uni({ sections: list }), 'A', 'fall', () => true)]).toHaveLength(1)
+})

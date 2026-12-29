@@ -39,8 +39,8 @@ export function Requirements() {
     {audit.warnings.map((w) => <Note key={w.id} tone="warn"><div className="between degree-warning"><span>{w.text}</span>
       {w.id.startsWith('mix:') && <button type="button" className="btn" onClick={() => go({ tab: 'scenarios' })}>See programs you could add</button>}</div></Note>)}
     <section className="degree-total" aria-label="Credits toward your degree">
-      <p><strong>{num(uni, have)} of {credits(uni, audit.total)}</strong> <span className="soft">{gap ? `earned, in progress or planned. ${credits(uni, gap)} left to plan.` : 'earned, in progress or planned.'}</span></p>
-      <Meter line={{ need: audit.total, done: audit.earned, now: audit.now, planned: audit.planned }} />
+      <p><strong>{audit.total ? `${num(uni, have)} of ${credits(uni, audit.total)}` : credits(uni, have)}</strong> <span className="soft">{gap ? `earned, in progress or planned. ${credits(uni, gap)} left to plan.` : 'earned, in progress or planned.'}</span></p>
+      {!!audit.total && <Meter line={{ need: audit.total, done: audit.earned, now: audit.now, planned: audit.planned }} />}
       <MeterKey uni={uni} line={{ done: audit.earned, now: audit.now, planned: audit.planned }} />
     </section>
     <div className="columns degree-columns">

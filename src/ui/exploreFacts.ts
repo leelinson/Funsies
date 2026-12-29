@@ -17,7 +17,7 @@ export const merge = (base: Filters, typed: Filters): Filters => ({
 /** Reads a sentence on top of the filters in `base`. `lost` holds words that match nothing. */
 export function understand(ctx: Context, base: Filters, text: string) {
   const { filters, read } = parseIntent(ctx, text)
-  return { f: encode(merge(base, filters)), read: read.length > 0, lost: read.find((r) => r.startsWith('Ignored '))?.slice(8), untimed: read.some((r) => r.startsWith('No class times')) }
+  return { f: encode(merge(base, filters)), read: read.length > 0, lost: read.find((r) => r.startsWith('Ignored '))?.slice(8) }
 }
 
 export type Chip = { id: string; label: string; off: Partial<Filters> }

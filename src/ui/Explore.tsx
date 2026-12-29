@@ -5,7 +5,7 @@ import { NO_FILTERS, decode, discover, encode, type Filters, type Found } from '
 import { DAYS, DAY_NAMES, clock, components, running, when } from '../domain/timetable'
 import type { Day } from '../domain/types'
 import { Empty, FitTag, Fold, Icon, IconButton, Menu, Meter, MiniWeek, Modal, Note, Tag, usePhone } from './kit'
-import { AddCourse, Code, NoSections, SaveCourse } from './parts'
+import { AddCourse, Code, SaveCourse } from './parts'
 import { SORTS, chips, grouped, hasWorkload, levelText, lineName, needs, progress, sorted, timesOf, understand, type Group, type Sort } from './exploreFacts'
 import { credits, plural, useUni } from './store'
 import './Explore.css'
@@ -19,7 +19,7 @@ export function Explore() {
   const f = route.f ?? ''
   const filters = useMemo(() => decode(f), [f])
   // The sentence as typed. It stands for `f`, so it is dropped as soon as anything else changes the filters.
-  const [draft, setDraft] = useState<{ text: string; base: Filters; f: string; read: boolean; lost?: string; untimed?: boolean } | null>(null)
+  const [draft, setDraft] = useState<{ text: string; base: Filters; f: string; read: boolean; lost?: string } | null>(null)
   const typed = draft?.f === f ? draft : null
   const [picked, setPicked] = useState<string[]>([])
   const [sheet, setSheet] = useState(false)
@@ -43,9 +43,9 @@ export function Explore() {
   const outstanding = needs(ctx)
   const line = audit?.lines.find((l) => l.key === filters.req)
   const examples = [
-    'Electives without prerequisites', ...(audit ? [`My remaining ${uni.id === 'uoft' ? 'breadth' : 'core'} requirements`] : []), ...(uni.noSections ? ['Finance courses I can take'] : ['Economics with no Friday classes', 'Fits my timetable']), ...(hasWorkload(uni) ? ['Manageable workload'] : []),
+    'Electives without prerequisites', ...(audit ? [`My remaining ${uni.id === 'uoft' ? 'breadth' : 'core'} requirements`] : []), 'Economics with no Friday classes', 'Fits my timetable', ...(hasWorkload(uni) ? ['Manageable workload'] : []),
   ]
-  const parts = PARTS.filter((p) => (p.name === 'Professor' ? !uni.noSections : p.name !== 'Workload' || hasWorkload(uni)))
+  const parts = PARTS.filter((p) => (p.name !== 'Workload' || hasWorkload(uni)))
   const lift = hidden.map((h) => <button key={h.why + Object.keys(h.off)} type="button" onClick={() => set(h.off)}>
     <span className="grow">{h.why}</span><span className="soft tiny">Show {h.count}</span>
   </button>)
@@ -53,7 +53,7 @@ export function Explore() {
 
   return <div className="page explore">
     <header className="page-head"><div><h1>Explore courses</h1>
-      <p>{audit ? `Matched to your degree, your record and your ${term.name} timetable.` : `${uni.courses.length} courses from ${uni.links.catalogue.name}${uni.noSections ? '' : `, with times for ${term.name}`}.`}</p></div></header>
+      <p>{audit ? `Matched to your degree, your record and your ${term.name} timetable.` : `${uni.courses.length} courses from ${uni.links.catalogue.name}, with times for ${term.name}.`}</p></div></header>
 
     <search className="explore-ask">
       <label className="explore-field">
@@ -69,7 +69,6 @@ export function Explore() {
       </div> : !filters.text && <div className="explore-try"><span className="soft small">Try</span>
         {examples.map((e) => <button key={e} type="button" className="explore-example" onClick={() => ask(e, false)}>{e}</button>)}</div>}
       {typed?.lost && <p className="soft small">Nothing matches {typed.lost}, so it was left out.</p>}
-      {typed?.untimed && <NoSections uni={uni} />}
     </search>
 
     {!audit ? <Note>Choose your degree and Pathway can show which courses count toward it. <button type="button" className="link" onClick={() => open('setup')}>Add your degree</button></Note>
@@ -91,7 +90,7 @@ export function Explore() {
         {phone ? <button type="button" className="btn" onClick={() => setSheet(true)}><Icon as={ListFilter} />Filters{active.length > 0 && <span className="count">{active.length}</span>}</button>
           : <div className="pills" role="group" aria-label="Filters">
             <button type="button" className="pill" aria-pressed={filters.eligible} onClick={() => set({ eligible: !filters.eligible })}>Can take now</button>
-            {!uni.noSections && <button type="button" className="pill" aria-pressed={filters.fits} onClick={() => set({ fits: !filters.fits })}>Fits my week</button>}
+            <button type="button" className="pill" aria-pressed={filters.fits} onClick={() => set({ fits: !filters.fits })}>Fits my week</button>
             {parts.map((p) => {
               const n = p.count(filters)
               return <Menu key={p.name} keep className={`pill${n ? ' on' : ''}`} trigger={<>{p.name}{n > 0 && <span className="count">{n}<span className="sr"> active</span></span>}<Icon as={ChevronDown} size={13} /></>}>
@@ -128,7 +127,7 @@ export function Explore() {
       <button type="button" className="btn primary grow" onClick={() => setSheet(false)}>Show {plural(results.length, 'course')}</button></>}>
       <div className="stack tight">
         <label className="check"><input type="checkbox" checked={filters.eligible} onChange={(e) => set({ eligible: e.target.checked })} />Can take now</label>
-        {!uni.noSections && <label className="check"><input type="checkbox" checked={filters.fits} onChange={(e) => set({ fits: e.target.checked })} />Fits my timetable</label>}
+        <label className="check"><input type="checkbox" checked={filters.fits} onChange={(e) => set({ fits: e.target.checked })} />Fits my timetable</label>
       </div>
       {parts.map((p) => <section key={p.name} className="explore-part"><h2>{p.name}</h2><p.Body filters={filters} set={set} /></section>)}
     </Modal>}
@@ -208,7 +207,6 @@ function Level({ filters, set }: PartProps) {
 function Schedule({ filters, set }: PartProps) {
   const { uni, term } = useUni()
   const offered = <label className="check"><input type="checkbox" checked={filters.offered} onChange={(e) => set({ offered: e.target.checked })} />Offered in {term.name}</label>
-  if (uni.noSections) return offered
   const span = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => (from + i) * 60)
   return <><h3>Keep free</h3><div className="explore-days">{([1, 2, 3, 4, 5] as Day[]).map((d) => (
     <button key={d} type="button" className="pill" aria-pressed={filters.daysOff.includes(d)} onClick={() => set({ daysOff: filters.daysOff.includes(d) ? filters.daysOff.filter((x) => x !== d) : [...filters.daysOff, d].sort() })}><span>{DAYS[d]}<span className="sr">{DAY_NAMES[d].slice(3)}</span></span></button>))}</div>

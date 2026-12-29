@@ -10,7 +10,7 @@ import type { Course, Section, University } from '../domain/types'
 import { Icon, IconButton, Menu, Tag } from './kit'
 import { hue, profOf, useUni } from './store'
 
-export const COMPONENTS: Record<string, string> = { LEC: 'Lecture', TUT: 'Tutorial', PRA: 'Practical', RCT: 'Recitation', LAB: 'Lab', SEM: 'Seminar', STU: 'Studio', CLASS: 'Class', TWICE: 'Class that meets twice a week', WEEKLY: 'Class that meets once a week' }
+export const COMPONENTS: Record<string, string> = { LEC: 'Lecture', TUT: 'Tutorial', PRA: 'Practical', RCT: 'Recitation', LAB: 'Lab', SEM: 'Seminar', STU: 'Studio', CLASS: 'Class', MAIN: 'Class', SHORT: 'Shorter class, often a recitation', LONG: 'Lab or long session' }
 
 /** Course code with its colour. The colour appears only once the course is in the plan. */
 export function Code({ code }: { code: string }) {
@@ -84,11 +84,6 @@ export function Seats({ s }: { s: Section }) {
   return <>{s.status === 'full' && <Tag tone="warn">Full</Tag>}{text && <span className="small soft">{text}</span>}</>
 }
 
-/** Says why there are no class times, and where they are. */
-export function NoSections({ uni }: { uni: University }) {
-  return <p className="soft">{uni.noSections} <a className="link" href={uni.links.sections.url} target="_blank" rel="noreferrer">Open {uni.links.sections.name}<span className="sr"> (opens in a new tab)</span></a></p>
-}
-
 /**
  * Every section of a course in the term being planned, with who teaches it and whether it fits, chosen in place.
  * Used by the course panel and by the timetable, so both change the same plan.
@@ -97,7 +92,7 @@ export function SectionPicker({ course, only }: { course: Course; /** One compon
   const { uni, profile, term, change, go, open, ctx } = useUni()
   const planned = profile.plan.find((p) => p.code === course.code && p.term === term.id)
   const comps = components(uni, course.code, term.id).filter((c) => !only || c === only)
-  if (uni.noSections && !comps.length) return <div className="stack"><NoSections uni={uni} /><p><button type="button" className="btn" onClick={() => open('timetable', { tab: 'add' })}>Add class times from {uni.registrar.name}</button></p></div>
+  if (uni.sectionsFrom && !comps.length) return <div className="stack"><p className="soft">Pathway has no {term.name} class times for this course.{course.seasons.includes(term.season) ? '' : ` ${runsIn(uni, course)}.`}</p><p><button type="button" className="btn" onClick={() => open('timetable', { tab: 'add' })}>Add class times from {uni.registrar.name}</button></p></div>
   if (!comps.length) return <p className="soft">No sections published for {term.name}{course.seasons.includes(term.season) ? ' yet' : `. ${runsIn(uni, course)}`}.</p>
   const pick = (s: Section) => { const { edit, say } = choose(ctx, s); change(edit, say) }
   return <div className="stack loose">{comps.map((comp) => {

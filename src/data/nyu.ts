@@ -1,17 +1,24 @@
-import type { Attempt, Day, Degree, Program, ProgramKind, Requirement, Section, Term, University } from '../domain/types'
-import { courses as read, programs as more, rules, sections, type Raw, type RawPrograms } from './load'
+import type { Attempt, Degree, Program, ProgramKind, Requirement, Term, University } from '../domain/types'
+import { courses as read, listed, programs as more, rules, sections, suppliedPrograms, suppliedSections, type Raw, type RawPrograms, type Supplied } from './load'
 import data from './nyu-courses.json' with { type: 'json' }
 import imported from './nyu-programs.json' with { type: 'json' }
+import list from './supplied.json' with { type: 'json' }
 
 // Courses come from scripts/import-data.mjs. Requirements below are read from the 2026-27 bulletin by hand, checked 2026-12-29:
 // https://bulletins.nyu.edu/undergraduate/arts-science/ (programs, college-core-curriculum, academic-policies) and /undergraduate/business/.
 const raw = data as unknown as Raw
+const supplied = list as Supplied
 const CAS = 'nyu-cas'
 const STERN = 'nyu-stern'
 const BULLETIN = 'https://bulletins.nyu.edu/undergraduate'
 
-const courses = read(raw, (code) => (code.includes('-UB ') ? STERN : CAS), () => BULLETIN, undefined, /^FYSEM-UA /)
-const { need, manual } = rules(courses)
+const others = listed('nyu', {
+  tisch: 'Tisch School of the Arts', tandon: 'Tandon School of Engineering', steinhardt: 'Steinhardt', gallatin: 'Gallatin', 'liberal-studies': 'Liberal Studies', nursing: 'Rory Meyers College of Nursing',
+  'professional-studies': 'School of Professional Studies', 'social-work': 'Silver School of Social Work', 'public-health': 'School of Global Public Health', wagner: 'Wagner', dentistry: 'College of Dentistry',
+  'abu-dhabi': 'NYU Abu Dhabi', shanghai: 'NYU Shanghai', other: 'Outside the schools',
+})
+const courses = read(raw, (code) => (code.includes('-UB ') ? STERN : CAS), () => BULLETIN, others, undefined, /^FYSEM-UA /)
+const { need, manual } = rules(courses.filter((c) => c.school === CAS || c.school === STERN))
 
 const total: Requirement = { id: 'total', label: 'Total credits', kind: 'credits', need: 128, match: {}, shared: true, text: '128 credits to finish the degree.' }
 const grades = (text: string) => manual('standing', 'Grades that count', text)
@@ -177,13 +184,7 @@ const later: Term[] = [2028, 2029, 2030, 2031].flatMap((year): Term[] => [
   ] satisfies Term[] : []),
 ])
 
-// Copied from a list supplied to the project on 29 December 2026: section, days, start and end. It names no lecture or recitation.
-const calculusSections: Section[] = `001 13 570 645,002 5 480 555,003 5 570 645,005 5 840 915,006 13 930 1005,007 5 750 825,008 5 840 915,010 5 1015 1090,016 24 750 825,017 5 480 555,018 5 570 645,
-019 5 750 825,020 5 840 915,021 24 570 645,022 5 750 825,023 5 840 915,024 5 930 1005,025 5 1015 1090,026 13 480 555,027 5 480 555,028 5 660 735`.split(/,\s*/).map((row) => {
-  const [number, days, start, end] = row.split(' ')
-  return { id: `MATH-UA-121-s27-${number}`, course: 'MATH-UA 121', term: 's27', comp: days.length > 1 ? 'TWICE' : 'WEEKLY', code: `Section ${number}`, officialId: number, status: 'unknown',
-    meetings: [...days].map((d) => ({ day: Number(d) as Day, start: Number(start), end: Number(end) })) }
-})
+const official = sections(raw, 's27')
 
 export const nyu: University = {
   id: 'nyu', name: 'New York University', short: 'NYU', city: 'New York',
@@ -198,26 +199,24 @@ export const nyu: University = {
   letters: ['F', 'D', 'D+', 'C-', 'C', 'C+', 'B-', 'B', 'B+', 'A-', 'A'], pass: 'D',
   gradeHint: 'Use a letter grade, such as B+.', groupLabel: 'Core area',
   source: 'the 2026-27 NYU Bulletins', dataAsOf: raw.date,
-  noSections: 'NYU asks automated readers to stay out of its class search. Pathway has Spring 2027 class times for computer science, journalism, Calculus I and some Stern courses only, and you can add the rest yourself.',
   sectionsFrom: [
+    { code: '', name: 'NYU Class Search', url: 'https://bulletins.nyu.edu/class-search/', date: supplied.date, note: 'These times come from a list supplied to Pathway, not from an official page. It does not always say which sections are recitations or labs, or which go together, and it has no professors, rooms or seats. Check in Albert.' },
     { code: '-GB ', name: 'NYU Stern graduate schedule', url: 'https://ais.stern.nyu.edu/aismw/get_course_schedule/1274', date: raw.sectionsDate!, note: 'A graduate course. Many meet for part of the term only, so check the dates.' },
-    { code: 'MATH-UA 121', name: 'NYU Class Search', url: 'https://bulletins.nyu.edu/class-search/', date: '2026-12-29', note: 'These sections come from a list supplied to Pathway, not from the math department. It does not say which are lectures or recitations, or which go together, so check in Albert.' },
     { code: 'CSCI-UA ', name: 'NYU Computer Science', url: 'https://cs.nyu.edu/dynamic/courses/schedule/?semester=spring_2027&level=UA', date: raw.sectionsDate! },
     { code: 'JOUR-UA ', name: 'NYU Journalism', url: 'https://journalism.nyu.edu/about-us/courses/2027-spring/', date: raw.sectionsDate! },
     { code: '-UB ', name: 'NYU Stern Center for Sustainable Business', url: 'https://www.stern.nyu.edu/experience-stern/about/departments-centers-initiatives/centers-of-research/center-sustainable-business/news-events/csb-insights/spring-2027-undergraduate-courses-sustainable-business-0', date: raw.sectionsDate! },
   ],
   // Spring and Summer 2027 are the published dates. Later terms are placeholders for planning.
   terms: [
-    { id: 's27', name: 'Spring 2027', season: 'spring', start: '2027-01-19', end: '2027-05-04', published: false },
+    { id: 's27', name: 'Spring 2027', season: 'spring', start: '2027-01-19', end: '2027-05-04', published: true },
     { id: 'su27', name: 'Summer 2027', season: 'summer', start: '2027-05-17', end: '2027-08-11', published: false },
     { id: 'f27', name: 'Fall 2027', season: 'fall', start: '2027-09-01', end: '2027-12-14', published: false },
     ...later,
   ],
   // Walking times between buildings are not published, so they stay unknown.
-  degrees, courses, sections: [...sections(raw, 's27'), ...calculusSections], instructors: raw.instructors!, places: raw.places!.map(({ id, name }) => ({ id, name: name!, area: id })), walk: {}, walkWithin: 0,
+  degrees: [...degrees, ...others], courses, sections: [...official, ...suppliedSections(supplied, 's27', official)], instructors: raw.instructors!, places: raw.places!.map(({ id, name }) => ({ id, name: name!, area: id })), walk: {}, walkWithin: 0,
   // Two pages hold more programs than the ones written by hand above.
-  programs: [...programs, ...more(imported as RawPrograms, 'nyu', { both: EITHER, arts: [CAS], business: [STERN] }, programs, (id) => id === 'business-studies-minor-track-b' || (id.endsWith('-concentration') && !/^(finance|marketing|management)/.test(id)))],
-  unsupported: ['Tisch School of the Arts', 'Tandon School of Engineering', 'Steinhardt', 'Gallatin', 'Liberal Studies', 'NYU Abu Dhabi', 'NYU Shanghai'],
+  programs: [...programs, ...more(imported as RawPrograms, 'nyu', { both: EITHER, arts: [CAS], business: [STERN] }, programs, (id) => id === 'business-studies-minor-track-b' || (id.endsWith('-concentration') && !/^(finance|marketing|management)/.test(id))), ...suppliedPrograms('nyu', supplied)],
   sample: {
     degree: CAS, programs: ['nyu-economics-policy', 'nyu-psychology-minor'], attempts,
     saved: ['ECON-UA 238', 'PSYCH-UA 32', 'PSYCH-UA 25'],

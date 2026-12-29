@@ -6,7 +6,7 @@ const p = { course: 'ECO375H1', a: 'Max Tabord-Meehan', b: 'Yuanyuan Wan', ids: 
 
 const RATED = /\breviews\b|\brated\b|difficulty/i
 
-for (const uni of universities.filter((u) => !u.noSections))
+for (const uni of universities.filter((u) => u.id === 'uoft'))
   for (const [width, scheme] of [[1440, 'light'], [390, 'dark'], [1440, 'dark'], [390, 'light']] as const) {
     const name = `${uni.id} at ${width} ${scheme}`
     test.describe(name, () => {
@@ -78,7 +78,7 @@ for (const width of [1440, 390, 320])
   test(`nyu says which professors are missing at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 850 })
     await start(page, 'nyu', 'view=professors')
-    await expect(page.getByRole('main')).toContainText('class times for computer science, journalism')
+    await expect(page.getByRole('main')).toContainText('who teaches computer science and journalism only')
     await healthy(page)
   })
 
