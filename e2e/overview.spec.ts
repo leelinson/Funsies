@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { CLASH, healthy, start, universities } from './helpers'
+import { CLASH, healthy, start, tab, universities } from './helpers'
 
 for (const uni of universities)
   for (const [width, scheme] of [[1440, 'light'], [390, 'dark'], [1440, 'dark'], [390, 'light']] as const)
@@ -30,7 +30,9 @@ for (const uni of universities)
         await first.getByRole('button', { name: `Add ${code} to ${term}`, exact: true }).click()
         await expect(page.locator('.toast')).toContainText(`${code} added`)
         await expect(first.getByRole('button', { name: `${code} is planned for ${term}. Change` })).toBeVisible()
+        await tab(page, 'Overview', 'Week')
         await expect(page.getByRole('region', { name: `Your ${term} week` })).toContainText(code)
+        await healthy(page)
         // The course is now a block in the degree, and opens from there.
         const wall = page.getByRole('figure', { name: 'Your degree, term by term' })
         await wall.getByRole('button', { name: new RegExp(`^${code} .*, planned$`) }).click()
@@ -39,12 +41,15 @@ for (const uni of universities)
         await page.locator('.toast').getByRole('button', { name: 'Undo' }).click()
         await expect(page.getByRole('region', { name: `Your ${term} week` })).toContainText('Nothing planned yet')
         // Every outstanding requirement opens its courses.
+        await tab(page, 'Overview', /^Still need/)
+        await healthy(page)
         await page.getByRole('region', { name: 'What you still need' }).locator('.overview-need').first().click()
         await expect(page).toHaveURL(/view=explore.*f=req-/)
       })
 
       if (uni.id === 'uoft') test('an overlap is explained and fixed in one step', async ({ page }) => {
         await start(page, uni.id, 'view=overview', { plan: CLASH })
+        await tab(page, 'Overview', /^To fix/)
         const issues = page.getByRole('region', { name: 'Worth sorting out' })
         const row = issues.getByRole('listitem').filter({ hasText: 'overlaps' })
         await expect(row).toHaveCount(1)
@@ -56,7 +61,7 @@ for (const uni of universities)
 
       test('a new student is shown where to begin', async ({ page }) => {
         await start(page, uni.id, 'view=overview', { degree: null, programs: [], attempts: [], saved: [], complete: false })
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tell Pathway what you study')
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('What do you study?')
         await healthy(page)
         await page.getByRole('button', { name: 'Try a sample student' }).click()
         await expect(page.getByRole('heading', { level: 1 })).toContainText('You could finish in')
@@ -83,6 +88,10 @@ test('nothing scrolls sideways at 320', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 })
   await start(page, 'uoft', 'view=overview', { plan: CLASH })
   await healthy(page)
+  for (const name of [/^To fix/, /^Still need/, 'Week']) {
+    await tab(page, 'Overview', name)
+    await healthy(page)
+  }
   await page.goto('/?view=saved')
   await healthy(page)
 })

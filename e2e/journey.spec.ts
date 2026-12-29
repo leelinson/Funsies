@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { healthy, universities } from './helpers'
+import { healthy, tab, universities } from './helpers'
 
 const PLAN = {
   uoft: { need: 'Upper-level economics', code: 'ECO375H1', other: 'ECO364H1', first: 'Max Tabord-Meehan', second: 'Yuanyuan Wan' },
@@ -23,10 +23,11 @@ for (const uni of universities) for (const [width, scheme] of [[1440, 'light'], 
 
     await page.goto('/')
     await page.getByRole('button', { name: uni.name, exact: true }).first().click()
-    await page.getByRole('button', { name: 'Explore as a sample student' }).first().click()
+    await page.getByRole('button', { name: 'Try a sample student' }).first().click()
 
     // Dashboard: an outstanding requirement leads to courses for it.
     await expect(page.getByRole('heading', { level: 1 })).toContainText('You could finish in')
+    await tab(page, 'Overview', /^Still need/)
     await page.getByRole('button', { name: new RegExp(`^${need}`) }).first().click()
     await expect(page.getByRole('button', { name: `Remove filter: Counts toward ${need}` })).toBeVisible()
 
@@ -46,6 +47,7 @@ for (const uni of universities) for (const [width, scheme] of [[1440, 'light'], 
     const panel = page.locator('.panel')
     if (first) {
       // Compare who teaches it and choose a section from the comparison.
+      await tab(page, `About ${code}`, 'Times')
       await panel.getByRole('button', { name: 'Compare professors' }).first().click()
       await expect(dialog).toContainText(second)
       await healthy(page)
@@ -83,6 +85,7 @@ for (const uni of universities) for (const [width, scheme] of [[1440, 'light'], 
     await expect(cell).toContainText(code)
 
     // Time away moves the estimate.
+    if (!wide) await page.getByRole('button', { name: '2027 to 2028' }).click()
     const later = page.getByRole('region', { name: uni.terms.find((t) => t.season === 'fall')!.name, exact: true })
     await later.getByRole('button', { name: /^Time away/ }).click()
     await expect(later).toContainText('Time away')

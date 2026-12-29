@@ -81,7 +81,7 @@ export function Face({ name, code, big }: { name: string; code?: string; big?: b
 
 /** Pathway holds no ratings. This opens the person in Rate My Professors' own search. */
 export const RatingsLink = ({ uni, name }: { uni: University; name: string }) => (
-  <a className="link small ratings-out" href={ratingsUrl(uni, name)} target="_blank" rel="noreferrer">Rate My Professors<Icon as={ExternalLink} size={13} /><span className="sr"> for {name} (opens in a new tab)</span></a>
+  <a className="link small ratings-out" href={ratingsUrl(uni, name)} target="_blank" rel="noreferrer">Ratings<Icon as={ExternalLink} size={13} /><span className="sr">, Rate My Professors for {name} (opens in a new tab)</span></a>
 )
 
 /** Seats taken on the day they were read, and a warning once none are left. */
@@ -108,7 +108,7 @@ export function SectionPicker({ course, only }: { course: Course; /** One compon
     return <fieldset key={comp} className="picker">
       <legend className="sr">{COMPONENTS[comp] ?? comp} for {course.code}</legend>
       <div className="between"><h3 aria-hidden="true">{COMPONENTS[comp] ?? comp}</h3>
-        {profs.length > 1 && <button type="button" className="btn plain" onClick={() => go({ compare: `profs:${profs.slice(0, 3)}` })}><Icon as={GitCompareArrows} />Compare professors</button>}</div>
+        {profs.length > 1 && <button type="button" className="btn plain" onClick={() => go({ compare: `profs:${profs.slice(0, 3)}` })}><Icon as={GitCompareArrows} />Compare<span className="sr"> professors</span></button>}</div>
       {list.map((s) => {
         const on = !!planned?.sections.includes(s.id)
         const fit = check(ctx, s, around(ctx, s))

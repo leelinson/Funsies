@@ -1,4 +1,4 @@
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(236px, 100%), 1fr)); gap: 36px 22px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(224px, 100%), 1fr)); gap: 32px 20px; }
 .tile { position: relative; display: grid; grid-template-rows: auto 1fr auto; gap: 12px; }
 .tile-cover { display: grid; gap: 10px; padding: 12px; border-radius: 10px; background: var(--hs); color: var(--h); transition: filter .15s; }
 .tile-cover .code { font-size: 17px; line-height: 26px; letter-spacing: -.015em; }
@@ -10,8 +10,7 @@
 .tile h3 { font-size: 16px; line-height: 1.3; } .tile-open { font-weight: inherit; } .tile-open::after { content: ''; position: absolute; inset: 0; border-radius: 10px; } .tile-open:focus-visible { outline: 0; } .tile-open:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 4px; }
 .tile:hover .tile-cover { filter: brightness(.97) saturate(1.3); } .tile:hover .tile-open { text-decoration: underline; text-underline-offset: 3px; }
 .tile[data-on] .tile-cover { box-shadow: 0 0 0 3px var(--page), 0 0 0 6px var(--accent); }
-.tile-about { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 3px; }
-.tile-why { font-size: 14px; font-weight: 600; margin-top: 5px; }
+.tile-why { display: flex; gap: 6px; font-size: 14px; font-weight: 600; margin-top: 3px; } .tile-why .icon { margin-top: 3px; }
 .tile-fit { display: flex; flex-wrap: wrap; gap: 0 12px; } .tile-fit .tag { font-size: 13.5px; }
-@media (max-width: 767px) { .overview-main .tiles { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: -16px; padding: 2px 16px; scroll-padding: 16px; } .overview-main .tile { flex: 0 0 78%; scroll-snap-align: start; } }
+@media (max-width: 767px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 12px; } .tile { gap: 8px; } .tile-cover { padding: 10px; } .tile-cover .code { font-size: 14px; } .tile-cover.bare .code { font-size: 17px; } .tile-week { grid-template-rows: 58px auto; gap: 3px; } .tile h3 { font-size: 15px; } .tile-why, .tile-fit .tag { font-size: 13px; } .tile-do { flex-wrap: wrap; max-width: 100%; } .tile-do .split { max-width: 100%; } .tile-do .split > .btn + .btn { flex: 0 0 38px; padding: 0; } .tile-do .split > .btn:first-child { white-space: normal; line-height: 1.2; padding-inline: 10px; } }
 .tile-do { position: relative; z-index: 1; display: flex; align-items: center; gap: 4px; justify-self: start; }

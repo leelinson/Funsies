@@ -1,43 +1,27 @@
-.overview-main { gap: 52px; } .overview-main .section { gap: 18px; }
-.overview-side { gap: 44px; }
-.overview-side h2:focus { outline: 0; }
-.overview-side h2:focus-visible { outline: 2px solid var(--accent); }
-.overview-begin { align-items: center; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.overview-begin { align-items: center; }
 .overview-wrap { flex-wrap: wrap; }
-
 .overview-track { display: grid; gap: 22px; }
 .overview-track h1 { font-size: 40px; font-weight: 720; font-stretch: 112%; letter-spacing: -.03em; }
 .overview-pace { display: flex; flex-wrap: wrap; align-items: center; gap: 0 5px; margin-top: 8px; font-size: 16px; color: var(--soft); }
 .overview-pick { display: inline-flex; align-items: center; gap: 3px; text-decoration: none; }
 .overview-pick:hover { text-decoration: underline; }
-.overview-urgent { padding-inline: 8px; }
-.overview-main .section > header > .btn, .overview-side .section > header > .btn, .overview-foot > .btn { margin-inline-end: -15px; }
-.overview-foot { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.overview-foot .fold { flex: 1; color: var(--soft); }
-.overview-caveats { display: grid; gap: 5px; padding: 4px 0 8px 20px; max-width: 80ch; list-style: disc; }
+.overview-week { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 48px; align-items: start; }
+.overview-more { justify-self: start; margin-top: 10px; }
 /* Requirements */
-.overview-main > .section { container-type: inline-size; }
-.overview-need { display: grid; grid-template-columns: minmax(0, 1fr) 176px 190px 16px; gap: 24px; }
+.section:has(.overview-need) { container-type: inline-size; }
+.overview-need { display: grid; grid-template-columns: minmax(0, 1fr) 176px 110px 16px; gap: 24px; }
 .overview-need > .icon { color: var(--soft); }
-.overview-what, .overview-amount, .overview-go { display: grid; gap: 1px; }
+.overview-what, .overview-amount { display: grid; gap: 1px; }
 .overview-amount { gap: 6px; }
-.overview-go > span { color: var(--accent); font-weight: 520; }
-.overview-go small { font-size: 12.5px; }
-.overview-more { justify-self: start; margin-inline-start: -12px; }
+.overview-go { color: var(--accent); font-weight: 520; }
 .overview-clear { display: flex; align-items: center; gap: 8px; }
 .overview-clear .icon { color: var(--good); }
-.overview-folds { color: var(--soft); }
-.overview-settled { color: var(--ink); padding: 2px 0 10px 20px; }
-.overview-settled li { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; }
-.overview-settled li > span:first-child .small { display: block; }
-.overview-official { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 10px 20px; }
 
 @container (max-width: 660px) {
   .overview-need { grid-template-columns: minmax(0, 1fr) auto 16px; gap: 6px 12px; }
   .overview-amount { grid-area: 2 / 1; grid-template-columns: 72px auto; align-items: center; justify-content: start; gap: 10px; }
   .overview-go { grid-area: 1 / 2 / 3; text-align: end; }
   .overview-need > .icon { grid-area: 1 / 3 / 3; }
-  .overview-go small { max-width: 13ch; line-height: 1.3; justify-self: end; }
 }
 
 /* This term */
@@ -49,15 +33,11 @@
 .overview-issue .tag > span { color: var(--ink); font-weight: 400; font-size: 15px; }
 .overview-issue > .row { margin-inline-start: 19px; } .overview-issue .btn { white-space: normal; text-align: start; }
 
-@media (min-width: 768px) and (max-width: 1023px) { .overview-side { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 767px) {
   .overview-track h1 { font-size: 30px; }
   .overview-track .page-head .btn.primary { flex: 1 0 auto; }
   .overview-track .page-head > .row { width: 100%; flex-wrap: wrap; }
   .overview-pick { min-height: 44px; }
-  .overview-foot { flex-direction: column; gap: 0; }
-  .overview-foot .btn { margin-inline-start: -12px; }
+  .overview-week { grid-template-columns: minmax(0, 1fr); }
   .overview-class { min-height: 44px; }
 }
-/* The docked panel takes the room of the second column */
-@media (max-width: 1599px) { .shell:has(.panel.docked) .overview-main, .shell:has(.panel.docked) .overview-side { grid-column: 1 / -1; } }

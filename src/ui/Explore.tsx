@@ -5,7 +5,7 @@ import { NO_FILTERS, decode, discover, encode, type Filters, type Found } from '
 import { DAYS, DAY_NAMES, check, clashes, clock, running } from '../domain/timetable'
 import type { Day } from '../domain/types'
 import { CourseTile } from './CourseTile'
-import { Empty, Fold, Icon, IconButton, Menu, Meter, Modal, Note, usePhone } from './kit'
+import { Count, Empty, Icon, IconButton, Menu, Meter, Modal, Tabs, usePhone } from './kit'
 import { SORTS, chips, grouped, hasWorkload, levelText, lineName, needs, progress, sorted, timesOf, understand, type Group, type Sort } from './exploreFacts'
 import { credits, plural, useUni } from './store'
 import { Week } from './Week'
@@ -25,6 +25,7 @@ export function Explore() {
   const [picked, setPicked] = useState<string[]>([])
   const [seen, setSeen] = useState<Found | null>(null)
   const [sheet, setSheet] = useState(false)
+  const [tab, setTab] = useState('')
 
   const set = (to: Partial<Filters>) => go({ f: encode({ ...filters, ...to }) })
   const ask = (text: string, replace: boolean) => {
@@ -39,14 +40,12 @@ export function Explore() {
   const sort = (route.tab && route.tab in SORTS ? route.tab : 'useful') as Sort
   const list = useMemo(() => sorted(results, sort), [results, sort])
   const groups: Group[] = sort === 'useful' && !filters.text ? grouped(ctx, list) : [{ id: 'all', title: '', items: list }]
+  const group = groups.find((g) => g.id === tab) ?? groups[0]
   const active = chips(ctx, filters)
   if (typed && filters.text && typed.text.trim() !== filters.text) active.push({ id: 'text', label: `"${filters.text}"`, off: { text: '' } })
   const left = hidden.reduce((n, h) => n + h.count, 0)
   const outstanding = needs(ctx)
   const line = audit?.lines.find((l) => l.key === filters.req)
-  const examples = [
-    'Electives without prerequisites', ...(audit ? [`My remaining ${uni.id === 'uoft' ? 'breadth' : 'core'} requirements`] : []), 'Economics with no Friday classes', 'Fits my timetable', ...(hasWorkload(uni) ? ['Manageable workload'] : []),
-  ]
   const parts = PARTS.filter((p) => (p.name !== 'Workload' || hasWorkload(uni)))
   const lift = hidden.map((h) => <button key={h.why + Object.keys(h.off)} type="button" onClick={() => set(h.off)}>
     <span className="grow">{h.why}</span><span className="soft tiny">Show {h.count}</span>
@@ -60,32 +59,26 @@ export function Explore() {
     <search className="explore-ask">
       <label className="explore-field">
         <Icon as={Search} size={22} /><span className="sr">Describe the course you want</span>
-        <input value={typed?.text ?? filters.text} placeholder={phone ? 'Describe the course you want' : 'Describe the course you want, or type a code, topic or professor'} autoComplete="off" spellCheck={false} enterKeyHint="search"
+        <input value={typed?.text ?? filters.text} placeholder={phone ? 'No Friday classes, economics…' : 'Try no Friday classes, or economics without prerequisites'} autoComplete="off" spellCheck={false} enterKeyHint="search"
           onChange={(e) => ask(e.target.value, true)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
         {(typed?.text || filters.text) && <IconButton icon={X} label="Clear search" onClick={() => { setDraft(null); go({ f: encode(typed?.base ?? { ...filters, text: '' }) }) }} />}
       </label>
-      {active.length > 0 ? <div className="pills" role="group" aria-label="Active filters">
-        {typed?.read && <span className="soft small">Understood as</span>}
+      {active.length > 0 && <div className="pills" role="group" aria-label="Active filters">
         {active.map((c) => <button key={c.id} type="button" className="pill on" aria-label={`Remove filter: ${c.label}`} onClick={() => set(c.off)}><span className="clip">{c.label}</span><Icon as={X} size={13} /></button>)}
         <button type="button" className="btn plain explore-clear" onClick={clear}>Clear all</button>
-      </div> : !filters.text && <div className="explore-try"><span className="soft small">Try</span>
-        {examples.map((e) => <button key={e} type="button" className="explore-example" onClick={() => ask(e, false)}>{e}</button>)}</div>}
-      {typed?.lost && <p className="soft small">Nothing matches {typed.lost}, so it was left out.</p>}
+      </div>}
+      {typed?.lost && <p className="soft small">Ignored {typed.lost}, which matches nothing.</p>}
     </search>
 
-    {!audit ? <Note>Choose your degree and Pathway can show which courses count toward it. <button type="button" className="link" onClick={() => open('setup')}>Add your degree</button></Note>
-      : outstanding.length > 0 && <section className="explore-needs" aria-labelledby="explore-needs">
-        <h2 id="explore-needs">You still need</h2>
+    {!audit ? <p><button type="button" className="btn" onClick={() => open('setup')}>Add your degree</button></p>
+      : outstanding.length > 0 && <section aria-label="You still need">
         <div className="explore-strip">{outstanding.map((l) => (
           <button key={l.key} type="button" className="explore-need" aria-pressed={filters.req === l.key} onClick={() => set({ req: filters.req === l.key ? null : l.key, group: [] })}>
             <span>{lineName(outstanding, l)}</span><Meter line={l} unit={l.unit === 'credits' ? (uni.creditStep === '0.5' ? 0.5 : 4) : 1} /><small>{progress(ctx, l)}</small>
           </button>))}</div>
       </section>}
-    {line && <div className="explore-req">
-      <p><span className="strong">{line.req.label}</span> <span className="soft">for {line.group}.</span> {line.req.text} <button type="button" className="link" onClick={() => open('degree')}>See it in your degree</button></p>
-      {line.groups && line.status === 'outstanding' && <div className="pills"><span className="soft small">Areas you still need</span>{line.groups.filter((g) => g.all < g.each).map((g) => (
-        <button key={g.name} type="button" className="pill" aria-pressed={filters.group.includes(g.name)} onClick={() => set({ group: filters.group.includes(g.name) ? [] : [g.name] })}><span className="clip">{g.name}</span></button>))}</div>}
-    </div>}
+    {line?.groups && line.status === 'outstanding' && <div className="pills" role="group" aria-label="Areas you still need">{line.groups.filter((g) => g.all < g.each).map((g) => (
+      <button key={g.name} type="button" className="pill" aria-pressed={filters.group.includes(g.name)} onClick={() => set({ group: filters.group.includes(g.name) ? [] : [g.name] })}><span className="clip">{g.name}</span></button>))}</div>}
 
     <div className="explore-split"><section className="explore-results" aria-label="Courses">
       <div className="explore-bar">
@@ -102,26 +95,27 @@ export function Explore() {
           </div>}
         <div className="explore-count">
           <p role="status" className="strong">{plural(results.length, 'course')}</p>
-          {left > 0 && results.length > 0 && <Menu className="btn plain" trigger={<>{left} left out<Icon as={ChevronDown} size={14} /></>}><h3>Show the ones left out because</h3>{lift}</Menu>}
-          <Menu className="btn plain" label={`Sorted by: ${SORTS[sort]}. Change`} trigger={<><Icon as={ArrowUpDown} size={14} />{SORTS[sort]}</>}>
+          {left > 0 && results.length > 0 && <Menu className="btn plain" trigger={<>{left} hidden<Icon as={ChevronDown} size={14} /></>}><h3>Hidden because</h3>{lift}</Menu>}
+          <Menu className="btn plain" label={`Sorted by: ${SORTS[sort]}. Change`} trigger={<><Icon as={ArrowUpDown} size={14} /><span className="explore-sort">{SORTS[sort]}</span></>}>
             <h3>Sort by</h3>
             {(Object.keys(SORTS) as Sort[]).filter((s) => s !== 'light' || hasWorkload(uni)).map((s) => <button key={s} type="button" role="menuitemradio" aria-checked={s === sort} onClick={() => go({ tab: s === 'useful' ? undefined : s })}>{SORTS[s]}</button>)}
           </Menu>
         </div>
       </div>
 
-      {groups.map((g) => g.items.length > 0 && <Results key={g.id} group={g} picked={picked} flip={flip} look={setSeen} only={groups.length === 1} />)}
-      {!results.length && <Empty title="No course matches all of that">
-        {hidden.length ? <><p>Lift one filter to see the courses it leaves out.</p><div className="explore-lift">{lift}</div></>
-          : <p>{active.length || !filters.text ? 'Remove a filter or two, or describe it another way.' : `No course in Pathway matches "${filters.text}". Try a topic, a course code or a professor's name.`}</p>}
-        <button type="button" className="btn" onClick={clear}>Show every course</button>
+      {groups.length > 1 && <Tabs label="Courses by what you can do with them" value={group.id} options={groups.map((g) => ({ value: g.id, label: <>{g.title} <Count n={g.items.length} /></> }))} onChange={setTab} />}
+      {group?.items.length > 0 && <Results key={group.id} items={group.items} picked={picked} flip={flip} look={setSeen} />}
+      {!results.length && <Empty title="No matches">
+        {hidden.length ? <><p>Lift a filter to see more.</p><div className="explore-lift">{lift}</div></>
+          : <p>{active.length || !filters.text ? 'Remove a filter, or say it another way.' : 'Try a topic, a course code or a professor.'}</p>}
+        <button type="button" className="btn" onClick={clear}>Show all courses</button>
       </Empty>}
     </section>
     <Beside found={seen} /></div>
 
     {picked.length > 0 && !route.compare && <div className="explore-tray" role="region" aria-label="Courses to compare">
       <ul>{picked.map((c) => <li key={c}><span className="code">{c}</span><IconButton icon={X} size={14} label={`Take ${c} out of the comparison`} onClick={() => flip(c)} /></li>)}</ul>
-      <span className="soft small grow">{picked.length < 2 ? 'Pick another to compare' : picked.length === MOST ? 'Four is the most you can compare' : ''}</span>
+      <span className="soft small grow">{picked.length < 2 ? 'Pick another' : ''}</span>
       <button type="button" className="btn plain" onClick={() => setPicked([])}>Clear</button>
       <button type="button" className="btn primary" disabled={picked.length < 2} onClick={() => go({ compare: `courses:${picked}` })}><Icon as={GitCompareArrows} />Compare</button>
     </div>}
@@ -137,11 +131,10 @@ export function Explore() {
   </div>
 }
 
-function Results({ group, picked, flip, look, only }: { group: Group; picked: string[]; flip: (code: string) => void; look: (x: Found | null) => void; only: boolean }) {
+function Results({ items, picked, flip, look }: { items: Found[]; picked: string[]; flip: (code: string) => void; look: (x: Found | null) => void }) {
   const [all, setAll] = useState(false)
-  const { items, title, later } = group
   const shown = all ? items : items.slice(0, FIRST)
-  const body = <>
+  return <>
     <ul className="tiles">{shown.map((x) => {
       const { code } = x.course
       const on = picked.includes(code)
@@ -150,9 +143,6 @@ function Results({ group, picked, flip, look, only }: { group: Group; picked: st
     })}</ul>
     {shown.length < items.length && <button type="button" className="btn explore-more" onClick={() => setAll(true)}>Show {items.length - shown.length} more</button>}
   </>
-  if (!title) return body
-  if (later && !only) return <Fold summary={<h2>{title} <span className="count">{items.length}</span></h2>}>{body}</Fold>
-  return <section className="section"><h2>{title} <span className="count">{items.length}</span></h2>{body}</section>
 }
 
 /** The student's own week stays beside the results, and the course being looked at shows up in it. */
@@ -163,9 +153,9 @@ function Beside({ found }: { found: Found | null }) {
   const ghost = mine ? [] : set
   const bad = own.filter((s) => clashes(check(ctx, s))).map((s) => s.id)
   return <aside className="explore-week" aria-label={`Your ${term.name} week`}>
-    <header className="between"><h2>Your {term.name} week</h2><button type="button" className="btn plain" onClick={() => open('timetable')}>Timetable</button></header>
+    <header className="between"><h2>{term.name}</h2><button type="button" className="btn plain" onClick={() => open('timetable')}>Timetable</button></header>
     <Week profile={profile} sections={own} ghost={ghost} blocks={profile.blocks} bad={bad} onPick={(s) => go({ course: s.course, prof: undefined })} />
-    <p className="soft small">{!found ? 'Point at a course to see where it would go.' : mine ? `${found.course.code} is already here.` : ghost.length ? `${found.course.code} would go here with ${ghost.map((s) => s.code).join(' and ')}.` : `${found.course.code}: ${found.fitTimes.text}.`}</p>
+    <p className="soft small">{!found || mine ? '' : ghost.length ? `${found.course.code} would go here.` : `${found.course.code}: ${found.fitTimes.text}.`}</p>
   </aside>
 }
 
@@ -218,7 +208,7 @@ function Teaching({ filters, set }: PartProps) {
 }
 function Workload({ filters, set }: PartProps) {
   return <><Pick label="Hours a week" value={filters.maxHours} options={[5, 7, 9, 12]} say={(n) => `Up to ${n}`} change={(maxHours) => set({ maxHours })} />
-    <p className="soft small explore-hint">Hours outside class, from one past syllabus. Courses without one are left out and counted.</p></>
+    <p className="soft small explore-hint">From one past syllabus.</p></>
 }
 const PARTS: { name: string; count: (f: Filters) => number; Body: (p: PartProps) => ReactNode }[] = [
   { name: 'Subject', count: (f) => f.dept.length + f.group.length, Body: Subject },

@@ -1,8 +1,8 @@
 'use client'
-import { BookmarkPlus, CalendarClock, CalendarPlus, Check, ChevronDown, ClipboardCheck, Footprints, Layers, Sparkles } from 'lucide-react'
+import { BookmarkPlus, CalendarClock, CalendarPlus, Check, ChevronDown, ClipboardCheck, Footprints, Layers } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { applyVariation, choose, saveVariation, setSections } from '../domain/edit'
-import { around, DAYS, DAY_NAMES, check, clashes, clock, explain, measure, running, siblings, swaps, when } from '../domain/timetable'
+import { around, DAYS, DAY_NAMES, check, clashes, clock, explain, running, siblings, swaps, when } from '../domain/timetable'
 import type { Day, Section } from '../domain/types'
 import { Icon, Menu, Modal, Note, Segmented, Tabs, Tag, usePhone } from './kit'
 import { courseOf, credits, hue, plural, profOf, sectionsOf, useUni } from './store'
@@ -42,7 +42,6 @@ export function Timetable() {
   const look = view ?? (phone ? 'day' : 'week')
   const options = route.tab === 'options'
   const total = mine.reduce((n, p) => n + (courseOf(uni, p.code)?.credits ?? 0), 0)
-  const m = measure(shown)
 
   const pick = (p: Picked) => {
     if (route.course || route.prof) go({ course: undefined, prof: undefined }, true)
@@ -61,8 +60,8 @@ export function Timetable() {
 
   return <div className="page wide timetable">
     <header className="page-head">
-      <div><h1>{term.name} timetable</h1>
-        <p>{mine.length ? `${plural(mine.length, 'course')}, ${credits(uni, total)}. ${m.days ? `Classes on ${plural(m.days, 'day')}, between ${clock(m.earliest!)} and ${clock(m.latest!)}.` : 'No class times chosen yet.'}` : 'Plan a week around your life, then take the section codes to the registrar.'}</p></div>
+      <div><h1>{term.name}<span className="sr"> timetable</span></h1>
+        <p>{mine.length ? `${plural(mine.length, 'course')}, ${credits(uni, total)}` : 'Nothing planned yet'}</p></div>
       <div className="row wrap">
         <Menu trigger={<><Icon as={Layers} />Saved<span className="sr"> timetables, </span><span className="count">{variations.length}</span><Icon as={ChevronDown} size={14} /></>}>
           <button type="button" disabled={!mine.length} onClick={() => setNaming(true)}><Icon as={BookmarkPlus} />Save this timetable</button>
@@ -71,9 +70,8 @@ export function Timetable() {
             return <button key={v.id} type="button" onClick={() => change(applyVariation(v.id), `Switched to ${v.name}`)}><span className="grow">{v.name}</span>{on && <><Icon as={Check} /><span className="sr">In use</span></>}</button>
           })}<hr /><button type="button" onClick={() => go({ tab: 'options' })}>Compare them</button></>}
         </Menu>
-        <button type="button" className="btn" onClick={() => go({ checklist: '1' })}><Icon as={ClipboardCheck} />Review and export</button>
+        <button type="button" className="btn" onClick={() => go({ checklist: '1' })}><Icon as={ClipboardCheck} />Export</button>
         {uni.sectionsFrom && <button type="button" className="btn" onClick={() => go({ tab: 'add' })}><Icon as={CalendarPlus} />Add class times</button>}
-        {!options && <button type="button" className="btn primary timetable-find" disabled={!mine.length} onClick={() => go({ tab: 'options' })}><Icon as={Sparkles} />Find timetables</button>}
       </div>
     </header>
     <Tabs label="Timetable views" value={options ? 'options' : 'week'} onChange={(t) => { setPicked(null); go({ tab: t === 'options' ? t : undefined }) }}
@@ -86,7 +84,7 @@ export function Timetable() {
           {look === 'day' ? <div className="timetable-strip" role="group" aria-label="Day">{WEEK.map((d) => {
             const n = agenda(uni, d, shown, []).length
             return <button key={d} type="button" aria-pressed={d === today} onClick={() => setDay(d)}>{DAYS[d]}<span className="tiny">{n || 'Free'}{n > 0 && <span className="sr"> {n === 1 ? 'class' : 'classes'}</span>}</span></button>
-          })}</div> : <p className="small soft timetable-hint">{look === 'list' ? 'Your week in order, with the breaks between classes.' : mine.length ? 'Drag a class to see its other times. Drag across free space to block it off.' : 'Drag across the week to block off work or practice first.'}</p>}
+          })}</div> : <span />}
           <Segmented label="Show classes as" value={look} onChange={setView} options={[...(phone ? [{ value: 'day' as const, label: 'Day' }] : []), { value: 'week', label: 'Week' }, { value: 'list', label: 'List' }]} />
         </div>
         {loose.length > 0 && <div className="pills"><span className="small soft">No set time</span>{loose.map((s) => (
@@ -94,7 +92,7 @@ export function Timetable() {
         {weekend.length > 0 && <div className="pills"><span className="small soft">On the weekend</span>{weekend.map((s) => (
           <button key={s.id} type="button" className="pill" onClick={() => pick({ code: s.course, comp: s.comp })}><i className={`dot ${hue(profile, s.course)}`} aria-hidden="true" /><span className="timetable-wrap">{s.course} {s.code}, {when(s)}</span></button>))}</div>}
         {look === 'list' ? <List sections={shown} troubles={troubles} onPick={pick} onEdit={setDraft} /> : <Week {...calendar} days={look === 'day' ? [today] : WEEK} />}
-        <p className="tiny soft">{uni.sectionsFrom ? `Check class times in ${uni.registrar.name}. A plan, not a booking.` : `Times from ${uni.links.sections.name}, read on ${nice(uni.dataAsOf)}. A plan, not a booking.`}</p>
+        <p className="tiny soft">{uni.sectionsFrom ? `Not a booking. Check times in ${uni.registrar.name}.` : `Not a booking. ${uni.links.sections.name}, read ${nice(uni.dataAsOf)}.`}</p>
       </div>
       <TimetableRail shown={shown} onPick={pick} onEdit={setDraft} preview={setGhost} />
     </div>}
@@ -113,7 +111,7 @@ function Troubles({ list, preview }: { list: Conflict[]; preview: (s: Section[])
   const { profile, change, go, ctx } = useUni()
   const locked = (code: string) => Number(!!profile.plan.find((p) => p.code === code)?.locked)
   return <Note tone="bad"><div className="stack">
-    {list.length > 1 && <div className="between wrap"><strong>{list.length} overlaps this week</strong><button type="button" className="link" onClick={() => go({ tab: 'options' })}>Find a timetable without them</button></div>}
+    {list.length > 1 && <div className="between wrap"><strong>{list.length} overlaps</strong><button type="button" className="link" onClick={() => go({ tab: 'options' })}>Find a timetable without them</button></div>}
     <ul className="stack">{list.map(({ a, b, block }) => {
       // A locked course stays put while the other one can still move.
       const ways = [...new Set([a.course, ...(b ? [b.course] : [])])].sort((x, y) => locked(x) - locked(y)).flatMap((code) => {
@@ -121,7 +119,7 @@ function Troubles({ list, preview }: { list: Conflict[]; preview: (s: Section[])
         return swaps(ctx, code).slice(0, b ? 1 : 2).map(({ sections }) => ({ code, sections, fresh: sections.filter((s) => !now.includes(s.id)) }))
       })
       return <li key={a.id + (b?.id ?? block!.id)} className="timetable-trouble">
-        <p>{a.course} {a.code} overlaps {b ? `${b.course} ${b.code}` : block!.label}.{!ways.length && ` No other section fits as things are. ${b ? 'Free up some time, or take one of them in another term.' : 'Change the commitment, or take the course in another term.'}`}</p>
+        <p>{a.course} {a.code} overlaps {b ? `${b.course} ${b.code}` : block!.label}.{!ways.length && ' No other section fits.'}</p>
         {ways.length > 0 && <div className="row wrap">{ways.map((w) => (
           <button key={w.code + codes(w.sections)} type="button" className="btn timetable-fix" title={w.fresh.map((s) => `${s.code}, ${when(s)}`).join('. ')} onMouseEnter={() => preview(w.fresh)} onMouseLeave={() => preview([])} onFocus={() => preview(w.fresh)} onBlur={() => preview([])}
             onClick={() => { preview([]); change(setSections(w.code, w.sections.map((s) => s.id)), `${w.code} is now ${codes(w.sections)}`) }}>Move {w.code} to {codes(w.fresh)}</button>))}</div>}
@@ -164,7 +162,7 @@ function SaveForm({ taken, onClose }: { taken: number; onClose: () => void }) {
     footer={<><button type="submit" form="timetable-save" className="btn primary" disabled={!name.trim()}>Save timetable</button><button type="button" className="btn plain" onClick={onClose}>Cancel</button></>}>
     <form id="timetable-save" className="stack" onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; change(saveVariation(name.trim()), `${name.trim()} saved`); onClose() }}>
       <label className="field"><span>Name</span><input ref={input} className="input" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} /></label>
-      <p className="small soft">Keeps {list.map((p) => `${p.code}${p.sections.length ? ` (${sectionsOf(uni, p.sections).map((s) => s.code).join(', ')})` : ''}`).join(', ')}. You can carry on changing your week and come back to this one.</p>
+      <p className="small soft">Keeps {list.map((p) => `${p.code}${p.sections.length ? ` (${sectionsOf(uni, p.sections).map((s) => s.code).join(', ')})` : ''}`).join(', ')}.</p>
     </form>
   </Modal>
 }

@@ -79,7 +79,6 @@ export function LandingPreview({ demo, onOpen }: { demo: Demo; onOpen: (p: Profi
 
         <div className="landing-col">
           <h3>Courses for {line.req.label}</h3>
-          <p className="small soft">{line.req.text}</p>
           <ul className="landing-courses">{courses.map((c) => {
             const on = c.code === open
             const mine = planned(c.code)
@@ -88,10 +87,8 @@ export function LandingPreview({ demo, onOpen }: { demo: Demo; onOpen: (p: Profi
             return <li key={c.code} className={on ? 'on' : undefined}>
               <button type="button" className="landing-course" aria-expanded={on} onClick={() => setOpen(on ? null : c.code)}>
                 <span className="between"><span className="clip"><span className="code">{c.code}</span> <span className="landing-name">{c.title}</span></span>{mine ? <Tag tone="good" icon={CheckIcon}>Planned</Tag> : <span className="small soft">{credits(uni, c.credits)}</span>}</span>
-                {!on && <span className="small soft">{facts(base, c).reasons.slice(1, 2)[0] ?? c.about}</span>}
               </button>
               {on && <div className="landing-detail">
-                <p className="small">{c.about}</p>
                 <fieldset><legend className="sr">Lecture for {c.code}</legend>
                   {lectures(siblings(uni, c.code, term.id)).slice(0, 3).map((s) => {
                     const fit = check(ctx, s, rest)
@@ -112,7 +109,7 @@ export function LandingPreview({ demo, onOpen }: { demo: Demo; onOpen: (p: Profi
               </div>}
             </li>
           })}</ul>
-          {!courses.length && <p className="soft">Nothing for this is open to this student in {term.name}. In Pathway you can plan it for a later term.</p>}
+          {!courses.length && <p className="soft">Nothing open in {term.name}.</p>}
         </div>
 
         <div className="landing-col landing-week">
@@ -128,7 +125,7 @@ export function LandingPreview({ demo, onOpen }: { demo: Demo; onOpen: (p: Profi
               return { section: x, ok: !clashes(fit), note: explain(uni, fit) || 'Fits' }
             })}
             onMove={(_, to) => place(to)} />
-          <p className="landing-said" role="status">{demo.said || `${plural(profile.plan.length, 'course')} planned.${ghost.length ? ' The dashed one is the course you are looking at.' : ''}`}</p>
+          <p className="landing-said" role="status">{demo.said || `${plural(profile.plan.length, 'course')} planned`}</p>
         </div>
       </div>
     </section>

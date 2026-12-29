@@ -22,7 +22,7 @@ export function Degree() {
     <header className="page-head">
       <div>
         <h1>My degree</h1>
-        <p>{degree ? [degree.name, ...programs.map((p) => p.name)].join(', ') : 'Plan your terms now. Add your degree when you know it.'}</p>
+        <p>{degree ? [degree.name, ...programs.map((p) => p.name)].join(', ') : 'No degree yet'}</p>
       </div>
       <Menu label={`Plan: ${profile.name}. Switch plan`} trigger={<><Icon as={Layers} /><span className="clip degree-plan-name">{profile.name}</span><Icon as={ChevronDown} size={14} /></>}>
         <h3>Your plans</h3>

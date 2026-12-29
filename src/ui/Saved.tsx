@@ -20,12 +20,12 @@ export function Saved() {
   return <div className="page">
     <header className="page-head">
       <div><h1 ref={heading} tabIndex={-1} className="saved-title">Saved courses</h1>
-        <p>{list.length ? `Checked against your ${term.name} timetable and degree. Saving alone does not plan a course.` : 'Keep courses here while you decide.'}</p></div>
-      {!!list.length && <button type="button" className="btn" onClick={() => open('explore')}>Find more courses</button>}
+        </div>
+      {!!list.length && <button type="button" className="btn" onClick={() => open('explore')}>Find courses</button>}
     </header>
     {list.length ? <section aria-label="Shortlist">
       {list.length > 1 && <div className="saved-bar">
-        <span className="soft" role="status">{chosen.length === MOST ? `${MOST} selected, the most you can compare` : chosen.length ? `${plural(chosen.length, 'course')} selected${chosen.length < 2 ? '. Pick one more to compare' : ''}` : `Select 2${list.length > 2 ? ` to ${Math.min(MOST, list.length)}` : ''} courses to compare them`}</span>
+        <span className="soft" role="status">{chosen.length === MOST ? `${MOST} selected` : chosen.length ? `${plural(chosen.length, 'course')} selected${chosen.length < 2 ? '. Pick another' : ''}` : 'Pick two to compare'}</span>
         <div className="row">
           {!!chosen.length && <button type="button" className="btn plain" onClick={() => setPicked([])}>Clear</button>}
           <button type="button" className="btn primary" disabled={chosen.length < 2} onClick={() => go({ compare: `courses:${chosen}` })}><Icon as={GitCompareArrows} />Compare{chosen.length > 1 ? ` ${chosen.length} courses` : ''}</button>

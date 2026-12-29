@@ -47,7 +47,8 @@ function Root() {
   useEffect(() => { if (theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme }, [theme])
   const flip = () => setTheme(theme === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'light' : 'dark') : theme === 'dark' ? 'light' : 'dark')
   useEffect(() => { if (uni) document.documentElement.dataset.uni = uni.id }, [uni])
-  useEffect(() => { window.scrollTo(0, 0) }, [route.view, route.tab])
+  // The overview's tabs sit below the degree, so switching one stays put.
+  useEffect(() => { window.scrollTo(0, 0) }, [route.view, route.view === 'overview' ? '' : route.tab])
   return <>
     {uni && route.view !== 'home' ? <Shell flip={flip} /> : <Landing flipTheme={flip} />}
     {toast && <ToastBar key={toast.id} toast={toast} dismiss={dismiss} />}
@@ -86,7 +87,6 @@ function Shell({ flip }: { flip: () => void }) {
   // The first setup hides everything that isn't about finishing it.
   const guided = route.view === 'setup' && !!route.tab
   const [kind, list] = route.compare?.split(':') ?? []
-  const about = `Courses and rules come from ${uni.source}, read on ${nice(uni.dataAsOf)}. They can be wrong or out of date, so check the official pages. Pathway is not affiliated with ${uni.name}.`
   const more = <>
     <h3>University</h3>
     {universities.map((u) => <button key={u.id} type="button" aria-checked={u.id === uni.id} role="menuitemradio" onClick={() => { enter(u.id); open('overview') }}><Icon as={u.id === uni.id ? GraduationCap : ArrowLeftRight} />{u.name}</button>)}
@@ -114,7 +114,7 @@ function Shell({ flip }: { flip: () => void }) {
       </header>
       {saveFailed && <p className="note warn" role="alert" style={{ borderRadius: 0 }}>Your browser blocked saving, so changes last only until you close this page.</p>}
       <main id="main" className="main" ref={main} tabIndex={-1}><Guard key={route.view}><Page /></Guard></main>
-      <footer className="foot"><p>Pathway is unofficial. {about} <a href={uni.links.catalogue.url} target="_blank" rel="noreferrer">{uni.links.catalogue.name}<span className="sr"> (opens in a new tab)</span></a></p></footer>
+      <footer className="foot"><p>Unofficial. Data read {nice(uni.dataAsOf)}. Check <a href={uni.links.catalogue.url} target="_blank" rel="noreferrer">{uni.links.catalogue.name}<span className="sr"> (opens in a new tab)</span></a></p></footer>
       <nav className="dock" aria-label="Main">
         {([['overview', 'Overview', House], ['degree', 'Degree', GraduationCap], ['explore', 'Explore', Compass], ['timetable', 'Timetable', CalendarDays]] as const).map(([v, label, icon]) => (
           <button key={v} type="button" aria-current={route.view === v ? 'page' : undefined} onClick={() => open(v)}><Icon as={icon} size={20} />{label}</button>

@@ -1,5 +1,5 @@
-.course { display: grid; gap: 28px; align-content: start; }
-.course-top { margin: -18px -20px 0; padding: 22px 20px 20px; background: var(--hs); } .course-top .soft { color: var(--h); } .course-title { font-size: 27px; line-height: 1.15; font-weight: 700; letter-spacing: -.025em; } .course-about { font-size: 15px; margin-top: 4px; }
+.course { display: grid; gap: 20px; align-content: start; }
+.course-top { margin: -18px -20px 0; padding: 22px 20px 20px; background: var(--hs); } .course-top .soft { color: var(--h); } .course > .tabs { position: sticky; top: -18px; z-index: 2; margin: 0 -20px; padding-inline: 20px; background: var(--page); } .course-title { font-size: 27px; line-height: 1.15; font-weight: 700; letter-spacing: -.025em; } .course-about { font-size: 15px; margin-top: 4px; }
 .course-answers > li { padding: 11px 0; border-top: 1px solid var(--hair); } .course-answers > li:first-child { border-top: 0; padding-top: 2px; }
 .course-answers > li:not(:first-child) { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 9px; } .course-answers > li:not(:first-child) > .tag { align-self: start; margin-top: 2px; }
 .course-answers > li:first-child { padding-inline-start: 0; } .course-answers > li:first-child > .tag { gap: 10px; font-size: 15px; font-weight: 640; } .course-answers > li:first-child > .tag .icon { width: 16px; height: 16px; }
@@ -10,4 +10,4 @@
 .course-parts { display: flex; gap: 2px; height: 10px; border-radius: 4px; overflow: hidden; } .course-parts i { background: var(--ink); flex-basis: 0; } .course-parts i:nth-child(2) { opacity: .7; } .course-parts i:nth-child(3) { opacity: .5; } .course-parts i:nth-child(n + 4) { opacity: .32; }
 .course-weights li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
 .course-links { display: flex; flex-wrap: wrap; gap: 4px 18px; } .course-links a { display: inline-flex; align-items: center; gap: 3px; min-height: 24px; }
-@media (max-width: 767px) { .course-top { margin-inline: -16px; padding-inline: 16px; } .course-links a { min-height: 44px; } .course-week { grid-template-columns: 130px minmax(0, 1fr); gap: 12px; } }
+@media (max-width: 767px) { .course-top, .course > .tabs { margin-inline: -16px; padding-inline: 16px; } .course-links a { min-height: 44px; } .course-week { grid-template-columns: 130px minmax(0, 1fr); gap: 12px; } }

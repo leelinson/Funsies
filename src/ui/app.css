@@ -84,13 +84,13 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
 .seg button { min-height: 34px; padding: 0 11px; border-radius: 6px; font-weight: 560; color: var(--soft); display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
 .seg button:hover { color: var(--ink); } .seg button[aria-pressed='true'], .seg button[aria-current] { background: var(--raised); color: var(--ink); box-shadow: 0 1px 2px rgb(10 15 30 / .14); }
 /* Views inside a screen */
-.tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
-.tabs button { position: relative; min-height: 38px; font-weight: 560; color: var(--soft); white-space: nowrap; } .tabs button:hover { color: var(--ink); }
-.tabs button[aria-current] { color: var(--ink); } .tabs button[aria-current]::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; background: var(--accent); }
+.tabs { display: flex; gap: 28px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.tabs button { flex: none; position: relative; min-height: 46px; font-size: 16px; font-weight: 600; color: var(--soft); white-space: nowrap; } .tabs button:hover { color: var(--ink); }
+.tabs button[aria-current] { color: var(--ink); } .tabs button[aria-current]::after { content: ''; position: absolute; inset: auto 0 0; height: 3px; background: var(--accent); }
 .tabs button:focus-visible { outline-offset: -2px; }
 /* Filters and removable choices */
 .pill { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 13px; border-radius: 18px; border: 1px solid var(--line); font-size: 14px; font-weight: 540; white-space: nowrap; background: var(--raised); max-width: 100%; }
-button.pill:hover { background: var(--hover); } .pill[aria-pressed='true'], .pill.on { background: var(--ink); border-color: var(--ink); color: var(--page); }
+button.pill:not([aria-pressed='true'], .on):hover { background: var(--hover); } .pill[aria-pressed='true'], .pill.on { background: var(--ink); border-color: var(--ink); color: var(--page); }
 .pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 kbd { display: inline-grid; place-items: center; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 5px; border: 1px solid var(--line); background: var(--canvas); font: inherit; font-size: 11.5px; color: var(--soft); }
 
@@ -223,7 +223,7 @@ kbd { display: inline-grid; place-items: center; min-width: 19px; height: 19px; 
 .picker { display: grid; gap: 6px; } .option { border: 1px solid var(--line); border-radius: 9px; transition: border-color .12s, background .12s; } .option:hover { border-color: var(--edge); } .option.on { border-color: var(--accent); background: var(--tint); }
 .option label { display: flex; gap: 10px; padding: 10px 12px; cursor: pointer; } .option input { margin-top: 3px; } .option-prof { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: center; justify-content: space-between; padding: 7px 12px 8px 38px; border-top: 1px solid var(--hair); font-size: 13.5px; }
 .ratings-out { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; position: relative; z-index: 1; white-space: nowrap; }
-@media (max-width: 767px) { .ratings-out { min-height: 44px; } }
+@media (max-width: 767px) { .tabs { gap: 20px; } .ratings-out { min-height: 44px; } }
 
 /* A few units are easier to count than to estimate, so small amounts are drawn as blocks. */
 .units { display: flex; gap: 3px; } .units i { flex: 0 1 26px; height: 14px; border-radius: 3px; background: linear-gradient(90deg, var(--fill, var(--accent)) var(--to, 0%), var(--press) 0); } .units .p { --fill: color-mix(in srgb, var(--accent) 42%, var(--page)); }

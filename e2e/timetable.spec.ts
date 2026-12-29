@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { UniversityId } from '../src/domain/types'
-import { CLASH, healthy, start, universities } from './helpers'
+import { CLASH, healthy, start, tab, universities } from './helpers'
 
 const stored = (page: Page, id: UniversityId) => page.evaluate((u) => JSON.parse(localStorage.getItem('pathway:v2')!).profiles[u], id)
 const TEXT = 'LAT101H1 LEC0101 overlaps CSC258H1 LEC0101'
@@ -19,6 +19,8 @@ for (const uni of universities.filter((u) => u.id === 'uoft'))
       const term = uni.terms[0].name
       const code = uni.sample.saved[0]
       await open(page, 'view=timetable')
+      await healthy(page)
+      await tab(page, 'Beside your week', 'Ideas')
       await healthy(page)
       await page.locator('.timetable-rail').getByRole('button', { name: `Add ${code} to ${term}`, exact: true }).click()
       await expect(page.locator('.toast')).toContainText(`${code} added`)
@@ -45,6 +47,7 @@ for (const uni of universities.filter((u) => u.id === 'uoft'))
       await expect(panel).toHaveCount(0)
 
       // Commitments have a form as well as drawing.
+      await tab(page, 'Beside your week', 'Commitments')
       await page.getByRole('button', { name: 'Block off time' }).click()
       const form = page.getByRole('dialog', { name: 'Block off time' })
       await form.getByRole('textbox').fill('Work')
@@ -102,7 +105,7 @@ for (const uni of universities.filter((u) => u.id === 'uoft'))
       await page.getByRole('button', { name: 'Short week' }).click()
       expect((await stored(page, uni.id)).plan).toEqual(kept)
 
-      await page.getByRole('button', { name: 'Review and export' }).click()
+      await page.getByRole('button', { name: 'Export' }).click()
       const list = page.getByRole('dialog', { name: /^Take / })
       await expect(list).toContainText('Nothing is booked')
       const first = uni.sections.find((s) => s.id === kept[0].sections[0])!
@@ -147,13 +150,14 @@ for (const [width, scheme] of [[1440, 'light'], [390, 'dark'], [320, 'light']] a
     await expect(page.locator('.wk-class').first()).toBeVisible()
     await expect(main).toContainText('PSYCH-UA 32')
     await healthy(page)
+    await tab(page, 'Beside your week', 'Commitments')
     await page.getByRole('button', { name: 'Block off time' }).click()
     const form = page.getByRole('dialog', { name: 'Block off time' })
     await form.getByRole('textbox').fill('Work')
     await form.getByRole('button', { name: 'Fri', exact: true }).click()
     await form.getByRole('button', { name: 'Block this time' }).click()
     expect((await stored(page, 'nyu')).blocks).toMatchObject([{ label: 'Work', days: [5] }])
-    await page.getByRole('button', { name: 'Review and export' }).click()
+    await page.getByRole('button', { name: 'Export' }).click()
     await expect(page.getByRole('dialog', { name: /^Take / })).toContainText('PSYCH-UA 32')
     await healthy(page)
   })
@@ -193,10 +197,12 @@ for (const [width, scheme] of [[1440, 'light'], [390, 'dark'], [320, 'light']] a
     await page.goto('/?view=timetable&course=FINC-GB%202302')
     const panel = page.locator('.panel')
     await expect(panel).toContainText('Graduate course')
-    await expect(panel).toContainText('NYU Stern graduate schedule, read on')
+    await tab(page, 'About FINC-GB 2302', 'Times')
+    await expect(panel).toContainText('NYU Stern graduate schedule, read')
     await expect(panel).toContainText('A. Schmeits')
     await healthy(page)
     await page.goto('/?view=explore&course=MATH-UA%20121')
+    await tab(page, 'About MATH-UA 121', 'Times')
     await expect(panel.getByRole('radio').first()).toBeEnabled()
     await expect(panel).toContainText('These times come from a list supplied to Pathway')
     await expect(panel).toContainText('Shorter class, often a recitation')
@@ -227,7 +233,7 @@ test('says what blocks a week that cannot work, and each fix makes it work', asy
   await expect(page.getByRole('heading', { name: 'No timetable fits yet' })).toBeVisible()
   await healthy(page)
   await page.getByRole('button', { name: 'Free up "Work"' }).click()
-  await expect(page.getByRole('heading', { name: '1 timetable worth a look' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '1 timetable' })).toBeVisible()
 })
 
 for (const width of [320, 768, 1024, 1200])
@@ -243,7 +249,7 @@ test('a graduate course names its own source and never claims to count', async (
   await start(page, 'nyu', 'view=explore&course=COR1-GB 1303')
   const panel = page.locator('.panel')
   await expect(panel).toContainText("Doesn't count toward an undergraduate degree")
-  await expect(panel).not.toContainText('NYU Bulletins, read on')
+  await expect(panel).not.toContainText('NYU Bulletins, read')
   await expect(panel).not.toContainText('No prerequisites')
 })
 
@@ -255,7 +261,7 @@ for (const [width, scheme] of [[1440, 'light'], [390, 'dark'], [320, 'light']] a
     await page.getByLabel('Another NYU school').selectOption('Tandon School of Engineering')
     await healthy(page)
     await page.getByRole('button', { name: 'Continue' }).click()
-    await expect(page.getByRole('main')).toContainText('It does not check their rules')
+    await expect(page.getByRole('main')).toContainText('Pathway does not check the rules of')
     await page.getByRole('checkbox', { name: /^Computer Science BS/ }).check()
     await healthy(page)
     await page.goto('/?view=overview')

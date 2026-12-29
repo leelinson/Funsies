@@ -22,7 +22,7 @@ export function TimetableOptions({ onEdit }: { onEdit: (d: Draft) => void }) {
   const now = all[0]
   const planned = profile.plan.filter((p) => p.term === term.id)
   if (!planned.length) return <Empty title={`Nothing to arrange in ${term.name} yet`}>
-    <p>Add the courses you want to take. Pathway then works out every way their sections fit together.</p>
+    <p>Add courses first.</p>
     <button type="button" className="btn primary" onClick={() => open('explore')}>Find courses</button>
   </Empty>
 
@@ -40,15 +40,15 @@ export function TimetableOptions({ onEdit }: { onEdit: (d: Draft) => void }) {
       {phone ? <Fold summary={<>Preferences and commitments<span className="count">{asked.length + profile.blocks.length}</span></>}><div className="stack loose" style={{ paddingTop: 12 }}><Preferences /><Commitments onEdit={onEdit} /></div></Fold>
         : <section className="section" aria-labelledby="timetable-prefs"><header><h2 id="timetable-prefs">Preferences</h2></header><Preferences /></section>}
       {!phone && <Commitments onEdit={onEdit} />}
-      <p className="small soft">Preferences are met when they can be. Commitments and locked courses always are.{locked.length > 0 && ` Locked: ${locked.map((p) => p.code).join(', ')}.`}</p>
+      {locked.length > 0 && <p className="small soft">Locked: {locked.map((p) => p.code).join(', ')}</p>}
     </aside>
 
     <div className="stack loose timetable-results">
       <section className="section" aria-labelledby="timetable-found">
-        <header role="status"><h2 id="timetable-found">{result.schedules.length ? `${plural(result.schedules.length, 'timetable')} worth a look` : 'No timetable fits yet'}</h2></header>
+        <header role="status"><h2 id="timetable-found">{result.schedules.length ? plural(result.schedules.length, 'timetable') : 'No timetable fits yet'}</h2></header>
         {!result.complete && <Note tone="warn">{result.schedules.length
-          ? 'There were too many combinations to check them all, so a slightly better one may exist.'
-          : 'There were too many combinations to check them all, so one that fits may still exist.'}</Note>}
+          ? 'Not every combination was checked. A better one may exist.'
+          : 'Not every combination was checked. One that fits may exist.'}</Note>}
         {!result.schedules.length && <Nothing problems={result.problems} fixes={result.fixes} />}
         {rows.length > 0 && <table className="timetable-table">
           <thead><tr><th scope="col">Timetable</th><th scope="col">Class days</th><th scope="col">Starts</th><th scope="col">Ends</th><th scope="col">Between classes</th><th scope="col"><span className="sr">Choose</span></th></tr></thead>

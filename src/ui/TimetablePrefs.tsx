@@ -72,7 +72,7 @@ export function Commitments({ onEdit }: { onEdit: (d: Draft) => void }) {
           <span className="grow stack tight" style={{ gap: 0 }}><span className="strong clip"><span className="sr">Edit </span>{b.label}</span><span className="small soft">{days(b.days)}, {clock(b.start)} to {clock(b.end)}</span></span>
           <Icon as={Pencil} size={14} />
         </button></li>))}</ul>
-      : <p className="soft small">Work, practice or a commute. Classes are kept clear of anything you block off.</p>}
+      : <p className="soft small">Block off work, practice or a commute.</p>}
   </section>
 }
 

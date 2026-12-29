@@ -11,6 +11,11 @@ const term = (page: Page, name: string) => page.getByRole('region', { name, exac
 
 for (const uni of universities) for (const [width, scheme] of [[1440, 'light'], [390, 'dark'], [1440, 'dark'], [390, 'light']] as const) {
   const c = CASES[uni.id]
+  /** Phones show one academic year at a time. */
+  const year = async (page: Page, name: string) => {
+    const from = Number(name.split(' ')[1]) - (name.startsWith('Fall') ? 0 : 1)
+    if (width < 768) await page.getByRole('button', { name: `${from} to ${from + 1}` }).click()
+  }
   const open = async (page: Page, query: string, more = {}) => {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
@@ -61,15 +66,21 @@ for (const uni of universities) for (const [width, scheme] of [[1440, 'light'], 
       await healthy(page)
       await page.locator('.menu:popover-open').getByRole('button', { name: new RegExp(`^${c.to}`) }).click()
     }
+    await year(page, c.to)
     await expect(term(page, c.to)).toContainText(c.drag)
+    await year(page, c.from)
     await expect(term(page, c.from)).not.toContainText(c.drag)
     await page.locator('.toast').getByRole('button', { name: 'Undo' }).click()
     await expect(term(page, c.from)).toContainText(c.drag)
 
-    await expect(page.getByRole('heading', { name: '1 problem to sort out' })).toBeVisible()
+    const problem = page.getByRole('heading', { name: '1 problem to sort out' })
+    await expect(problem).toBeVisible()
+    if (width < 768) await problem.click()
+    await healthy(page)
     await page.getByRole('button', { name: new RegExp(`^Add ${c.first} to`) }).click()
     await expect(page.getByRole('heading', { name: 'to sort out' })).toHaveCount(0)
 
+    await year(page, c.to)
     await page.getByRole('button', { name: `Add course to ${c.to}` }).click()
     const dialog = page.getByRole('dialog')
     await healthy(page)

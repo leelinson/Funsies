@@ -95,6 +95,8 @@ export const Segmented = <T extends string>({ label, value, options, onChange }:
     {options.map((o) => <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.label}</button>)}
   </div>
 )
+/** How many wait behind a tab. */
+export const Count = ({ n }: { n: number }) => (n ? <span className="count">{n}</span> : null)
 /** Switches views inside a screen. */
 export const Tabs = <T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: ReactNode }[]; onChange: (v: T) => void }) => (
   <nav className="tabs" aria-label={label}>

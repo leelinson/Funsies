@@ -9,7 +9,7 @@ import { passed } from '../domain/rules'
 import { components } from '../domain/timetable'
 import type { Attempt, Term } from '../domain/types'
 import { AddToTerm } from './DegreeAdd'
-import { inTerm, missingFirst, problems, problemWith, yearOf, years, type Cell, type Year } from './DegreeFacts'
+import { inTerm, missingFirst, problems, problemWith, yearOf, years, type Cell } from './DegreeFacts'
 import { CourseLink } from './DegreeRequirements'
 import { Fold, Icon, IconButton, Menu, Tag, usePhone } from './kit'
 import { AddCourse } from './parts'
@@ -24,6 +24,7 @@ export function Roadmap() {
   const [later, setLater] = useState(false)
   const [drag, setDrag] = useState<Drag | null>(null)
   const phone = usePhone()
+  const [part, setPart] = useState<number | 'tray' | null>(null)
   const issues = useMemo(() => planIssues(ctx), [ctx])
   const projection = useMemo(() => project(ctx), [ctx])
   const board = useMemo(() => years(uni, profile.attempts), [uni, profile.attempts])
@@ -35,7 +36,8 @@ export function Roadmap() {
   const planned = profile.plan.map((p) => yearOf(termOf(p.term)))
   const end = Math.max(yearOf(uni.terms[0]) + 1, ...planned, projection?.term ? yearOf(projection.term) : 0)
   const shown = board.years.filter((y) => later || y.from <= end)
-  const over = (y: Year) => y.columns.flat().every((c) => !c.term)
+  // Phones show one year at a time, starting with the one being planned.
+  const at = phone ? part ?? shown.find((y) => y.columns.flat().some((c) => c.term?.id === profile.term))?.from ?? shown[0].from : null
   const list = useMemo(() => problems(ctx), [ctx])
   const real = list.filter((p) => p.tone !== 'info')
   const todo = audit?.lines.filter((l) => l.status === 'outstanding' && specific(l)) ?? []
@@ -46,39 +48,39 @@ export function Roadmap() {
 
   return <>
     <Finish projection={projection} />
-    {!!issues.length && <section className="section" aria-labelledby="degree-issues">
-      <header><h2 id="degree-issues">{real.length ? `${plural(real.length, 'problem')} to sort out` : 'Worth checking'}</h2></header>
+    {!!issues.length && <Fold open={!phone} summary={<h2>{real.length ? `${plural(real.length, 'problem')} to sort out` : 'Worth checking'}</h2>}>
       <ul className="list">{list.map((p) => <li key={p.id} className="degree-issue">
         <Tag tone={p.tone} icon={p.tone === 'info' ? Info : TriangleAlert}><span className="sr">{p.issues.map((i) => SHORT[i.kind]).join(', ')}: </span></Tag>
         <p className="grow">{p.issues.map((i) => i.text).join(' ').length > 220 ? <>{p.issues.map((i) => `${i.text.split('. ')[0].replace(/\.$/, '')}.`).join(' ')} <button type="button" className="link" onClick={() => go({ course: p.code, prof: undefined })}>See why</button></> : p.issues.map((i) => i.text).join(' ')}</p>
         <Fixes issues={p.issues} move={move} />
       </li>)}</ul>
-    </section>}
+    </Fold>}
+    {phone && <div className="pills degree-show" role="group" aria-label="Show">
+      {[...shown.map((y) => [y.from, `${y.from} to ${y.from + 1}`] as const), ['tray', 'Still to plan'] as const].map(([id, name]) => <button key={id} type="button" className="pill" aria-pressed={at === id} onClick={() => setPart(id)}>{name}</button>)}
+    </div>}
     <div className="degree-road">
-      <div className="degree-years">
-        <p className="soft small degree-hint">{phone ? 'Use the menu on a course to move it to another term.' : 'Drag a course to another term, or use its menu.'} The line under each term fills up toward the most credits you can take without permission.</p>
-        {!!board.undated.length && <section className="degree-year"><header><h2>Earlier courses</h2><span className="soft small">Term not recorded</span></header>
+      {at !== 'tray' && <div className="degree-years">
+        {!!board.undated.length && (!phone || at === shown[0].from) && <section className="degree-year"><header><h2>Earlier courses</h2><span className="soft small">Term not recorded</span></header>
           <ul className="degree-past degree-undated">{board.undated.map((a) => <PastCourse key={a.code} of={a} />)}</ul></section>}
-        {shown.map((y) => {
+        {shown.filter((y) => !phone || y.from === at).map((y) => {
           const body = <div className="degree-terms">{y.columns.map((col, i) => <div key={i} className="degree-col">{col.map(cell)}</div>)}</div>
           const total = y.columns.flat().reduce((t, c) => t + c.attempts.reduce((n, a) => n + (a.status === 'now' || passed(uni, a) ? courseOf(uni, a.code)?.credits ?? 0 : 0), 0) + (c.term ? inTerm(uni, profile.plan, c.term.id).credits : 0), 0)
           const name = `${y.from} to ${y.from + 1}`
           return <section key={y.from} className="degree-year" aria-label={name}>
-            {phone && over(y) ? <Fold summary={<><h2 className="grow">{name}</h2><span className="soft small nums">{credits(uni, total)}</span></>}>{body}</Fold>
-              : <><header><h2>{name}</h2><span className="soft small nums">{credits(uni, total)}</span></header>{body}</>}
+            <header><h2>{name}</h2><span className="soft small nums">{credits(uni, total)}</span></header>{body}
           </section>
         })}
         {board.years.at(-1)!.from > end && <button type="button" className="btn plain degree-later" onClick={() => setLater(!later)}>{later ? 'Hide later years' : 'Show later years'}</button>}
-      </div>
-      <aside className="stack loose degree-tray" aria-label="Not in your roadmap yet">
+      </div>}
+      {(!phone || at === 'tray') && <aside className="stack loose degree-tray" aria-label="Not in your roadmap yet">
         {audit && <section className="section"><h2>Still to plan</h2>
           {todo.length ? <ul className="list">{todo.map((l) => <li key={l.key}><Need label={l.req.label} group={l.group} req={l.key} amount={l.unit === 'credits' ? credits(uni, left(l)) : plural(left(l), 'area')} /></li>)}</ul>
-            : <p className="soft">{degree?.listed ? unchecked(degree.school) : 'Every requirement Pathway can check is covered by your plan.'}</p>}</section>}
+            : <p className="soft">{degree?.listed ? unchecked(degree.school) : 'All planned.'}</p>}</section>}
         <section className="section"><h2>Saved courses</h2>
           {saved.length ? <ul className="list">{saved.map((code) => <li key={code} className="degree-saved" draggable onDragStart={(e) => lift(e, code, setDrag)} onDragEnd={() => setDrag(null)}>
             <span className="degree-grip"><Icon as={GripVertical} size={14} /></span><CourseLink code={code} /><AddCourse course={courseOf(uni, code)!} /></li>)}</ul>
-            : <p className="soft">Save courses while you explore, then drag them into a term here.</p>}</section>
-      </aside>
+            : <p className="soft">None yet.</p>}</section>
+      </aside>}
     </div>
     {adding && <AddToTerm term={adding} onClose={() => setAdding(null)} />}
   </>
@@ -114,10 +116,10 @@ function Finish({ projection }: { projection: ReturnType<typeof project> }) {
   const { uni, profile, change, open } = useUni()
   const step = uni.id === 'nyu' ? 2 : 0.5
   const pace = (n: number) => change((p) => ({ ...p, pace: n }))
-  if (!projection) return <div className="degree-finish"><p className="grow soft">Choose a degree to see when you could finish.</p><button type="button" className="btn" onClick={() => open('setup')}>Choose your degree</button></div>
+  if (!projection) return <div className="degree-finish"><p className="grow soft">No degree yet.</p><button type="button" className="btn" onClick={() => open('setup')}>Choose your degree</button></div>
   return <section className="degree-finish" aria-label="Graduation estimate">
     <div className="grow stack tight"><p aria-live="polite"><strong>{projection.text}</strong></p>
-      {!!projection.caveats.length && <Fold summary={<span className="small soft">What this estimate assumes</span>}><ul className="degree-caveats small">{projection.caveats.map((c) => <li key={c}>{c}</li>)}</ul></Fold>}</div>
+      {!!projection.caveats.length && <Fold summary={<span className="small soft">About this estimate</span>}><ul className="degree-caveats small">{projection.caveats.map((c) => <li key={c}>{c}</li>)}</ul></Fold>}</div>
     <div className="degree-pace" role="group" aria-label="Credits you plan to take each term">
       <span className="small soft">Your pace</span>
       <IconButton icon={Minus} label="Fewer credits a term" disabled={profile.pace <= step} onClick={() => pace(Math.max(step, profile.pace - step))} />

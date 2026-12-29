@@ -71,7 +71,7 @@ export function hours({ course }: Found): { text: string; high: number; from: st
 
 /** Without one past syllabus, workload can't be filtered or sorted by. */
 export const hasWorkload = (uni: University) => uni.courses.some((c) => c.syllabus)
-export const SORTS = { useful: 'Most useful to you', light: 'Lightest workload', code: 'Course code' } as const
+export const SORTS = { useful: 'Best for you', light: 'Lightest workload', code: 'Course code' } as const
 export type Sort = keyof typeof SORTS
 export function sorted(list: Found[], by: Sort): Found[] {
   if (by === 'code') return list.toSorted((a, b) => a.course.code.localeCompare(b.course.code, undefined, { numeric: true }))
@@ -79,7 +79,7 @@ export function sorted(list: Found[], by: Sort): Found[] {
   return list
 }
 
-export type Group = { id: string; title: string; items: Found[]; /** Starts folded. */ later?: true }
+export type Group = { id: string; title: string; items: Found[] }
 /** Splits results by what the student can do with them, so the useful ones are never buried. */
 export function grouped(ctx: Context, list: Found[]): Group[] {
   const { term, uni, audit } = ctx
@@ -91,12 +91,10 @@ export function grouped(ctx: Context, list: Found[]): Group[] {
     return x.helping.length ? 'helps' : 'other'
   }
   const by = Map.groupBy(list, kind)
-  const group = (id: ReturnType<typeof kind>, title: string, later?: true): Group[] => (by.has(id) ? [{ id, title, items: by.get(id)!, later }] : [])
+  const group = (id: ReturnType<typeof kind>, title: string): Group[] => (by.has(id) ? [{ id, title, items: by.get(id)! }] : [])
   return [
-    ...group('helps', 'Moves your degree forward'),
-    ...group('other', audit ? `Also open to you in ${term.name}` : `Running in ${term.name}`),
-    ...group('unknown', 'Open to you, but no usual term is listed', true),
-    ...group('away', `Not running in ${term.name}`, true), ...group('blocked', 'Not open to you yet', true), ...group('have', 'Already in your plan or record', true),
+    ...group('helps', 'For your degree'), ...group('other', audit ? 'Electives' : 'Open to you'), ...group('unknown', 'Term not listed'),
+    ...group('away', 'Not this term'), ...group('blocked', 'Not open yet'), ...group('have', 'In your plan'),
   ]
 }
 

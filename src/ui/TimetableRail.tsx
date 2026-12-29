@@ -1,16 +1,16 @@
 'use client'
 import { Lock, LockOpen, Plus } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { NO_FILTERS, encode, facts, suggest } from '../domain/discover'
 import { toggleLock } from '../domain/edit'
 import { check, clashes, when } from '../domain/timetable'
 import type { Section } from '../domain/types'
-import { Icon, IconButton, Tag } from './kit'
+import { Icon, IconButton, Tabs, Tag } from './kit'
 import { AddCourse, COMPONENTS } from './parts'
-import { courseOf, hue, profOf, sectionsOf, useUni } from './store'
+import { courseOf, hue, sectionsOf, useUni } from './store'
 import { both, continuing, missingParts, yearBlocks } from './TimetableFacts'
 import type { Picked } from './TimetableInspector'
-import { Commitments, NEW_BLOCK, wishes, type Draft } from './TimetablePrefs'
+import { Commitments, NEW_BLOCK, type Draft } from './TimetablePrefs'
 
 /** Beside the week: the term's courses, what could join them, and the time that is taken. */
 export function TimetableRail({ shown, onPick, onEdit, preview }: { shown: Section[]; onPick: (p: Picked) => void; onEdit: (d: Draft) => void; preview: (s: Section[]) => void }) {
@@ -22,12 +22,13 @@ export function TimetableRail({ shown, onPick, onEdit, preview }: { shown: Secti
     const more = suggest(ctx, 4).filter((x) => !saved.some((s) => s.course === x.course))
     return [...saved, ...more].slice(0, 4)
   }, [ctx, uni, profile.saved])
-  const asked = wishes(profile.prefs, (id) => profOf(uni, id)?.name)
+  const [tab, setTab] = useState<'courses' | 'ideas' | 'busy' | null>(null)
   const running = continuing(ctx)
+  const shownTab = tab ?? (mine.length || running.length ? 'courses' : 'ideas')
 
   return <div className="timetable-rail">
-    <section className="section" aria-labelledby="timetable-courses">
-      <header><h2 id="timetable-courses">Courses</h2><IconButton icon={Plus} label="Find a course that fits" onClick={() => open('explore', { f: encode({ ...NO_FILTERS, fits: true, eligible: true }) })} /></header>
+    <Tabs label="Beside your week" value={shownTab} onChange={setTab} options={[{ value: 'courses', label: 'Courses' }, { value: 'ideas', label: 'Ideas' }, { value: 'busy', label: 'Commitments' }]} />
+    {shownTab === 'courses' && <section className="section" aria-label="Courses">
       {mine.length + carried.length > 0 ? <ul className="list">
         {mine.map((p) => {
           const own = sectionsOf(uni, p.sections)
@@ -48,31 +49,26 @@ export function TimetableRail({ shown, onPick, onEdit, preview }: { shown: Secti
         })}
         {carried.map((code) => <li key={code} className="item timetable-row hoverable"><button type="button" className="grow timetable-open" onClick={() => onPick({ code })}>
           <i className={`dot ${hue(profile, code)}`} aria-hidden="true" /><span className="grow stack tight" style={{ gap: 0 }}><span className="code">{code}</span><span className="small soft">Continues from an earlier term</span></span></button></li>)}
-      </ul> : <p className="soft small">Add a course and its classes land on the week.</p>}
+      </ul> : <p className="soft">No courses yet.</p>}
       {running.length > 0 && <div className="small stack tight"><Tag tone="warn">{both(running.map((a) => a.code))} {running.length > 1 ? 'run' : 'runs'} all year</Tag>
-        <p className="soft">Say which section you are in, so nothing here overlaps it.</p>
         {running.map(({ code, parts }) => parts.length ? parts.map(([comp, list]) => (
           <label key={code + comp} className="field"><span>{code} {(COMPONENTS[comp] ?? comp).toLowerCase()}</span>
             <select className="select" value="" onChange={(e) => { const s = list.find((x) => x.id === e.target.value)!; change((p) => ({ ...p, blocks: [...p.blocks, ...yearBlocks(s)] }), `${code} ${s.code} added to your commitments`) }}>
               <option value="" disabled>Choose your section</option>{list.map((s) => <option key={s.id} value={s.id}>{s.code}, {when(s)}</option>)}</select></label>))
           : <p key={code}><button type="button" className="link" onClick={() => onEdit({ ...NEW_BLOCK, label: code, start: 600, end: 720 })}>Add {code}</button> <span className="soft">No published times</span></p>)}</div>}
-    </section>
+      <button type="button" className="btn timetable-more" onClick={() => open('explore', { f: encode({ ...NO_FILTERS, fits: true, eligible: true }) })}><Icon as={Plus} />Find a course that fits</button>
+    </section>}
 
-    {ideas.length > 0 && <section className="section" aria-labelledby="timetable-ideas">
-      <header><h2 id="timetable-ideas">{mine.length ? 'Could join them' : 'Start with one of these'}</h2></header>
-      <ul className="list">{ideas.map(({ course, fitTimes, reasons }) => (
+    {shownTab === 'ideas' && <section className="section" aria-label="Ideas">
+      {!ideas.length && <p className="soft">Nothing to suggest.</p>}
+      <ul className="list">{ideas.map(({ course, fitTimes }) => (
         <li key={course.code} className="item timetable-row timetable-idea" onMouseEnter={() => preview(fitTimes.sets ?? [])} onMouseLeave={() => preview([])} onFocus={() => preview(fitTimes.sets ?? [])} onBlur={() => preview([])} onClick={() => preview([])}>
           <span className="grow stack tight" style={{ gap: 0 }}><button type="button" className="code timetable-name" onClick={() => go({ course: course.code, prof: undefined })}>{course.code}</button>
-            <span className="small clip">{course.title}</span><span className="small soft">{fitTimes.state === 'fits' ? reasons[0] ?? fitTimes.text : fitTimes.text}</span></span>
+            <span className="small clip">{course.title}</span>{fitTimes.state !== 'fits' && <span className="small soft">{fitTimes.text}</span>}</span>
           <AddCourse course={course} />
         </li>))}</ul>
     </section>}
 
-    <Commitments onEdit={onEdit} />
-
-    <section className="section" aria-labelledby="timetable-wishes">
-      <header><h2 id="timetable-wishes">Preferences</h2><button type="button" className="link small" onClick={() => go({ tab: 'options' })}>Change<span className="sr"> preferences</span></button></header>
-      <p className="small soft">{asked.length ? `${asked.join('. ')}.` : 'None set. Ask for days off, later starts or a professor you like.'}</p>
-    </section>
+    {shownTab === 'busy' && <Commitments onEdit={onEdit} />}
   </div>
 }

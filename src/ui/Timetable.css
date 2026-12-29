@@ -5,7 +5,9 @@
 .timetable-cal .wk h3 { position: sticky; top: var(--bar); z-index: 5; background: var(--page); }
 .timetable-bar { min-height: 32px; } .timetable-bar .seg { flex: none; }
 .timetable-trouble { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; justify-content: space-between; } .timetable-trouble p { flex: 1 1 220px; }
-.timetable-rail { display: grid; gap: 26px; align-content: start; }
+.timetable-more { justify-self: start; }
+.timetable-rail .tabs { gap: 20px; } .timetable-rail .tabs button { font-size: 15px; }
+.timetable-rail { display: grid; gap: 16px; align-content: start; }
 /* The panel answers the same questions about one course, so it takes the rail's place. */
 .shell:has(.panel.docked) .timetable-work { grid-template-columns: minmax(0, 1fr); }
 .shell:has(.panel.docked) .timetable-rail { display: none; }
@@ -49,7 +51,6 @@
 @media (max-width: 1439px) { .timetable-compare { grid-template-columns: 240px minmax(0, 1fr); gap: 28px; } }
 @media (max-width: 1199px) {
   .timetable-work { grid-template-columns: minmax(0, 1fr); }
-  .timetable-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 32px; }
   .empty-week .timetable-rail { order: -1; }
 }
 /* The table turns into stacked rows before its columns get tight. */
@@ -62,7 +63,7 @@
 @media (max-width: 1023px) { .timetable-compare { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 767px) {
   .timetable-cal .wk { --row: 52px; }
-  .timetable-rail { grid-template-columns: minmax(0, 1fr); } .timetable-hint, .timetable-find { display: none; } .timetable-fix { min-height: 44px; } .timetable-bar { flex-wrap: wrap; }
+  .timetable-rail { grid-template-columns: minmax(0, 1fr); } .timetable-fix { min-height: 44px; } .timetable-bar { flex-wrap: wrap; }
   .timetable-bar .seg { flex: 1 1 100%; } .timetable-bar .seg button { flex: 1; justify-content: center; }
   .timetable-table tr { grid-template-columns: repeat(3, minmax(0, 1fr)); } .timetable-table td { white-space: normal; }
   .timetable-option { grid-template-columns: 96px minmax(0, 1fr); } .timetable-two { gap: 12px; }

@@ -20,12 +20,17 @@ export async function start(page: Page, id: UniversityId, query: string, more: P
   await expect(page.locator('.shell')).toBeVisible()
 }
 
-/** No WCAG A or AA problems and nothing wider than the window. */
-export async function healthy(page: Page) {
+/** No WCAG A or AA problems and nothing wider than the window. `under` names controls a floating tray covers until the student scrolls. */
+export async function healthy(page: Page, under?: string) {
   // From the top, because axe also reports controls that merely sit under the sticky bar while scrolled.
   await page.evaluate(() => scrollTo(0, 0))
   await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))))
-  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+  const axe = new AxeBuilder({ page })
+  if (under) axe.exclude(under)
+  const { violations } = await axe.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target} (${n.failureSummary})`).join(' | ')}`)).toEqual([])
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 }
+
+/** Switches a tab by its group and visible words. */
+export const tab = (page: Page, group: string | RegExp, name: string | RegExp) => page.getByRole('navigation', { name: group }).getByRole('button', { name }).click()

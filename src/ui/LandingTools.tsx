@@ -14,40 +14,39 @@ import { RatingsLink } from './parts'
 import { credits, hue, plural, profOf } from './store'
 
 const EXAMPLES = {
-  uoft: ['Interesting electives without prerequisites', 'Courses that satisfy my remaining breadth requirements', 'Economics courses with no Friday classes', 'No prerequisites, nothing before 10'],
-  nyu: ['Interesting electives without prerequisites', 'Courses that satisfy my remaining core requirements', 'Finance courses I can take', '300-level psychology'],
+  uoft: ['My remaining breadth requirements', 'Economics with no Friday classes', 'No prerequisites, nothing before 10'],
+  nyu: ['My remaining core requirements', 'Finance courses I can take', '300-level psychology'],
 }
 
 /** The real search over the whole catalogue, with how the words were read. */
 export function LandingSearch({ demo, onMore }: { demo: Demo; onMore: (f: Filters) => void }) {
   const { uni, ctx } = demo
   const examples = EXAMPLES[uni.id]
-  const [text, setText] = useState(examples[1])
+  const [text, setText] = useState(examples[0])
   const query = useDeferredValue(text)
   const { read, results, filters } = useMemo(() => {
     const { filters, read } = parseIntent(ctx, query)
     return { read, filters, results: discover(ctx, filters).results.filter((x) => x.fit.status !== 'taken' && !x.planned) }
   }, [ctx, query])
   return (
-    <section className="landing-part" id="search" aria-labelledby="landing-search">
-      <header><h2 id="landing-search">Ask for a course the way you would ask a friend</h2>
-        <p>Pathway reads the sentence, shows you how it understood it, and says why each result is worth a look.</p></header>
+    <section aria-labelledby="landing-search">
+      <h2 id="landing-search" className="sr">Search courses</h2>
       <div className="landing-search">
         <label className="landing-ask"><Icon as={Search} size={20} /><span className="sr">Describe a course</span>
           <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Try: art courses in the afternoon" /></label>
         <div className="pills" role="group" aria-label="Example searches">{examples.map((x) => <button key={x} type="button" className="pill" aria-pressed={text === x} onClick={() => setText(x)}>{x}</button>)}</div>
-        <p className="landing-read small" role="status">{read.length ? <>Read as {read.map((r) => <b key={r}>{r}</b>)}</> : text.trim() ? 'Searching codes, titles and topics' : 'All courses, most useful first'}<span className="soft">{plural(results.length, 'course')}</span></p>
+        <p className="landing-read small" role="status">{read.map((r) => <b key={r}>{r}</b>)}<span className="soft">{plural(results.length, 'course')}</span></p>
         <ul className="tiles landing-results">{results.slice(0, 4).map((x) => (
           <li key={x.course.code} className={`tile landing-result ${hue(ctx.profile, x.course.code)}`}>
             <Cover code={x.course.code} sections={x.fitTimes.sets ?? []} />
-            <div className="tile-text"><h3>{x.course.title}</h3><p className="small soft">{credits(uni, x.course.credits)}</p><p className="tile-about small">{x.course.about}</p>
-              <ul className="small">{x.reasons.map((r) => <li key={r}><Icon as={CheckIcon} size={14} />{r}</li>)}</ul></div>
+            <div className="tile-text"><h3>{x.course.title}</h3><p className="small soft">{credits(uni, x.course.credits)}</p>
+              <ul className="small">{x.reasons.slice(0, 2).map((r) => <li key={r}><Icon as={CheckIcon} size={14} />{r}</li>)}</ul></div>
             <FitTag fit={x.fit} />
           </li>
         ))}</ul>
         {results.length
-          ? <button type="button" className="btn" onClick={() => onMore(filters)}>{results.length > 4 ? `See all ${results.length} in Pathway` : 'Open this search in Pathway'}</button>
-          : <p className="soft">No course matches. Try fewer conditions, or one of the examples.</p>}
+          ? <button type="button" className="btn" onClick={() => onMore(filters)}>{results.length > 4 ? `See all ${results.length}` : 'Open this search'}</button>
+          : <p className="soft">No matches. Try fewer conditions.</p>}
       </div>
     </section>
   )
@@ -65,13 +64,11 @@ export function LandingProfs({ demo }: { demo: Demo }) {
   if (!course) return null
   const planned = profile.plan.find((p) => p.code === course.code)
   return (
-    <section className="landing-part" id="professors" aria-labelledby="landing-profs">
-      <header><h2 id="landing-profs">Same course, different professor</h2>
-        <p>Compare who teaches it before you pick a time.</p></header>
+    <section aria-labelledby="landing-profs">
+      <h2 id="landing-profs" className="sr">Compare professors</h2>
       <div>
         <div className="landing-versus-top">
           <label className="field"><span>Course</span><select className="select" value={course.code} onChange={(e) => setCode(e.target.value)}>{options.map((o) => <option key={o.course.code} value={o.course.code}>{o.course.code} {o.course.title}</option>)}</select></label>
-          <p className="small soft">Ratings open on Rate My Professors. Pathway does not copy them.</p>
         </div>
         <table className="landing-versus">
           <caption className="sr">Professors teaching {course.code} in {term.name}</caption>
@@ -81,7 +78,7 @@ export function LandingProfs({ demo }: { demo: Demo }) {
               const fit = check(ctx, s, running(uni, profile, term.id, course.code))
               const on = !!planned?.sections.includes(s.id)
               return <div key={s.id} className="landing-slot"><p className="small"><span className="strong">{s.code}</span> {when(s)}</p>
-                {clashes(fit) ? <Tag tone="bad">Conflict</Tag> : fit.unknown ? <Tag tone="warn">Time not set</Tag> : fit.tight.length ? <Tag tone="warn">Rushed walk</Tag> : <Tag tone="good">Fits the week above</Tag>}
+                {clashes(fit) ? <Tag tone="bad">Conflict</Tag> : fit.unknown ? <Tag tone="warn">Time not set</Tag> : fit.tight.length ? <Tag tone="warn">Rushed walk</Tag> : <Tag tone="good">Fits</Tag>}
                 <button type="button" className="btn" aria-pressed={on} onClick={() => { const set = fullSet(ctx, s); demo.edit(planCourse(course.code, term.id, set.map((x) => x.id)), `${course.code} planned with ${set.map((x) => x.code).join(' and ')}`) }}>{on ? 'In the plan' : 'Choose'}<span className="sr"> {s.code} with {profOf(uni, id)!.name}</span></button></div>
             })}</div></td>)}</tr>
           </tbody>
@@ -114,24 +111,22 @@ export function LandingWeeks({ demo }: { demo: Demo }) {
   }, [uni, ctx, profile, wishes])
   const current = ctx.profile.plan.filter((p) => p.term === term.id).flatMap((p) => p.sections)
   return (
-    <section className="landing-part landing-weeks" id="timetable" aria-labelledby="landing-weeks">
-      <header><h2 id="landing-weeks">Compare the weeks you could have</h2>
-        <p>These come from the published sections of {listed(profile.plan.map((p) => p.code))}. Say what matters and the options change.</p>
+    <section className="landing-weeks" aria-labelledby="landing-weeks">
+      <header><h2 id="landing-weeks" className="sr">Compare timetables</h2>
         <div className="stack tight" role="group" aria-label="What matters to you">{WISHES.map((w) => <label key={w.id} className="check"><input type="checkbox" checked={on.includes(w.id)} onChange={(e) => setOn(e.target.checked ? [...on, w.id] : on.filter((x) => x !== w.id))} />{w.label}</label>)}</div>
       </header>
       <div>
         {result.schedules.length ? <ul className="landing-options">{result.schedules.slice(0, 3).map((s, i) => {
           const ids = s.sections.map((x) => x.id)
           const mine = ids.length === current.length && ids.every((x) => current.includes(x))
-          const { days, earliest, latest, gaps } = s.metrics
+          const { days, earliest, latest } = s.metrics
           return <li key={i}>
             <MiniWeek profile={profile} sections={s.sections} tall={190} />
             <h3>{title(s.name)}</h3>
             <p className="small">{plural(days, 'day')} on campus{earliest !== null && `, ${clock(earliest)} to ${clock(latest!)}`}</p>
-            <p className="small soft">{gaps ? `${Math.round(gaps / 30) / 2} hours between classes a week` : 'No gaps between classes'}</p>
             {s.sections.filter((x) => x.meetings === 'async').map((x) => <p key={x.id} className="small">{x.course} is online, with no set time</p>)}
             {s.misses.length ? s.misses.slice(0, 2).map((m) => <Tag key={m} tone="warn">{m}</Tag>) : <Tag tone="good">{wishes.length ? 'Meets everything you asked' : 'No conflicts'}</Tag>}
-            <button type="button" className="btn" aria-pressed={mine} onClick={() => demo.edit((p) => applySections(term.id, ids, uni)({ ...p, plan: profile.plan }), 'New week chosen')}>{mine ? 'Showing above' : 'Use this week'}<span className="sr">, {title(s.name)}</span></button>
+            <button type="button" className="btn" aria-pressed={mine} onClick={() => demo.edit((p) => applySections(term.id, ids, uni)({ ...p, plan: profile.plan }), 'New week chosen')}>{mine ? 'Chosen' : 'Use this week'}<span className="sr">, {title(s.name)}</span></button>
           </li>
         })}</ul> : <div className="empty"><h3>No week fits all of that</h3>{result.problems.map((p) => <p key={p}>{p}</p>)}</div>}
       </div>

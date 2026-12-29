@@ -26,11 +26,13 @@ Client only: no accounts, no backend. State lives in localStorage. Course data i
 
 ## Rules
 
+- Tabs and few words, by decision. A screen shows one thing at a time and the rest waits behind `Tabs` (with a `Count` when something waits). Phones first: no screen should need long scrolling to reach its second purpose.
+- Cut every sentence that a label, an icon or a colour already says. No intros, hints or subtitles. A course tile has its time, one requirement and one status. Descriptions belong in the course panel.
 - Unknown is shown as unknown. Never say registered or enrolled. Graduation dates are estimates.
 - No professor ratings or reviews, by decision. `RatingsLink` opens a professor's name in Rate My Professors' own search. Never copy their ratings.
 - Courses are blocks of colour and everything around them is quiet. `hue(profile, code)` gives a course its subject's colour (`--b` block, `--hs` wash, `--h` text) on every screen. Solid is earned, striped is in progress, outlined is planned, grey is open. Never use these colours for anything that is not a course.
 - White surface, neutral greys, one accent for action and selection that follows the university (`data-uni`). Tiles are for choosing a course; everything else is flat rows with hairlines (`.list`, `.item`). Mona Sans, h1 at 32px in the app (26px on phones), text never under 12px except inside small blocks. No gradients except the in progress stripes, no all-caps labels, no decorative arrows, no big number with a small label tiles.
-- Long official wording goes behind `See why` or a `Fold`, never straight onto a screen.
+- Long official wording goes behind `See why`, a tab or a `Fold`, never straight onto a screen.
 - Status is an icon plus words, never colour alone. Everything works by keyboard. Targets are 44px on phones. No sideways scrolling at 320px. Light and dark. Respect reduced motion.
 - Copy: plain student language, sentence case, buttons say what happens. Never use the characters U+2014 or U+2015 anywhere.
 - Smallest complete code, comments only for a why. Known limits: `shortcut: <limit>, <when to upgrade>`.

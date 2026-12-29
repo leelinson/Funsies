@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { CLASH, healthy, start, universities } from './helpers'
+import { CLASH, healthy, start, tab, universities } from './helpers'
 
 const SIZES = [[1440, 'light'], [390, 'dark'], [1440, 'dark'], [390, 'light']] as const
 const setup = async (page: Page, width: number, scheme: 'light' | 'dark') => {
@@ -31,11 +31,16 @@ for (const uni of universities) for (const [width, scheme] of SIZES) {
     const course = uni.courses.find((c) => c.title === title)!
     await rows(page).first().getByRole('button', { name: title }).click()
     const panel = page.locator('.panel')
-    await expect(panel).toContainText('Does it work for you?')
+    await expect(panel.getByRole('region', { name: 'Does it work for you?' })).toBeVisible()
     await healthy(page)
+    for (const name of ['Professors', 'More', 'Times', 'About']) {
+      await tab(page, `About ${course.code}`, name)
+      await healthy(page)
+    }
     await panel.getByRole('button', { name: `Add ${course.code} to ${term}`, exact: true }).click()
     await expect(page.locator('.toast')).toContainText(label)
     await expect(panel).toContainText('Counted in your degree')
+    await tab(page, `About ${course.code}`, 'Times')
     await expect(panel.getByRole('radio', { checked: true }).first()).toBeVisible()
     await healthy(page)
     await page.keyboard.press('Escape')
@@ -63,12 +68,12 @@ for (const uni of universities) for (const [width, scheme] of SIZES) {
     if (width < 768) await page.getByRole('button', { name: /^Show \d+ course/ }).click()
     else await page.keyboard.press('Escape')
     await expect(chip(page, 'No prerequisites')).toBeVisible()
-    await page.getByRole('button', { name: /left out/ }).click()
+    await page.getByRole('button', { name: /hidden/ }).click()
     await page.getByRole('button', { name: /^Has prerequisites/ }).click()
     await expect(chip(page, 'No prerequisites')).toHaveCount(0)
 
     for (const i of [0, 1]) await rows(page).nth(i).getByRole('button', { name: /^Compare / }).click()
-    await healthy(page)
+    await healthy(page, '.tile-do')
     await page.locator('.explore-tray').getByRole('button', { name: 'Compare', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'Compare courses' })
     await expect(dialog.locator('.versus').first().getByRole('columnheader')).toHaveCount(2)
@@ -82,7 +87,7 @@ for (const uni of universities) for (const [width, scheme] of SIZES) {
     await dialog.getByRole('button', { name: /from the comparison/ }).last().click()
     await expect(dialog.locator('.versus').first().getByRole('columnheader')).toHaveCount(2)
     await dialog.locator('.versus-name').first().click()
-    await expect(page.locator('.panel')).toContainText('Does it work for you?')
+    await expect(page.locator('.panel').getByRole('region', { name: 'Does it work for you?' })).toBeVisible()
     expect(errors).toEqual([])
   })
 }
@@ -94,11 +99,14 @@ for (const uni of universities) {
     await expect(page.getByRole('button', { name: 'Add your degree' })).toBeVisible()
     await healthy(page)
     await field(page).fill('qqqqzz')
-    await expect(page.getByRole('heading', { name: 'No course matches all of that' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'No matches' })).toBeVisible()
     await healthy(page)
-    await page.getByRole('button', { name: 'Show every course' }).click()
+    await page.getByRole('button', { name: 'Show all courses' }).click()
     await expect(field(page)).toHaveValue('')
     await expect(rows(page).first()).toBeVisible()
+    await tab(page, 'Courses by what you can do with them', /^Not this term/)
+    await expect(rows(page).first()).toBeVisible()
+    await healthy(page)
   })
 
   // The journeys below use UofT's courses and professors.
@@ -108,16 +116,13 @@ for (const uni of universities) {
     await setup(page, 1440, 'light')
     const code = uni.sections.find((s) => s.term === uni.terms[0].id && s.instructor && s.status === 'open')!.course
     await start(page, uni.id, `view=explore&course=${encodeURIComponent(code)}`)
-    const body = page.locator('.panel .layer-body')
+    await tab(page, `About ${code}`, 'Professors')
     const link = page.locator('.course-prof').first().getByRole('button')
-    await link.scrollIntoViewIfNeeded()
-    const top = await body.evaluate((e) => e.scrollTop)
-    expect(top).toBeGreaterThan(0)
     await link.click()
     await expect(page.locator('.course')).toHaveCount(0)
     await page.goBack()
     await expect(page.locator('.course')).toBeVisible()
-    expect(Math.abs((await body.evaluate((e) => e.scrollTop)) - top)).toBeLessThan(5)
+    await expect(link).toBeVisible()
   })
 
   test(`${uni.id}: a conflict offers sections that fit`, async ({ page }) => {
@@ -127,8 +132,12 @@ for (const uni of universities) {
     })
     await expect(page.locator('.course')).toContainText('overlaps your timetable')
     await healthy(page)
+    await tab(page, `About ${CLASH[0].code}`, 'Times')
+    await healthy(page)
     await page.locator('.course-swap').first().click()
     await expect(page.locator('.toast')).toContainText('moved to')
+    await tab(page, `About ${CLASH[0].code}`, 'About')
+    await expect(page.locator('.course')).toContainText('In your')
     await expect(page.locator('.course')).not.toContainText('overlaps your timetable')
   })
 }

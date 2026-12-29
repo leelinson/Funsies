@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { healthy, start, universities } from './helpers'
+import { healthy, start, tab, universities } from './helpers'
 
 const PLAN = {
   uoft: { req: 'Upper-level economics', course: 'ECO375H1', first: 'Max Tabord-Meehan', second: 'Yuanyuan Wan', school: 'Arts & Science', program: 'Economics specialist', mix: /two majors/, taken: 11, said: 'Upper-level economics' },
@@ -31,17 +31,25 @@ for (const uni of universities)
         if (at.second) await frame.getByRole('radio', { name: new RegExp(at.second) }).first().check()
         await frame.getByRole('button', { name: `Add ${at.course} to ${term}` }).click()
         await expect(frame.getByRole('status')).toContainText(at.said)
-        // The comparison further down changes the same plan.
+        // The other tabs change the same plan.
         if (at.first) {
+          await tab(page, 'Try it', 'Professors')
+          await healthy(page)
           await page.getByRole('button', { name: new RegExp(`^Choose .* with ${at.first}`) }).first().click()
+          await tab(page, 'Try it', 'Degree')
           await expect(frame.getByRole('radio', { name: new RegExp(at.first) })).toBeChecked()
+          await tab(page, 'Try it', 'Timetable')
           await page.getByRole('checkbox', { name: 'No Friday classes' }).check()
+          await healthy(page)
           await page.getByRole('button', { name: /^Use this week/ }).first().click()
+          await tab(page, 'Try it', 'Degree')
           await expect(frame.getByRole('status')).toContainText('New week chosen')
         }
+        await tab(page, 'Try it', 'Courses')
         await page.getByRole('searchbox').fill(at.first ? 'no friday classes' : '300-level psychology')
         await expect(page.locator('.landing-read')).toContainText(at.first ? 'No Friday classes' : 'Psychology')
         await healthy(page)
+        await tab(page, 'Try it', 'Degree')
         await frame.getByRole('button', { name: 'Open this plan' }).click()
         await expect(page.locator('.shell')).toBeVisible()
         const plan = await page.evaluate((id) => JSON.parse(localStorage.getItem('pathway:v2')!).profiles[id].plan, uni.id)
@@ -61,7 +69,7 @@ for (const uni of universities)
         await expect(page.getByText(at.mix)).toBeVisible()
         await page.getByLabel('Search programs').fill(at.program)
         await page.getByRole('checkbox', { name: at.program }).first().check()
-        await expect(page.getByText('Your mix makes up a full degree')).toBeVisible()
+        await expect(page.getByText('That makes a full degree')).toBeVisible()
         await healthy(page)
         await page.getByRole('button', { name: 'Continue' }).click()
         await page.getByLabel('Your courses, one on each line').fill(`${uni.sample.paste}\nABC999 B`)
@@ -93,16 +101,21 @@ for (const uni of universities)
       test('settings change, reset and undo', async ({ page }) => {
         await start(page, uni.id, 'view=setup')
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your details')
-        await healthy(page)
+        for (const name of ['School', 'Programs', 'Pace', 'Data', 'Courses']) {
+          await tab(page, 'Your details', name)
+          await healthy(page)
+        }
         await page.getByRole('button', { name: /^Edit / }).first().click()
         await page.getByLabel('Status').selectOption('now')
         await page.getByRole('button', { name: 'Done' }).click()
+        await tab(page, 'Your details', 'Data')
         await page.getByRole('button', { name: 'Start over' }).click()
         await healthy(page)
         await page.getByRole('button', { name: 'Clear my details' }).click()
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('Which school are you in?')
         await page.locator('.toast').getByRole('button', { name: 'Undo' }).click()
         await page.goBack()
+        await tab(page, 'Your details', 'Courses')
         await expect(page.getByRole('heading', { name: 'On your record' })).toBeVisible()
       })
 
@@ -110,7 +123,7 @@ for (const uni of universities)
         await start(page, uni.id, 'view=setup', { saved: [], pace: uni.load.max })
         await page.goto('/?view=home')
         await expect(page.getByRole('button', { name: `Continue your ${uni.short} plan` }).first()).toBeVisible()
-        await page.getByRole('button', { name: 'Explore as a sample student' }).click()
+        await page.getByRole('button', { name: 'Try a sample student' }).click()
         const ask = page.getByRole('dialog')
         await expect(ask).toContainText('You already have')
         await healthy(page)
