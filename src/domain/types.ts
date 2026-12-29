@@ -151,6 +151,8 @@ export type University = {
   /** Minutes between areas, keyed 'a|b' in alphabetical order. Same area is `walkWithin`. */
   walk: Record<string, number>
   walkWithin: number
+  /** Minutes before the listed end that classes actually finish. */
+  endsEarly?: number
   instructors: Instructor[]
   reviews: Review[]
   unsupported: string[]

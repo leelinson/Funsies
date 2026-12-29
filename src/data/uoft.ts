@@ -717,7 +717,7 @@ export const uoft: University = {
     { id: 'tidewater', name: 'Tidewater Theatre', area: 'South campus' },
     { id: 'millrace', name: 'Millrace Studios', area: 'South campus' },
   ],
-  walkWithin: 6,
+  walkWithin: 6, endsEarly: 10,
   walk: {
     'Central quad|North campus': 13, 'Central quad|South campus': 12, 'Central quad|West campus': 11,
     'North campus|South campus': 24, 'North campus|West campus': 18, 'South campus|West campus': 16,
