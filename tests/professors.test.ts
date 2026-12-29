@@ -3,7 +3,8 @@ import { universities } from '../src/data'
 import type { Context } from '../src/domain/context'
 import { NO_FILTERS } from '../src/domain/discover'
 import type { Profile, Review } from '../src/domain/types'
-import { choices, choose, contrasts, deleteReview, findProfs, saveReview, steady } from '../src/ui/ProfessorsFind'
+import { choose, deleteReview, saveReview } from '../src/domain/edit'
+import { choices, contrasts, findProfs, steady } from '../src/ui/ProfessorsFind'
 import { auditOf, blank, sampleProfile } from '../src/ui/store'
 
 const [uoft, nyu] = universities

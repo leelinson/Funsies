@@ -2,7 +2,7 @@
 import { Bookmark, CalendarPlus, Check, ChevronDown, Clock, GitCompareArrows, MapPin, Trash2 } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
 import { facts } from '../domain/discover'
-import { dropCourse, moveCourse, planCourse, swapSection, toggleSaved } from '../domain/edit'
+import { choose, dropCourse, moveCourse, planCourse, toggleSaved } from '../domain/edit'
 import { reviewsFor, summarise } from '../domain/reviews'
 import { offering } from '../domain/roadmap'
 import { check, clashes, components, explain, running, when } from '../domain/timetable'
@@ -85,10 +85,7 @@ export function SectionPicker({ course, only }: { course: Course; /** One compon
   const rest = running(uni, profile, term.id, course.code)
   const comps = components(uni, course.code, term.id).filter((c) => !only || c === only)
   if (!comps.length) return <p className="soft">No sections published for {term.name}{course.seasons.includes(term.season) ? ' yet' : `. It usually runs in ${course.seasons.join(' and ')}`}.</p>
-  const pick = (s: Section) => {
-    const fit = check(ctx, s, rest)
-    change((p) => swapSection(uni, course.code, s.id)(planned ? p : planCourse(course.code, term.id)(p)), `${course.code} ${s.code} chosen${fit.ok ? '' : `. ${explain(uni, fit)}`}`)
-  }
+  const pick = (s: Section) => { const { edit, say } = choose(ctx, s); change(edit, say) }
   return <div className="stack loose">{comps.map((comp) => {
     const list = uni.sections.filter((s) => s.course === course.code && s.term === term.id && s.comp === comp)
     const profs = [...new Set(list.flatMap((s) => s.instructor ?? []))]

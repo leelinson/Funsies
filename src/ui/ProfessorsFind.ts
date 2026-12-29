@@ -1,10 +1,9 @@
 import type { Context } from '../domain/context'
 import { facts, type Filters } from '../domain/discover'
-import { planCourse, swapSection } from '../domain/edit'
 import { reviewsFor, summarise, type Summary } from '../domain/reviews'
 import { FILLER, nearly, plain, search } from '../domain/search'
-import { check, clashes, components, explain, sets, siblings } from '../domain/timetable'
-import type { Instructor, Profile, Review, Section, University } from '../domain/types'
+import { check, clashes, siblings } from '../domain/timetable'
+import type { Instructor, Section, University } from '../domain/types'
 
 /** Sections someone teaches in a term. Cancelled ones can't be taken. */
 export const teaches = (uni: University, id: string, term: string) =>
@@ -124,29 +123,6 @@ export function choices(ctx: Context): { code: string; ids: string[]; why: strin
   }).sort((a, b) => b.n - a.n).slice(0, 3)
 }
 
-/**
- * Chooses a section and fills in the other parts the course needs, such as a tutorial, with ones that fit.
- * Parts already chosen stay when they can go with it.
- */
-export function choose(ctx: Context, s: Section): { edit: (p: Profile) => Profile; say: string } {
-  const { uni, profile } = ctx
-  const before = profile.plan.find((p) => p.code === s.course)
-  const pick = (p: Profile) => swapSection(uni, s.course, s.id)(before?.term === s.term ? p : planCourse(s.course, s.term)(p))
-  const all = siblings(uni, s.course, s.term)
-  const kept = all.filter((x) => pick(profile).plan.find((p) => p.code === s.course)!.sections.includes(x.id))
-  const missing = components(uni, s.course, s.term).filter((c) => !kept.some((x) => x.comp === c))
-  const fill = (ok: (x: Section) => boolean): Section[] | undefined =>
-    sets(uni, s.course, s.term, (x) => (missing.includes(x.comp) ? ok(x) : kept.includes(x))).next().value
-  const set = missing.length ? fill((x) => x.status === 'open' && check(ctx, x).ok) ?? fill((x) => x.status === 'open' && !clashes(check(ctx, x))) : undefined
-  const extra = (set ?? []).filter((x) => missing.includes(x.comp))
-  const who = uni.instructors.find((i) => i.id === s.instructor)
-  const fit = check(ctx, s)
-  return {
-    edit: (p) => extra.reduce((q, x) => swapSection(uni, s.course, x.id)(q), pick(p)),
-    say: `${s.course} ${[s, ...extra].map((x) => x.code).join(' and ')} chosen${who ? ` with ${who.name}` : ''}${fit.ok ? '' : `. ${explain(uni, fit)}`}${missing.length && !set ? `. Still needs ${missing.join(' and ')}` : ''}`,
-  }
-}
-
 const TOPICS = [['overall', 'Teaching', 0.5], ['clarity', 'Clarity', 0.5], ['organization', 'Organization', 0.5], ['fairness', 'Grading fairness', 0.5], ['difficulty', 'Difficulty', 0.5], ['hours', 'Hours a week', 2]] as const
 /** The largest gaps between people with enough reviews to compare, highest first in each. */
 export function contrasts(people: { name: string; summary: Summary | null }[]): { topic: string; text: string }[] {
@@ -158,12 +134,6 @@ export function contrasts(people: { name: string; summary: Summary | null }[]): 
     return gap >= 1 ? [{ topic, gap, text: list.map((x) => `${x.name} ${key === 'hours' ? `about ${Math.round(x.v)}` : x.v.toFixed(1)}`).join(', ') }] : []
   }).sort((a, b) => b.gap - a.gap).slice(0, 3)
 }
-
-/** Replaces the review with the same id, or the one for the same person, course and term: each counts once. */
-export const saveReview = (r: Review) => (p: Profile): Profile => ({
-  ...p, reviews: [...p.reviews.filter((x) => x.id !== r.id && !(x.instructor === r.instructor && x.course === r.course && x.term === r.term)), r],
-})
-export const deleteReview = (id: string) => (p: Profile): Profile => ({ ...p, reviews: p.reviews.filter((r) => r.id !== id) })
 
 /** Difficulty in words. It says how demanding a course felt, not how well it was taught. */
 export const difficultyWord = (n: number) => (n < 2.5 ? 'Easier' : n < 3.5 ? 'Moderate' : 'Demanding')

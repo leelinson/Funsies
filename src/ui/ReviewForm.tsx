@@ -3,7 +3,7 @@ import { Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { TAGS, type Review } from '../domain/types'
 import { Fold, Icon, Modal, Note } from './kit'
-import { deleteReview, saveReview } from './ProfessorsFind'
+import { deleteReview, saveReview } from '../domain/edit'
 import { ReviewItem } from './ProfessorsParts'
 import { courseOf, profOf, useUni } from './store'
 

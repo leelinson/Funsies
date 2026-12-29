@@ -34,7 +34,7 @@
 }
 
 /* Profile */
-.prof-choice { display: flex; align-items: center; gap: 12px; padding: 10px 12px; } .prof-choice .btn[aria-pressed='true'] .icon { fill: none; } .prof-course { align-items: flex-start; }
+.prof-choice { display: flex; align-items: center; gap: 12px; padding: 10px 12px; } .prof-course { align-items: flex-start; }
 .prof-from .select { flex: 1; } .prof-took { display: flex; gap: 12px; align-items: flex-start; } .prof-took > * { flex: 1 1 0; }
 .prof-ratings { gap: 16px; }
 .prof-track { height: 5px; border-radius: 3px; background: var(--press); overflow: hidden; } .prof-track i { display: block; height: 100%; border-radius: 3px; background: var(--ink); opacity: .72; }
