@@ -1,4 +1,4 @@
-export type UniversityId = 'uoft' | 'nyu'
+export type UniversityId = 'uoft' | 'nyu' | 'purdue'
 /** Monday is 1. The week on screen stops at Friday, so weekend classes are named beside it. */
 export type Day = 1 | 2 | 3 | 4 | 5 | 6 | 7
 export type Season = 'fall' | 'january' | 'winter' | 'spring' | 'summer'

@@ -4,6 +4,7 @@ import { healthy, start, universities } from './helpers'
 const PLAN = {
   uoft: { req: 'Upper-level economics', course: 'ECO375H1', first: 'Max Tabord-Meehan', second: 'Yuanyuan Wan', school: 'Arts & Science', program: 'Economics specialist', mix: /two majors/, taken: 11, said: 'Upper-level economics' },
   nyu: { req: 'Core B, social science', course: 'PSYCH-UA 32', first: null, second: null, school: 'Stern School of Business', program: 'Finance concentration', mix: /two concentrations/, taken: 11, said: 'Core B, social science is now fully planned' },
+  purdue: { req: 'Linear algebra', course: 'MA 35100', first: 'Jakayla R Robbins', second: 'Takumi Murayama', school: 'College of Science', program: 'Computer science major', mix: /two majors/, taken: 11, said: 'Linear algebra' },
 }
 
 for (const uni of universities)

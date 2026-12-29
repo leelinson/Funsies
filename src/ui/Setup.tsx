@@ -129,8 +129,8 @@ function ProgramChoice() {
 
 function Pace() {
   const { uni, profile, change, ctx } = useUni()
-  const size = uni.id === 'uoft' ? 0.5 : 4
-  const [min, step] = [size * 2, uni.id === 'uoft' ? 0.5 : 2]
+  const size = { uoft: 0.5, nyu: 4, purdue: 3 }[uni.id]
+  const [min, step] = [size * 2, { uoft: 0.5, nyu: 2, purdue: 1 }[uni.id]]
   const plan = project(ctx)
   const set = (pace: number) => change((p) => ({ ...p, pace }))
   return <section className="section" aria-labelledby="setup-pace">

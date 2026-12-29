@@ -106,7 +106,7 @@ function Shell({ flip }: { flip: () => void }) {
       <aside className="side">
         <div className="side-top"><button type="button" className="brand" onClick={() => open('overview')}><Logo /><span>Pathway</span></button>
           <IconButton icon={PanelLeft} label={slim === 'slim' ? 'Widen sidebar' : 'Narrow sidebar'} keys="[" onClick={() => setSlim(slim === 'slim' ? 'wide' : 'slim')} /></div>
-        <Menu className="uni-switch" trigger={<><b className="crest" aria-hidden="true">{uni.short === 'NYU' ? 'NYU' : 'UT'}</b><span><span className="strong clip">{uni.short}<span className="sr">, switch university</span></span><small className="clip">{s.programs[0]?.name ?? s.degree?.name ?? 'Add your program'}</small></span><Icon as={ChevronsUpDown} size={14} /></>}>{more}</Menu>
+        <Menu className="uni-switch" trigger={<><b className="crest" aria-hidden="true">{{ uoft: 'UT', nyu: 'NYU', purdue: 'PU' }[uni.id]}</b><span><span className="strong clip">{uni.short}<span className="sr">, switch university</span></span><small className="clip">{s.programs[0]?.name ?? s.degree?.name ?? 'Add your program'}</small></span><Icon as={ChevronsUpDown} size={14} /></>}>{more}</Menu>
         <nav aria-label="Main">{SCREENS.map((x) => link(x.view, x.label, x.icon, x.view === 'saved' ? profile.saved.length : 0))}</nav>
         <TermPlan />
         <div className="side-foot">{link('setup', 'Settings', Settings)}

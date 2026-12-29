@@ -67,7 +67,7 @@ export function Landing({ flipTheme }: { flipTheme: () => void }) {
         <LandingSearch key={`${id} search`} demo={demo} onMore={(f) => sample(demo.profile, 'explore', { f: encode(f) })} />
         <LandingProfs key={`${id} profs`} demo={demo} />
         <LandingWeeks demo={demo} />
-        <Coverage uni={uni} other={universities.find((u) => u !== uni)!} onSwitch={setId} />
+        <Coverage uni={uni} others={universities.filter((u) => u !== uni)} onSwitch={setId} />
         <section className="landing-end" aria-labelledby="landing-end">
           <div><h2 id="landing-end">Start with one requirement</h2>
             <p>Choose your degree, paste the courses you have taken, and see what is left. It takes a few minutes, and you can skip any step.</p></div>
@@ -110,7 +110,7 @@ function Tabs({ uni }: { uni: University }) {
 }
 
 /** Read from the data, so it can never promise more than the app has. */
-function Coverage({ uni, other, onSwitch }: { uni: University; other: University; onSwitch: (id: University['id']) => void }) {
+function Coverage({ uni, others, onSwitch }: { uni: University; others: University[]; onSwitch: (id: University['id']) => void }) {
   const full = uni.sections.find((s) => s.to && s.to > uni.terms.find((t) => t.id === s.term)!.end)?.course
   const held = uni.courses.find((c) => c.reserved)
   const areas = uni.degrees.flatMap((d) => d.requirements.filter((r) => r.kind === 'spread').slice(0, 1).map((r) => ({ school: d.school, r }))).filter((x, i, all) => all.findIndex((y) => y.r.text === x.r.text) === i)
@@ -118,17 +118,18 @@ function Coverage({ uni, other, onSwitch }: { uni: University; other: University
   const facts: [string, string][] = [
     ['Credits', uni.id === 'uoft'
       ? `Half and full credits, with ${uni.load.usual} in a usual term. Full-year courses${full ? `, such as ${full},` : ''} hold their place in both terms.`
-      : `Mostly four-credit courses, with ${uni.load.usual} in a usual term and room for shorter ones. January and summer terms are planned apart.`],
+      : uni.id === 'nyu' ? `Mostly four-credit courses, with ${uni.load.usual} in a usual term and room for shorter ones. January and summer terms are planned apart.`
+        : `Mostly three-credit courses, with ${uni.load.usual} in a usual term. Summer terms are planned apart.`],
     ['Programs', uni.degrees.filter((d) => !d.listed).map((d) => `${d.school}: ${d.combinations.map((c) => c.label.toLowerCase()).join(', or ')}.`).join(' ')],
-    [uni.id === 'uoft' ? 'Breadth' : 'Core', areas.map(({ school, r }) => `${areas.length > 1 ? `${school}: ` : ''}${r.text}`).join(' ')],
+    ...(areas.length ? [[uni.id === 'uoft' ? 'Breadth' : 'Core', areas.map(({ school, r }) => `${areas.length > 1 ? `${school}: ` : ''}${r.text}`).join(' ')] as [string, string]] : []),
     ...(share ? [['Counting twice', share.shareLimit!.text] as [string, string]] : []),
     ...(held ? [['Other schools', held.reserved!.text] as [string, string]] : []),
   ]
   return (
     <section className="landing-part" id="coverage" aria-labelledby="landing-cover">
       <header><h2 id="landing-cover">Built around how {uni.short} works</h2>
-        <p>The two universities do not share rules, so they do not share a template here. The rules below were read from {uni.source}.</p>
-        <button type="button" className="link" onClick={() => onSwitch(other.id)}>Show {other.short} instead</button></header>
+        <p>Universities do not share rules, so they do not share a template here. The rules below were read from {uni.source}.</p>
+        <div className="row wrap">{others.map((o) => <button key={o.id} type="button" className="link" onClick={() => onSwitch(o.id)}>Show {o.short} instead</button>)}</div></header>
       <div>
         <dl className="landing-rules">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
           <div><dt>Schools you can plan</dt><dd>{listed(uni.degrees.filter((d) => !d.listed).map((d) => d.school))}, with {uni.programs.length} programs across the university and {uni.courses.length.toLocaleString('en-CA')} courses.</dd></div>

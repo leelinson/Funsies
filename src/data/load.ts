@@ -2,7 +2,7 @@ import type { Course, Day, Degree, Program, ProgramKind, Requirement, Season, Se
 
 /** What scripts/import-data.mjs writes. */
 type RawCourse = Omit<Course, 'school' | 'topics' | 'reserved' | 'url'> & { url?: string; reserved?: true; /** Set when a school without checked rules teaches it. */ school?: string }
-type RawSection = Pick<Section, 'course' | 'code' | 'instructor' | 'also' | 'status' | 'seats' | 'links' | 'place' | 'topic' | 'teacher' | 'from' | 'to'> & { comp?: string } & { meetings: number[][] | 'tba' | 'async' }
+type RawSection = Pick<Section, 'course' | 'code' | 'instructor' | 'also' | 'status' | 'seats' | 'links' | 'place' | 'topic' | 'teacher' | 'from' | 'to'> & { comp?: string; /** The number to register with, when it is not the section code. */ crn?: string } & { meetings: number[][] | 'tba' | 'async' }
 export type Raw = { date: string; courses: RawCourse[]; sections?: RawSection[]; yearLong?: RawSection[]; instructors?: Instructor[]; places?: { id: string; name?: string }[]; sectionsDate?: string }
 
 /** `list` is the number of a course list. Without one, the official wording is all there is to go by. */
@@ -33,7 +33,7 @@ export const courses = (raw: Raw, school: (code: string) => string, page: (code:
   raw.courses.map(({ reserved: held, school: away, ...c }) => ({ ...c, dept: c.dept || others.find((d) => d.id.endsWith(`-${away}`))!.school, url: c.url ?? page(c.code), about: c.about || 'No description published.', school: others.find((d) => d.id.endsWith(`-${away}`))?.id ?? school(c.code), topics: [], seasons: c.seasons as Season[], ...(held && { reserved }), ...(firstYear?.test(c.code) && { firstYear: true }) }))
 
 export const sections = (raw: Raw, term: string, list = raw.sections): Section[] => (list ?? []).map((s) => ({
-  ...s, id: `${s.course}-${term}-${s.code}`.replaceAll(' ', '-'), term, comp: s.comp ?? s.code.slice(0, 3), officialId: s.code,
+  ...s, id: `${s.course}-${term}-${s.code}`.replaceAll(' ', '-'), term, comp: s.comp ?? s.code.slice(0, 3), officialId: s.crn ?? s.code,
   meetings: typeof s.meetings === 'string' ? s.meetings : s.meetings.map(([day, start, end, weeks]) => ({ day: day as Day, start, end, // Term starts in an even week, as weekParity counts them.
     ...(weeks && { weeks: weeks === 1 ? 'even' : 'odd' }) })),
 }))

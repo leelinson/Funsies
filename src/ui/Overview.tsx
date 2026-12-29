@@ -62,7 +62,7 @@ function Track({ projection, issues }: { projection: Projection | null; issues: 
   const { uni, profile, term, audit, degree, ctx, change, open } = useUni()
   const steps = projection ? pathOf(ctx, projection) : []
   const now = steps.find((s) => s.term?.id === term.id)
-  const [unit, { usual, max }] = [uni.creditStep === '0.5' ? 0.5 : 4, uni.load]
+  const [unit, { usual, max }] = [{ uoft: 0.5, nyu: 4, purdue: 3 }[uni.id], uni.load]
   const paces = [...new Set([usual - 2 * unit, usual - unit, usual, max, profile.pace])].sort((a, b) => a - b)
   const urgent = issues.filter((i) => i.tone === 'bad').length
   const next: [string, () => void] = (now?.planned ?? 0) < profile.pace && (!projection || projection.remaining > 0)

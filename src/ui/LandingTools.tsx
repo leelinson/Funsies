@@ -15,6 +15,7 @@ import { credits, plural, profOf } from './store'
 const EXAMPLES = {
   uoft: ['Interesting electives without prerequisites', 'Courses that satisfy my remaining breadth requirements', 'Economics courses with no Friday classes', 'No prerequisites, nothing before 10'],
   nyu: ['Interesting electives without prerequisites', 'Courses that satisfy my remaining core requirements', 'Finance courses I can take', '300-level psychology'],
+  purdue: ['Interesting electives without prerequisites', 'Courses that satisfy my remaining core requirements', 'Economics courses with no Friday classes', 'No prerequisites, nothing before 10'],
 }
 
 /** The real search over the whole catalogue, with how the words were read. */

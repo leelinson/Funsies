@@ -58,3 +58,34 @@ test('a course no official page describes is not verified', () => {
   const lost = uni('nyu').courses.find((c) => !c.prereq && !c.noPrereq && !c.graduate && !uni('nyu').degrees.find((d) => d.id === c.school)?.listed)!
   expect(eligibility(uni('nyu'), lost, { attempts: [], complete: true, plan: [] }, 's27').label).toBe(UNREAD)
 })
+
+describe('Purdue, from its Schedule of Classes', () => {
+  const at = (code: string, grades: Record<string, string>) => status('purdue', code, grades)
+  test('CS 25000 needs CS 18200 and CS 24000, both at C', () => {
+    expect(at('CS 25000', { 'CS 24000': 'B' }).status).toBe('blocked')
+    expect(at('CS 25000', { 'CS 18200': 'B' }).status).toBe('blocked')
+    expect(at('CS 25000', { 'CS 18200': 'B', 'CS 24000': 'C-' }).status).toBe('blocked')
+    expect(at('CS 25000', { 'CS 18200': 'C', 'CS 24000': 'C' }).check!.truth).toBe('met')
+  })
+  test('who may register is kept apart from prerequisites', () => {
+    const ready = at('CS 25200', { 'CS 25000': 'C', 'CS 25100': 'C' })
+    expect(ready).toMatchObject({ status: 'conditional', label: 'Check who can register', check: { truth: 'met' } })
+    expect(at('CS 25200', { 'CS 25000': 'C' }).status).toBe('blocked')
+  })
+  test('MA 16600 takes C- in a first calculus course, or both halves of a split one', () => {
+    expect(at('MA 16600', { 'MA 16500': 'C-' }).status).toBe('eligible')
+    expect(at('MA 16600', { 'MA 16500': 'D+' }).status).toBe('blocked')
+    expect(at('MA 16600', { 'MA 22300': 'B' }).status).toBe('blocked')
+    expect(at('MA 16600', { 'MA 22300': 'B', 'MA 22400': 'B' }).status).toBe('eligible')
+  })
+  test('PHYS 17200 leaves test scores for the student to check', () => {
+    expect(at('PHYS 17200', { 'MA 16500': 'D' }).check!.truth).toBe('met')
+    expect(at('PHYS 17200', {}).status).not.toBe('eligible')
+  })
+  test('sections that go together stay together', () => {
+    const list = uni('purdue').sections.filter((s) => s.course === 'CS 25200')
+    const [first, second] = ['LE1', 'LE2'].map((c) => list.find((s) => s.code === c)!)
+    expect(first.links!.some((l) => second.links!.includes(l))).toBe(false)
+    expect(list.every((s) => /^\d{5}$/.test(s.officialId))).toBe(true)
+  })
+})

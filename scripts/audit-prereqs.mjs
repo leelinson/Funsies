@@ -1,12 +1,12 @@
 // Compares the prerequisites in src/data with an earlier copy, one row per course.
 // Run: node scripts/audit-prereqs.mjs <folder with the earlier *-courses.json> <output folder>
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const [before, out] = process.argv.slice(2)
 if (!before || !out) throw new Error('Usage: audit-prereqs.mjs <folder with the earlier *-courses.json> <output folder>')
 const COLUMNS = ['university_id', 'campus_id', 'academic_unit', 'course_code', 'catalog_year', 'term', 'existing_rule', 'proposed_rule', 'prerequisite_status', 'discrepancy_type', 'source_url', 'source_version', 'checked_at', 'reviewer', 'resolution', 'affected_plan_count']
-const TERMS = { nyu: 'Spring 2027', uoft: 'Fall 2026 and Winter 2027' }
+const TERMS = { nyu: 'Spring 2027', uoft: 'Fall 2026 and Winter 2027', purdue: 'Spring 2027' }
 const read = (dir, id) => JSON.parse(readFileSync(join(dir, `${id}-courses.json`), 'utf8')).courses
 const words = (rule) => JSON.stringify(rule).includes('"manual"')
 const CAMPUS = { 1: 'St. George', 0: 'St. George', 3: 'Scarborough', 5: 'Mississauga' }
@@ -20,12 +20,13 @@ function status({ prereq, noPrereq }) {
 
 const rows = []
 for (const id of Object.keys(TERMS)) {
-  const old = new Map(read(before, id).map((c) => [c.code, c]))
+  const added = !existsSync(join(before, `${id}-courses.json`))
+  const old = new Map((added ? [] : read(before, id)).map((c) => [c.code, c]))
   for (const c of read('src/data', id)) {
     const [was, now] = [old.get(c.code)?.prereq, c.prereq].map((r) => (r ? JSON.stringify(r) : ''))
     const state = status(c)
-    rows.push([id, id === 'uoft' ? CAMPUS[c.code.at(-1)] : c.school === 'shanghai' ? 'Shanghai' : c.school === 'abu-dhabi' ? 'Abu Dhabi' : 'New York', c.dept || c.school, c.code, '2026-27', TERMS[id], was, now, state,
-      was === now ? (state === 'UNVERIFIED' ? 'no official text found' : '') : !was ? 'missed before' : 'read more precisely', c.url ?? 'https://artsci.calendar.utoronto.ca/', '2026-27', c.date, '', was === now ? (state === 'UNVERIFIED' ? 'shown as not verified' : 'unchanged') : 'corrected', ''])
+    rows.push([id, id === 'purdue' ? 'West Lafayette' : id === 'uoft' ? CAMPUS[c.code.at(-1)] : c.school === 'shanghai' ? 'Shanghai' : c.school === 'abu-dhabi' ? 'Abu Dhabi' : 'New York', c.dept || c.school, c.code, '2026-27', TERMS[id], was, now, state,
+      was === now ? (state === 'UNVERIFIED' ? 'no official text found' : '') : added ? 'new university' : !was ? 'missed before' : 'read more precisely', c.url ?? (id === 'purdue' ? 'https://apps.mypurdue.purdue.edu/StudentRegistrationSsb/ssb/term/termSelection?mode=search' : 'https://artsci.calendar.utoronto.ca/'), '2026-27', c.date, '', was === now ? (state === 'UNVERIFIED' ? 'shown as not verified' : 'unchanged') : added ? 'added' : 'corrected', ''])
   }
 }
 const count = (list, at) => list.reduce((n, r) => ({ ...n, [r[at]]: (n[r[at]] ?? 0) + 1 }), {})

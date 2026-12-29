@@ -19,7 +19,7 @@ for (const uni of universities) for (const [width, scheme] of SIZES) {
     const errors = await setup(page, width, scheme)
     await start(page, uni.id, 'view=explore')
     await healthy(page)
-    const label = uni.id === 'uoft' ? 'Upper-level economics' : 'Policy electives'
+    const label = { uoft: 'Upper-level economics', nyu: 'Policy electives', purdue: 'Humanities' }[uni.id]
     const need = page.locator('.explore-need', { hasText: label })
     const before = await need.locator('small').textContent()
     await need.click()
@@ -40,7 +40,8 @@ for (const uni of universities) for (const [width, scheme] of SIZES) {
     await healthy(page)
     await page.keyboard.press('Escape')
     await expect(panel).toHaveCount(0)
-    await expect(need.locator('small')).not.toHaveText(before!)
+    // A requirement that is now covered leaves the list.
+    await expect(need.locator('small', { hasText: before! })).toHaveCount(0)
     expect(errors).toEqual([])
   })
 
@@ -102,7 +103,7 @@ for (const uni of universities) {
   })
 
   // The journeys below use UofT's courses and professors.
-  if (uni.id === 'nyu') continue
+  if (uni.id !== 'uoft') continue
 
   test(`${uni.id}: a professor opens over the course and gives the place back`, async ({ page }) => {
     await setup(page, 1440, 'light')

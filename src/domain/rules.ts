@@ -105,7 +105,7 @@ export function eligibility(uni: University, course: Course, rec: Record_, termI
   const taught = uni.degrees.find((d) => d.id === course.school)
   const elsewhere = taught?.listed && taught.id !== rec.degree
   if (elsewhere) notes.push(`Taught by ${taught.school}. Ask your own school if you can take it and if it counts toward your degree.`)
-  if (!course.credits) notes.push('Its credits vary or are not published, so Pathway adds none to your total.')
+  if (!course.credits) notes.push('It adds no credits to your total here, because they vary, are not published or there are none.')
   const outside = course.reserved && !(rec.degree && course.reserved.schools.includes(rec.degree))
   if (outside) notes.push(course.reserved!.text)
   if (course.permission) notes.push(course.permission)
